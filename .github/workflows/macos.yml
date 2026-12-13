@@ -107,3 +107,9 @@ jobs:
           path: MILXROOMS-macOS-${{ matrix.arch }}.zip
           if-no-files-found: error
           retention-days: 30
+      - name: Upload macOS builds to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            MILXROOMS-macOS-${{ matrix.arch }}.zip

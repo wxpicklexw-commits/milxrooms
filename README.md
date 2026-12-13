@@ -14,7 +14,7 @@ are rebuilt around the live 3D scene, with a cinematic left column, an operation
 brief, map tabs, full-screen pause and end screens, scan lines and frame bars. The build stays fully static: the game is one .exe file and needs no extra DLLs.
 
 ### Download
-- Portable: [MILXROOMS.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS.exe)
+- Portable: No longer available. Reason: with bigger updates, bugs became a massive problem with the portable edition, resulting in its removal.
 - Installer: [MILXROOMS_Setup_0.9.0.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS_Setup_0.9.0.exe)
 
 The game is a Windows GUI app. It opens no terminal window. Windows 10 or 11 and

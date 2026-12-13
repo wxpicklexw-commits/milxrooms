@@ -1,0 +1,44 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    strategy:
+      matrix:
+        include:
+          - os: macos-15-intel
+            arch: x86_64
+            label: macos-x86_64
+          - os: macos-latest
+            arch: arm64
+            label: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install glfw glew pkg-config
+
+      - name: Compile
+        run: |
+          clang++ -std=c++20 -O2 -DGL_SILENCE_DEPRECATION \
+            $(pkg-config --cflags --libs glfw3 glew) \
+            -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo \
+            src/main.cpp -o milxrooms-${{ matrix.label }}
+
+      - name: Package with assets
+        run: |
+          mkdir -p release
+          cp milxrooms-${{ matrix.label }} release/
+          cp -r assets release/
+          zip -r milxrooms-${{ matrix.label }}.zip release/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: milxrooms-${{ matrix.label }}
+          path: milxrooms-${{ matrix.label }}.zip

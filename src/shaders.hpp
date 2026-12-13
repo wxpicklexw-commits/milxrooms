@@ -1,0 +1,769 @@
+#pragma once
+// GLSL sources for MILXROOMS 0.9.0
+namespace shaders {
+
+// ------------------------------------------------------------------ sky ----
+inline const char* SKY_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec2 aPos;
+out vec2 vUV;
+void main() {
+    vUV = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 1.0, 1.0);
+}
+)GLSL";
+
+inline const char* SKY_FS = R"GLSL(
+#version 330 core
+in vec2 vUV;
+out vec4 FragColor;
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform vec3 uZenith;
+uniform vec3 uHorizon;
+uniform vec3 uGround;
+uniform float uTime;
+
+float hash(vec2 p) {
+    p = fract(p * vec2(443.897, 441.423));
+    p += dot(p, p.yx + 19.19);
+    return fract((p.x + p.y) * p.x);
+}
+
+void main() {
+    vec4 p = uInvViewProj * vec4(vUV * 2.0 - 1.0, 1.0, 1.0);
+    vec3 dir = normalize(p.xyz / p.w - uCamPos);
+    float h = clamp(dir.y, -1.0, 1.0);
+    vec3 sky = mix(uHorizon, uZenith, smoothstep(0.0, 0.62, h));
+    sky = mix(uGround, sky, smoothstep(-0.10, 0.02, h));
+    float band = sin(dir.x * 3.0 + uTime * 0.01) * sin(dir.z * 2.0 - uTime * 0.008);
+    sky += vec3(0.018, 0.022, 0.032) * smoothstep(0.15, 0.7, h) * (0.5 + 0.5 * band);
+    float dither = (hash(vUV * 1024.0) - 0.5) / 255.0;
+    FragColor = vec4(sky + dither, 1.0);
+}
+)GLSL";
+
+// ---------------------------------------------------------------- scene ----
+inline const char* SCENE_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUV;
+
+uniform mat4 uModel, uView, uProjection;
+
+out vec3 vWorld;
+out vec3 vNormal;
+
+void main() {
+    vec4 world = uModel * vec4(aPos, 1.0);
+    vWorld = world.xyz;
+    vNormal = normalize(mat3(transpose(inverse(uModel))) * aNormal);
+    gl_Position = uProjection * uView * world;
+}
+)GLSL";
+
+inline const char* SCENE_FS = R"GLSL(
+#version 330 core
+in vec3 vWorld;
+in vec3 vNormal;
+out vec4 FragColor;
+
+uniform sampler2DArray uAlbedo;
+uniform sampler2DArray uNormalTex;
+uniform sampler2D uShadowMap;
+
+uniform mat4 uLightSpace;
+uniform vec3 uViewPos;
+uniform vec3 uCameraDir;
+uniform vec3 uObjectColor;
+uniform int uLayer;
+uniform float uUVScale;
+uniform float uRoughness;
+uniform float uMetal;
+uniform float uEmissive;
+uniform float uTime;
+uniform float uFlashlightOn;
+uniform float uWater;
+uniform float uWaterLevel;
+uniform float uPoolZone;
+uniform vec4 uWaterBounds;
+uniform sampler2D uRefl;
+uniform float uHasRefl;
+uniform vec2 uScreenSize;
+uniform float uClipY;
+uniform float uShadowOn;
+
+uniform vec3 uLampPos[12];
+uniform vec3 uLampColor[12];
+uniform float uLampPower[12];
+uniform int uLampCount;
+
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform vec3 uAmbient;
+uniform vec2 uPlayerPos;
+uniform float uPlayerSpeed;
+
+float shadowFactor(vec3 N) {
+    if (uFlashlightOn < 0.04 || uShadowOn < 0.5) return 1.0;
+    vec4 ls = uLightSpace * vec4(vWorld, 1.0);
+    vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
+    if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
+    float ndl = clamp(dot(N, normalize(uViewPos - vWorld)), 0.0, 1.0);
+    float bias = 0.0018 + 0.0060 * (1.0 - ndl);
+    vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+    // Rotated 12 tap filter with a soft depth compare. This widens the penumbra
+    // and removes the hard stair-step edge of a 3x3 binary test.
+    float sum = 0.0;
+    for (int i = 0; i < 12; ++i) {
+        float fi = float(i);
+        float a = fi * 2.39996323;
+        float r = sqrt((fi + 0.5) / 12.0) * 2.6;
+        vec2 o = vec2(cos(a), sin(a)) * r * texel;
+        float d = texture(uShadowMap, p.xy + o).r;
+        sum += smoothstep(-0.0026, 0.0026, (p.z - bias) - d);
+    }
+    return sum / 12.0;
+}
+
+vec4 waterShade(vec3 V) {
+    vec3 N = normalize(vec3(
+        0.210 * sin(vWorld.x * 2.7 + uTime * 1.15) + 0.120 * sin(vWorld.z * 5.1 - uTime * 1.70) +
+        0.070 * sin((vWorld.x + vWorld.z) * 8.3 + uTime * 2.40),
+        1.0,
+        0.200 * sin(vWorld.z * 2.2 + uTime * 0.95) + 0.110 * sin(vWorld.x * 4.3 + uTime * 1.90) +
+        0.060 * sin((vWorld.x - vWorld.z) * 7.1 - uTime * 2.10)));
+
+    // Wading rings around the player, strongest while moving.
+    vec2 toP = vWorld.xz - uPlayerPos;
+    float pd = length(toP);
+    float ring = sin(pd * 15.0 - uTime * 7.0) * exp(-pd * 1.25) * uPlayerSpeed;
+    N.xz += normalize(toP + vec2(0.001)) * ring * 0.06;
+    N = normalize(N);
+
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fres = 0.025 + 0.975 * pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
+
+    // Water body: teal, darker in the deep basin.
+    float depthTint = clamp((uWaterLevel - vWorld.y) * 0.35, 0.0, 1.0);
+    vec3 body = mix(vec3(0.055, 0.290, 0.310), vec3(0.020, 0.120, 0.155), depthTint);
+
+    // Planar reflection of the room, sampled with a ripple offset.
+    vec3 refl = vec3(0.30, 0.42, 0.44);
+    if (uHasRefl > 0.5) {
+        vec2 suv = gl_FragCoord.xy / max(uScreenSize, vec2(1.0));
+        vec2 t = 1.0 / vec2(textureSize(uRefl, 0));
+        vec2 wob = N.xz * 0.011;
+        vec3 r0 = texture(uRefl, clamp(suv + wob, vec2(0.002), vec2(0.998))).rgb;
+        vec3 r1 = texture(uRefl, clamp(suv + wob + vec2(t.x * 2.5, 0.0), vec2(0.002), vec2(0.998))).rgb;
+        vec3 r2 = texture(uRefl, clamp(suv + wob + vec2(0.0, t.y * 2.5), vec2(0.002), vec2(0.998))).rgb;
+        vec3 r3 = texture(uRefl, clamp(suv + wob + vec2(t.x * 5.0, t.y * 2.0), vec2(0.002), vec2(0.998))).rgb;
+        vec3 r4 = texture(uRefl, clamp(suv + wob - vec2(t.x * 4.0, t.y * 3.0), vec2(0.002), vec2(0.998))).rgb;
+        refl = (r0 * 2.0 + r1 + r2 + r3 + r4) / 6.0;
+    }
+
+    float mirrorAmt = clamp(0.18 + fres * 1.60, 0.0, 0.94);
+    vec3 col = mix(body, refl, mirrorAmt);
+
+    for (int i = 0; i < uLampCount; ++i) {
+        vec3 toL = uLampPos[i] - vWorld;
+        float d = max(length(toL), 0.001);
+        vec3 H = normalize(toL / d + V);
+        float spec = pow(max(dot(N, H), 0.0), 1100.0);
+        col += uLampColor[i] * uLampPower[i] * spec * 0.38 / (1.0 + 0.10 * d * d);
+        float sheen = pow(max(dot(N, H), 0.0), 48.0);
+        col += uLampColor[i] * uLampPower[i] * sheen * 0.035 / (1.0 + 0.06 * d * d);
+    }
+
+    // Flashlight glint on the surface.
+    if (uFlashlightOn > 0.02) {
+        vec3 Hf = normalize(normalize(uCameraDir) + V);
+        float fspec = pow(max(dot(N, Hf), 0.0), 220.0);
+        col += vec3(1.0, 0.96, 0.86) * fspec * 0.55 * uFlashlightOn;
+    }
+
+    vec2 e = min(vWorld.xz - uWaterBounds.xy, uWaterBounds.zw - vWorld.xz);
+    float inside = (min(e.x, e.y) > 0.0) ? 1.0 : 0.0;
+    float edge = inside * (1.0 - smoothstep(0.0, 0.42, min(e.x, e.y)));
+    float foam = edge * (0.55 + 0.45 * sin(vWorld.x * 7.0 + uTime * 1.9) * sin(vWorld.z * 6.0 - uTime * 1.4));
+    col = mix(col, vec3(0.80, 0.88, 0.89), clamp(foam, 0.0, 1.0) * 0.30);
+
+    float alpha = mix(0.62, 0.97, clamp(fres * 1.75, 0.0, 1.0)) + clamp(foam, 0.0, 1.0) * 0.12;
+    return vec4(col, clamp(alpha, 0.0, 1.0));
+}
+
+void main() {
+    if (vWorld.y < uClipY) discard;   // reflection pass: drop everything under the water
+
+    // Emissive ceiling diffusers.
+    if (uEmissive > 0.5) {
+        vec3 c = uObjectColor * (1.15 + 1.35 * uEmissive);
+        float ripple = 0.965 + 0.035 * sin(vWorld.x * 11.0) * sin(vWorld.z * 9.0);
+        FragColor = vec4(c * ripple, 1.0);
+        return;
+    }
+
+    vec3 V = normalize(uViewPos - vWorld);
+
+    if (uWater > 0.5) {
+        vec4 wc = waterShade(V);
+        if (any(isnan(wc))) FragColor = vec4(1.0, 0.0, 1.0, 1.0);
+        else FragColor = wc;
+        return;
+    }
+
+    // World-projected UVs so texture scale stays constant in metres on every face.
+    vec3 baseN = normalize(vNormal);
+    vec3 an = abs(baseN);
+    vec2 uv;
+    if (an.y > an.x && an.y > an.z)      uv = vWorld.xz;
+    else if (an.x > an.z)                uv = vWorld.zy;
+    else                                 uv = vWorld.xy;
+    uv *= uUVScale;
+
+    vec3 albedo = texture(uAlbedo, vec3(uv, float(uLayer))).rgb * uObjectColor;
+
+    // Dirt band and a darker skirting board along the bottom of vertical surfaces.
+    if (an.y < 0.5) {
+        float band = clamp(vWorld.y / 0.85, 0.0, 1.0);
+        albedo *= mix(0.78, 1.0, band);
+        float skirt = 1.0 - smoothstep(0.10, 0.13, vWorld.y);
+        albedo = mix(albedo, albedo * 0.62 + vec3(0.018, 0.016, 0.012), skirt * 0.85);
+    }
+
+    // Tangent frame from screen derivatives; robust for any box face.
+    vec3 dp1 = dFdx(vWorld);
+    vec3 dp2 = dFdy(vWorld);
+    vec2 d1 = dFdx(uv);
+    vec2 d2 = dFdy(uv);
+    vec3 Traw = dp1 * d2.y - dp2 * d1.y;
+    vec3 T = Traw - baseN * dot(baseN, Traw);
+    vec3 helper = (abs(baseN.y) > 0.9) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    if (dot(T, T) < 1e-8) T = cross(baseN, helper);
+    if (dot(T, T) < 1e-8) T = vec3(1.0, 0.0, 0.0);
+    T = normalize(T);
+    vec3 B = cross(baseN, T);
+    vec3 nTex = texture(uNormalTex, vec3(uv, float(uLayer))).xyz * 2.0 - 1.0;
+    vec3 N = normalize(mat3(T, B, baseN) * vec3(nTex.xy * 0.62, nTex.z));
+
+    float rough = clamp(uRoughness, 0.06, 1.0);
+    float gloss = pow(clamp(1.0 - rough, 0.0, 1.0), 2.0);
+    vec3 specTint = mix(vec3(1.0), albedo, uMetal);
+
+    vec3 ambient = uAmbient;
+    vec3 lighting = albedo * ambient;
+    // Bounced light: ceilings are lit by the room, floors by the fixtures.
+    vec3 bounce = mix(vec3(0.55, 0.50, 0.37), vec3(0.50, 0.59, 0.62), uPoolZone);
+    lighting += albedo * bounce * clamp(-N.y, 0.0, 1.0);
+    lighting += albedo * mix(vec3(0.075, 0.070, 0.055), vec3(0.10, 0.125, 0.13), uPoolZone) * clamp(N.y, 0.0, 1.0);
+
+    for (int i = 0; i < uLampCount; ++i) {
+        vec3 toL = uLampPos[i] - vWorld;
+        float d = max(length(toL), 0.001);
+        vec3 L = toL / d;
+        float att = uLampPower[i] / (1.0 + 0.30 * d + 0.80 * d * d);
+        float ndl = max(dot(N, L), 0.0);
+        lighting += albedo * ndl * att * uLampColor[i];
+        // Cheap indirect bounce so ceilings and corners are not black.
+        lighting += albedo * (dot(N, L) * 0.35 + 0.65) * att * uLampColor[i] * 0.16;
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), mix(10.0, 230.0, gloss));
+        lighting += specTint * spec * att * uLampColor[i] * mix(0.30, 1.15, gloss);
+    }
+
+    if (uFlashlightOn > 0.02) {
+        vec3 toP = vWorld - uViewPos;
+        float d = max(length(toP), 0.001);
+        vec3 ray = toP / d;
+        float cosA = dot(normalize(uCameraDir), ray);
+        float cone = 1.0 - smoothstep(0.72, 0.955, cosA);
+        if (cone > 0.001) {
+            float att = 1.0 / (1.0 + 0.22 * d + 0.075 * d * d);
+            float ndl = max(dot(N, -ray), 0.0);
+            float sh = shadowFactor(N);
+            lighting += albedo * ndl * cone * att * sh * vec3(1.0, 0.96, 0.87) * 6.5 * uFlashlightOn;
+            vec3 H = normalize(-ray + V);
+            float spec = pow(max(dot(N, H), 0.0), 170.0);
+            lighting += specTint * spec * cone * att * sh * 0.85 * uFlashlightOn;
+        }
+    }
+
+    // Animated caustics on submerged pool surfaces.
+    if (uPoolZone > 0.5 && vWorld.y < uWaterLevel + 0.02) {
+        vec2 q = vWorld.xz * 2.4;
+        float c = sin(q.x * 2.1 + uTime * 0.85) * sin(q.y * 2.4 - uTime * 0.70)
+                + sin(q.x * 3.7 - uTime * 0.55) * sin(q.y * 3.1 + uTime * 0.95)
+                + sin((q.x + q.y) * 1.7 - uTime * 1.20);
+        c = pow(max(c * 0.24 + 0.52, 0.0), 4.0);
+        float depthFade = clamp((uWaterLevel - vWorld.y) * 2.2, 0.0, 1.0);
+        lighting += albedo * vec3(0.52, 0.84, 0.90) * c * 1.55 * (0.35 + 0.65 * depthFade);
+    }
+
+    float dist = length(vWorld - uViewPos);
+    float fog = 1.0 - exp(-uFogDensity * dist);
+    vec3 color = mix(lighting, uFogColor, clamp(fog, 0.0, 0.965));
+
+    if (any(isnan(vec4(color, 1.0)))) color = uFogColor;
+    FragColor = vec4(color, 1.0);
+}
+)GLSL";
+
+// --------------------------------------------------------------- monsters ---
+inline const char* MONSTER_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUV;
+layout(location=3) in float aPart;
+layout(location=4) in float aGlow;
+
+uniform mat4 uModel, uView, uProjection;
+uniform mat4 uPart[32];
+
+out vec3 vWorld;
+out vec3 vNormal;
+out vec2 vUV;
+out float vGlow;
+
+void main() {
+    mat4 m = uModel * uPart[int(aPart + 0.5)];
+    vec4 world = m * vec4(aPos, 1.0);
+    vWorld = world.xyz;
+    vNormal = normalize(mat3(m) * aNormal);
+    vUV = aUV;
+    vGlow = aGlow;
+    gl_Position = uProjection * uView * world;
+}
+)GLSL";
+
+inline const char* MONSTER_FS = R"GLSL(
+#version 330 core
+in vec3 vWorld;
+in vec3 vNormal;
+in vec2 vUV;
+in float vGlow;
+out vec4 FragColor;
+
+uniform sampler2D uSkin;
+uniform sampler2D uShadowMap;
+uniform mat4 uLightSpace;
+uniform vec3 uViewPos;
+uniform vec3 uCameraDir;
+uniform vec3 uTint;
+uniform vec3 uEyeColor;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform vec3 uAmbient;
+uniform float uFlashlightOn;
+uniform float uClipY;
+uniform float uShadowOn;
+uniform float uTime;
+uniform vec3 uLampPos[12];
+uniform vec3 uLampColor[12];
+uniform float uLampPower[12];
+uniform int uLampCount;
+
+float shadowFactor(vec3 N) {
+    if (uFlashlightOn < 0.04 || uShadowOn < 0.5) return 1.0;
+    vec4 ls = uLightSpace * vec4(vWorld, 1.0);
+    vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
+    if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
+    float ndl = clamp(dot(N, normalize(uViewPos - vWorld)), 0.0, 1.0);
+    float bias = 0.0018 + 0.0060 * (1.0 - ndl);
+    vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+    float sum = 0.0;
+    for (int i = 0; i < 12; ++i) {
+        float fi = float(i);
+        float a = fi * 2.39996323;
+        float r = sqrt((fi + 0.5) / 12.0) * 2.6;
+        vec2 o = vec2(cos(a), sin(a)) * r * texel;
+        float d = texture(uShadowMap, p.xy + o).r;
+        sum += smoothstep(-0.0026, 0.0026, (p.z - bias) - d);
+    }
+    return sum / 12.0;
+}
+
+void main() {
+    if (vWorld.y < uClipY) discard;
+
+    vec3 N = normalize(vNormal);
+    float h0 = texture(uSkin, vUV * 6.0).r;
+    float hx = texture(uSkin, vUV * 6.0 + vec2(0.002, 0.0)).r;
+    float hy = texture(uSkin, vUV * 6.0 + vec2(0.0, 0.002)).r;
+    N = normalize(N + vec3(h0 - hx, h0 - hy, 0.0) * 1.6);
+    vec3 V = normalize(uViewPos - vWorld);
+    vec3 albedo = texture(uSkin, vUV * vec2(2.0, 2.0)).rgb * uTint;
+    if (vGlow > 2.5) albedo = vec3(0.80, 0.76, 0.64);
+    else if (vGlow > 1.5) albedo = vec3(0.045, 0.018, 0.016);
+
+    vec3 lighting = albedo * uAmbient;
+    for (int i = 0; i < uLampCount; ++i) {
+        vec3 toL = uLampPos[i] - vWorld;
+        float d = max(length(toL), 0.001);
+        vec3 L = toL / d;
+        float att = uLampPower[i] / (1.0 + 0.30 * d + 0.80 * d * d);
+        float ndl = max(dot(N, L), 0.0);
+        lighting += albedo * ndl * att * uLampColor[i];
+        lighting += albedo * (dot(N, L) * 0.35 + 0.65) * att * uLampColor[i] * 0.14;
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(N, H), 0.0), 42.0);
+        lighting += albedo * spec * att * uLampColor[i] * 0.35;
+    }
+
+    if (uFlashlightOn > 0.02) {
+        vec3 toP = vWorld - uViewPos;
+        float d = max(length(toP), 0.001);
+        vec3 ray = toP / d;
+        float cosA = dot(normalize(uCameraDir), ray);
+        float cone = 1.0 - smoothstep(0.72, 0.955, cosA);
+        if (cone > 0.001) {
+            float att = 1.0 / (1.0 + 0.22 * d + 0.075 * d * d);
+            float ndl = max(dot(N, -ray), 0.0);
+            float sh = shadowFactor(N);
+            lighting += albedo * ndl * cone * att * sh * vec3(1.0, 0.96, 0.87) * 3.4 * uFlashlightOn;
+            vec3 H = normalize(-ray + V);
+            float spec = pow(max(dot(N, H), 0.0), 120.0);
+            lighting += spec * cone * att * sh * 0.55 * uFlashlightOn;
+        }
+    }
+
+    // Rim light keeps the silhouette readable in the dark.
+    float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
+    lighting += albedo * rim * 0.10;
+
+    if (vGlow > 0.5 && vGlow < 1.5) lighting = uEyeColor * (2.2 + 0.4 * sin(uTime * 3.0 + vWorld.x));
+    else if (vGlow > 1.5 && vGlow < 2.5) lighting += vec3(0.26, 0.025, 0.015);
+
+    float dist = length(vWorld - uViewPos);
+    float fog = 1.0 - exp(-uFogDensity * dist);
+    vec3 color = mix(lighting, uFogColor, clamp(fog, 0.0, 0.965));
+    FragColor = vec4(color, 1.0);
+}
+)GLSL";
+
+inline const char* MONSTER_SHADOW_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+layout(location=3) in float aPart;
+uniform mat4 uModel, uLightSpace;
+uniform mat4 uPart[32];
+void main() {
+    gl_Position = uLightSpace * uModel * uPart[int(aPart + 0.5)] * vec4(aPos, 1.0);
+}
+)GLSL";
+
+inline const char* MONSTER_SHADOW_FS = R"GLSL(
+#version 330 core
+void main() { }
+)GLSL";
+
+inline const char* SHADOW_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+uniform mat4 uModel, uLightSpace;
+void main() { gl_Position = uLightSpace * uModel * vec4(aPos, 1.0); }
+)GLSL";
+
+inline const char* SHADOW_FS = R"GLSL(
+#version 330 core
+void main() { }
+)GLSL";
+
+inline const char* SPRITE_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec2 aUV;
+layout(location=2) in vec4 aColor;
+uniform mat4 uViewProj;
+out vec2 vUV;
+out vec4 vColor;
+out vec3 vWorld;
+void main() {
+    vWorld = aPos;
+    vUV = aUV;
+    vColor = aColor;
+    gl_Position = uViewProj * vec4(aPos, 1.0);
+}
+)GLSL";
+
+inline const char* SPRITE_FS = R"GLSL(
+#version 330 core
+in vec2 vUV;
+in vec4 vColor;
+in vec3 vWorld;
+out vec4 FragColor;
+uniform sampler2D uTex;
+uniform vec3 uCamPos;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+uniform float uFogged;
+uniform float uEmissive;
+
+void main() {
+    vec4 t = texture(uTex, vUV);
+    if (t.a < 0.04) discard;
+    vec3 c = t.rgb * vColor.rgb * (1.0 + uEmissive);
+    float a = t.a * vColor.a;
+    if (uFogged > 0.5) {
+        float d = length(vWorld - uCamPos);
+        float fog = 1.0 - exp(-uFogDensity * d);
+        c = mix(c, uFogColor, clamp(fog, 0.0, 0.92));
+    }
+    FragColor = vec4(c, a);
+}
+)GLSL";
+
+// -------------------------------------------------------------- viewmodel --
+inline const char* VIEWMODEL_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUV;
+layout(location=4) in float aGlow;
+uniform mat4 uModel, uView, uProjection;
+out vec3 vWorld;
+out vec3 vNormal;
+out vec2 vUV;
+out float vGlow;
+void main() {
+    vec4 world = uModel * vec4(aPos, 1.0);
+    vWorld = world.xyz;
+    vNormal = normalize(mat3(uModel) * aNormal);
+    vUV = aUV;
+    vGlow = aGlow;
+    gl_Position = uProjection * uView * world;
+}
+)GLSL";
+
+inline const char* VIEWMODEL_FS = R"GLSL(
+#version 330 core
+in vec3 vWorld;
+in vec3 vNormal;
+in vec2 vUV;
+in float vGlow;
+out vec4 FragColor;
+uniform vec3 uViewPos;
+uniform vec3 uLightDir;
+uniform vec3 uTint;
+uniform float uTime;
+uniform float uPower;
+void main() {
+    vec3 N = normalize(vNormal);
+    vec3 L = normalize(uLightDir);
+    float ndl = max(dot(N, L), 0.0);
+    vec3 albedo = uTint;
+    if (vGlow > 1.5) albedo = vec3(0.42, 0.30, 0.22);
+    else if (vGlow > 0.5) albedo = vec3(1.0, 0.92, 0.72);
+    vec3 col = albedo * (0.16 + 0.84 * ndl);
+    vec3 V = normalize(uViewPos - vWorld);
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    col += vec3(0.35, 0.30, 0.22) * rim * 0.35;
+    if (vGlow > 0.5 && vGlow < 1.5) {
+        float pulse = 0.9 + 0.1 * sin(uTime * 8.0);
+        col = vec3(1.0, 0.93, 0.74) * (0.15 + 1.65 * uPower) * pulse;
+    }
+    FragColor = vec4(col, 1.0);
+}
+)GLSL";
+
+inline const char* QUAD_VS = R"GLSL(
+#version 330 core
+layout(location=0) in vec2 aPos;
+out vec2 vUV;
+void main() {
+    vUV = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+}
+)GLSL";
+
+inline const char* BRIGHT_FS = R"GLSL(
+#version 330 core
+in vec2 vUV;
+out vec4 FragColor;
+uniform sampler2D uScene;
+uniform vec2 uTexel;
+uniform float uThreshold;
+
+void main() {
+    vec3 c = vec3(0.0);
+    c += texture(uScene, vUV + vec2(-0.5, -0.5) * uTexel).rgb;
+    c += texture(uScene, vUV + vec2( 0.5, -0.5) * uTexel).rgb;
+    c += texture(uScene, vUV + vec2(-0.5,  0.5) * uTexel).rgb;
+    c += texture(uScene, vUV + vec2( 0.5,  0.5) * uTexel).rgb;
+    c *= 0.25;
+    float br = max(max(c.r, c.g), c.b);
+    float w = clamp((br - uThreshold) / max(uThreshold, 0.001), 0.0, 1.0);
+    FragColor = vec4(c * w, 1.0);
+}
+)GLSL";
+
+inline const char* BLUR_FS = R"GLSL(
+#version 330 core
+in vec2 vUV;
+out vec4 FragColor;
+uniform sampler2D uScene;
+uniform vec2 uDir;
+uniform vec2 uTexel;
+
+void main() {
+    vec3 sum = texture(uScene, vUV).rgb * 0.227027;
+    for (int i = 1; i < 5; ++i) {
+        float w = 0.21 / float(i + 1);
+        vec2 off = uDir * uTexel * float(i) * 1.35;
+        sum += texture(uScene, vUV + off).rgb * w;
+        sum += texture(uScene, vUV - off).rgb * w;
+    }
+    FragColor = vec4(sum, 1.0);
+}
+)GLSL";
+
+inline const char* POST_FS = R"GLSL(
+#version 330 core
+in vec2 vUV;
+out vec4 FragColor;
+
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform sampler2D uDepth;
+uniform mat4 uProj;
+uniform mat4 uInvProj;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uExposure;
+uniform float uBloomAmount;
+uniform float uGrain;
+uniform float uDistort;
+uniform float uAberr;
+uniform float uVignette;
+
+vec3 viewPosFromDepth(vec2 uv, float d) {
+    vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+    vec4 v = uInvProj * clip;
+    return v.xyz / v.w;
+}
+
+float hash(vec2 p) {
+    p = fract(p * vec2(443.897, 441.423));
+    p += dot(p, p.yx + 19.19);
+    return fract((p.x + p.y) * p.x);
+}
+
+float lumaOf(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+vec3 fxaa(vec2 uv) {
+    vec2 texel = 1.0 / max(uRes, vec2(1.0));
+    vec3 m = texture(uScene, uv).rgb;
+    vec3 nw = texture(uScene, uv + vec2(-1.0, -1.0) * texel).rgb;
+    vec3 ne = texture(uScene, uv + vec2( 1.0, -1.0) * texel).rgb;
+    vec3 sw = texture(uScene, uv + vec2(-1.0,  1.0) * texel).rgb;
+    vec3 se = texture(uScene, uv + vec2( 1.0,  1.0) * texel).rgb;
+    float lm = lumaOf(m), lnw = lumaOf(nw), lne = lumaOf(ne), lsw = lumaOf(sw), lse = lumaOf(se);
+    float lmin = min(lm, min(min(lnw, lne), min(lsw, lse)));
+    float lmax = max(lm, max(max(lnw, lne), max(lsw, lse)));
+    if (lmax - lmin < 0.055) return m;
+    vec2 dir = vec2(-((lnw + lne) - (lsw + lse)), ((lnw + lsw) - (lne + lse)));
+    float reduce = max((lnw + lne + lsw + lse) * 0.03125, 0.0078125);
+    float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);
+    dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * texel;
+    vec3 a = 0.5 * (texture(uScene, uv + dir * (1.0 / 3.0 - 0.5)).rgb +
+                    texture(uScene, uv + dir * (2.0 / 3.0 - 0.5)).rgb);
+    vec3 b = a * 0.5 + 0.25 * (texture(uScene, uv - dir * 0.5).rgb +
+                               texture(uScene, uv + dir * 0.5).rgb);
+    float lb = lumaOf(b);
+    return (lb < lmin || lb > lmax) ? a : b;
+}
+
+vec3 kernelOffset(float i) {
+    float a = i * 2.39996323;
+    float r = sqrt(mod(i * 0.61803398 + 0.31, 1.0));
+    float z = 0.25 + 0.75 * mod(i * 0.7548776662, 1.0);
+    return vec3(cos(a) * r, sin(a) * r, z);
+}
+
+float ssao(vec2 uv, vec3 P, vec3 N, float rot) {
+    const int TAPS = 8;
+    const float radius = 0.72;
+    vec3 T = normalize(abs(N.z) < 0.9 ? cross(N, vec3(0.0, 0.0, 1.0)) : cross(N, vec3(0.0, 1.0, 0.0)));
+    vec3 B = cross(N, T);
+    mat3 tbn = mat3(T, B, N);
+    float cs = cos(rot), sn = sin(rot);
+    mat3 rotM = mat3(cs, sn, 0.0, -sn, cs, 0.0, 0.0, 0.0, 1.0);
+    float dp = -P.z;
+    float total = 0.0;
+    float used = 0.0;
+    for (int i = 0; i < TAPS; ++i) {
+        vec3 S = P + tbn * (rotM * kernelOffset(float(i))) * radius;
+        vec4 clip = uProj * vec4(S, 1.0);
+        vec2 suv = clip.xy / clip.w * 0.5 + 0.5;
+        if (suv.x < 0.001 || suv.x > 0.999 || suv.y < 0.001 || suv.y > 0.999) continue;
+        float ds = -viewPosFromDepth(suv, texture(uDepth, suv).r).z;
+        used += 1.0;
+        float diff = dp - ds;
+        if (diff > 0.045 && diff < 1.6) total += 1.0;
+    }
+    if (used < 1.0) return 1.0;
+    return 1.0 - clamp(total / used, 0.0, 1.0) * 0.62;
+}
+
+vec3 aces(vec3 x) {
+    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+    vec2 uv = vUV;
+
+    // Small lens distortion plus edge-only chromatic split.
+    vec2 cc = uv - 0.5;
+    float r2 = dot(cc, cc);
+    vec2 warp = cc * (1.0 + 0.035 * r2 * uDistort) + 0.5;
+    vec2 split = cc * r2 * 0.0055 * uAberr;
+
+    vec3 base = fxaa(warp);
+    vec3 col;
+    col.r = mix(base.r, texture(uScene, warp + split).r, 0.55);
+    col.g = base.g;
+    col.b = mix(base.b, texture(uScene, warp - split).b, 0.55);
+
+    // Ambient occlusion from the depth buffer.
+    float d = texture(uDepth, uv).r;
+    if (d < 0.99999) {
+        vec3 P = viewPosFromDepth(uv, d);
+        vec3 N = normalize(cross(dFdx(P), dFdy(P)));
+        if (N.z < 0.0) N = -N;
+        float ao = ssao(uv, P, N, hash(uv * uRes) * 6.2831853);
+        // Fade the noisy part out on distant surfaces.
+        float aoFade = clamp(1.0 - (-P.z) / 16.0, 0.0, 1.0);
+        ao = mix(1.0, ao, aoFade);
+        col *= mix(1.0, ao, 0.55);
+    }
+
+    vec3 bloom = texture(uBloom, uv).rgb;
+    col += bloom * 0.55 * uBloomAmount;
+
+    col *= uExposure;
+    col = aces(col);
+
+    // Film look: slight cool shadows, warm highlights, soft contrast.
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(luma), col, 1.06);
+    col += vec3(-0.006, -0.002, 0.008) * (1.0 - luma);
+    col = pow(clamp(col, 0.0, 1.0), vec3(0.985));
+
+    // Grain, vignette and a very faint sensor pattern.
+    float grain = hash(uv * uRes + vec2(uTime * 137.0, uTime * 91.0)) - 0.5;
+    float grainAmt = 0.009 * uGrain * (1.0 - luma * 0.45);
+    col += grain * grainAmt;
+
+    float vig = smoothstep(1.25, 0.32, length(cc * vec2(1.0, 0.72)) * 1.22);
+    col *= 1.0 - 0.20 * uVignette * (1.0 - vig);
+
+    col = mix(col, vec3(luma), 0.015);
+    col += (hash(uv * uRes + uTime * 60.0) - 0.5) / 255.0;
+
+    FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+)GLSL";
+
+} // namespace shaders

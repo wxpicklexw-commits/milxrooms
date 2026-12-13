@@ -1,5 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36277308/README.md)
-# milxrooms# MILXROOMS: ECLIPSE ESCAPE
+# MILXROOMS: ECLIPSE ESCAPE
 ## Prototype 0.9.0 - native C++ / OpenGL, Windows executable
 
 This is a native Windows executable project. It is not a browser game and does not use CMake.
@@ -14,7 +13,7 @@ are rebuilt around the live 3D scene, with a cinematic left column, an operation
 brief, map tabs, full-screen pause and end screens, scan lines and frame bars. The build stays fully static: the game is one .exe file and needs no extra DLLs.
 
 ### Download
-- Portable: No longer available. Reason: with bigger updates, bugs became a massive problem with the portable edition, resulting in its removal.
+- Portable: [MILXROOMS.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS.exe)
 - Installer: [MILXROOMS_Setup_0.9.0.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS_Setup_0.9.0.exe)
 
 The game is a Windows GUI app. It opens no terminal window. Windows 10 or 11 and

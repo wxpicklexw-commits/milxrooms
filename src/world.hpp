@@ -1,0 +1,764 @@
+#pragma once
+#include <glm/glm.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "maps.hpp"
+#include "textures.hpp"
+
+struct Box {
+    glm::vec3 pos{0.0f};
+    glm::vec3 scale{1.0f};
+    glm::vec3 color{1.0f};
+    int mat = tex::CONCRETE;
+    float uv = 1.0f;       // texture repeats per metre
+    float rough = 0.9f;
+    float metal = 0.0f;
+    float emissive = 0.0f;
+    bool collide = true;
+    bool water = false;
+    float rotY = 0.0f;
+};
+
+struct Lamp {
+    glm::vec3 pos{0.0f};
+    glm::vec3 color{1.0f};
+    float power = 1.0f;
+    float seed = 0.0f;
+    bool flicker = false;
+};
+
+struct MonsterSpot {
+    int kind = 0;
+    glm::vec3 pos{0.0f};
+};
+
+struct World {
+    int map = MAP_BACKROOMS;
+    std::string name = MAP_INFO[MAP_BACKROOMS].name;
+    std::vector<Box> boxes;
+    std::vector<Lamp> lamps;
+    std::vector<glm::vec3> stars;
+    glm::vec3 spawn{-22.0f, 1.70f, 0.0f};
+    float spawnYaw = 0.0f;
+    glm::vec3 exitPos{33.0f, 1.2f, 0.0f};
+    float exitRadius = 1.7f;
+    glm::vec3 doorPos{33.02f, 0.0f, 0.0f};
+    float doorAxis = 0.0f;      // 0 = panels slide along z, 1 = along x
+    float doorWidth = 2.96f;
+    float doorHeight = 2.46f;
+    glm::vec3 fogColor{0.33f, 0.29f, 0.19f};
+    float fogDensity = 0.029f;
+    float farPlane = 90.0f;
+    float waterLevel = -0.16f;
+    glm::vec4 waterBounds{12.0f, -7.0f, 26.0f, 7.0f};
+    float roomsCeiling = 2.90f;
+    float poolCeiling = 3.60f;
+    bool hasWater = false;
+    std::vector<glm::vec3> partSpots;
+    std::vector<glm::vec3> batterySpots;
+    std::vector<MonsterSpot> monsterSpots;
+
+    float floorAt(float x, float z) const;
+    bool waterAt(float x, float z) const;
+    bool inPool(float x) const;
+    glm::vec3 fogColorAt(float x) const;
+    float fogDensityAt(float x) const;
+};
+
+namespace level {
+
+inline uint32_t wrand(uint32_t& s) { s = s * 1664525u + 1013904223u; return s >> 8; }
+inline float frand(uint32_t& s) { return (float)(wrand(s) & 0xFFFFFFu) / 16777215.0f; }
+
+inline void add(World& w, glm::vec3 pos, glm::vec3 scale, int mat, glm::vec3 color,
+                float uv = 1.0f, float rough = 0.9f, float metal = 0.0f,
+                float emissive = 0.0f, bool collide = true) {
+    Box b;
+    b.pos = pos; b.scale = scale; b.color = color; b.mat = mat; b.uv = uv;
+    b.rough = rough; b.metal = metal; b.emissive = emissive;
+    b.collide = collide && emissive <= 0.0f;
+    w.boxes.push_back(b);
+}
+
+// A box with a yaw, for furniture and small props.
+inline void addRot(World& w, glm::vec3 pos, glm::vec3 scale, int mat, glm::vec3 color,
+                   float rotY, float uv = 1.6f, float rough = 0.85f, float metal = 0.0f,
+                   float emissive = 0.0f, bool collide = false) {
+    add(w, pos, scale, mat, color, uv, rough, metal, emissive, collide);
+    w.boxes.back().rotY = rotY;
+}
+
+// A wall panel between two points; thickness goes into the perpendicular axis.
+// Panels that reach the floor get a painted skirting board so the rooms read
+// as finished architecture instead of untextured slabs.
+inline void wallSeg(World& w, float x0, float z0, float x1, float z1, float y0, float y1,
+                    int mat, glm::vec3 color, float uv = 1.0f, float rough = 0.86f) {
+    if (y1 <= y0) return;
+    glm::vec3 c((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f);
+    glm::vec3 s(std::max(std::fabs(x1 - x0), 0.14f), y1 - y0, std::max(std::fabs(z1 - z0), 0.14f));
+    add(w, c, s, mat, color, uv, rough);
+    if (y0 < 0.05f && y1 > 0.6f) {
+        glm::vec3 trim(std::max(std::fabs(x1 - x0), 0.14f) + 0.035f, 0.155f,
+                       std::max(std::fabs(z1 - z0), 0.14f) + 0.035f);
+        add(w, {c.x, 0.078f, c.z}, trim, tex::WOOD,
+            glm::vec3(0.72f, 0.68f, 0.57f), 1.8f, 0.55f, 0.0f, 0.0f, false);
+    }
+}
+
+// A wall along z at a fixed x, with rectangular door openings.
+inline void wallAlongZ(World& w, float x, float z0, float z1, float ceilY,
+                       std::vector<float> doors, float doorW, float doorH,
+                       int mat, glm::vec3 color, float uv = 1.0f, float rough = 0.86f) {
+    std::sort(doors.begin(), doors.end());
+    float cursor = z0;
+    for (float d : doors) {
+        float a = d - doorW * 0.5f;
+        float b = d + doorW * 0.5f;
+        if (a > cursor + 0.02f) wallSeg(w, x, cursor, x, a, 0.0f, ceilY, mat, color, uv, rough);
+        // Lintel above the opening.
+        if (doorH < ceilY) wallSeg(w, x, a, x, b, doorH, ceilY, mat, color, uv, rough);
+        cursor = b;
+    }
+    if (cursor < z1 - 0.02f) wallSeg(w, x, cursor, x, z1, 0.0f, ceilY, mat, color, uv, rough);
+    // Painted casings make every opening read as a real doorway.
+    const glm::vec3 trim(0.78f, 0.73f, 0.61f);
+    for (float d : doors) {
+        if (doorW < 0.2f || doorH < 0.5f) break;
+        float a = d - doorW * 0.5f;
+        float b = d + doorW * 0.5f;
+        add(w, {x, doorH * 0.5f, a}, {0.26f, doorH, 0.10f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+        add(w, {x, doorH * 0.5f, b}, {0.26f, doorH, 0.10f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+        add(w, {x, doorH + 0.05f, d}, {0.26f, 0.10f, doorW + 0.30f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+    }
+}
+
+// A wall along x at a fixed z.
+inline void wallAlongX(World& w, float z, float x0, float x1, float ceilY,
+                       std::vector<float> doors, float doorW, float doorH,
+                       int mat, glm::vec3 color, float uv = 1.0f, float rough = 0.86f) {
+    std::sort(doors.begin(), doors.end());
+    float cursor = x0;
+    for (float d : doors) {
+        float a = d - doorW * 0.5f;
+        float b = d + doorW * 0.5f;
+        if (a > cursor + 0.02f) wallSeg(w, cursor, z, a, z, 0.0f, ceilY, mat, color, uv, rough);
+        if (doorH < ceilY) wallSeg(w, a, z, b, z, doorH, ceilY, mat, color, uv, rough);
+        cursor = b;
+    }
+    if (cursor < x1 - 0.02f) wallSeg(w, cursor, z, x1, z, 0.0f, ceilY, mat, color, uv, rough);
+    const glm::vec3 trim(0.78f, 0.73f, 0.61f);
+    for (float d : doors) {
+        if (doorW < 0.2f || doorH < 0.5f) break;
+        float a = d - doorW * 0.5f;
+        float b = d + doorW * 0.5f;
+        add(w, {a, doorH * 0.5f, z}, {0.10f, doorH, 0.26f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+        add(w, {b, doorH * 0.5f, z}, {0.10f, doorH, 0.26f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+        add(w, {d, doorH + 0.05f, z}, {doorW + 0.30f, 0.10f, 0.26f}, tex::WOOD, trim, 2.4f, 0.55f, 0.0f, 0.0f, false);
+    }
+}
+
+inline void ceilingPanel(World& w, glm::vec3 pos, glm::vec2 size, glm::vec3 color, float strength) {
+    // Housing sits just below the slab; the diffuser glows.
+    add(w, pos + glm::vec3(0.0f, 0.06f, 0.0f), glm::vec3(size.x, 0.10f, size.y),
+        tex::METAL, glm::vec3(0.62f), 1.6f, 0.55f, 0.35f, 0.0f, false);
+    add(w, pos, glm::vec3(size.x * 0.94f, 0.04f, size.y * 0.94f),
+        tex::TILE, color, 2.0f, 0.55f, 0.0f, strength, false);
+}
+
+} // namespace level
+
+// ------------------------------------------------------------ level build --
+inline World buildBackrooms() {
+    using namespace level;
+    World w;
+    uint32_t rng = 20261212u;
+
+    const glm::vec3 wallCol(1.0f, 0.99f, 0.94f);
+    const glm::vec3 poolWallCol(0.96f, 1.0f, 1.0f);
+
+    // ---- Floors -----------------------------------------------------------
+    add(w, {-9.0f, -0.12f, 0.0f}, {30.0f, 0.24f, 30.0f}, tex::CARPET,
+        glm::vec3(1.0f), 0.42f, 0.95f, 0.0f, 0.0f, false);
+
+    // Pool rooms floor is split around the two basins.
+    auto poolFloor = [&](float x0, float x1, float z0, float z1) {
+        add(w, {(x0 + x1) * 0.5f, -0.12f, (z0 + z1) * 0.5f},
+            {x1 - x0, 0.24f, z1 - z0}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f,
+            0.0f, 0.0f, false);
+    };
+    poolFloor(6.0f, 12.0f, -15.0f, 15.0f);
+    poolFloor(26.0f, 28.0f, -15.0f, 15.0f);
+    poolFloor(28.0f, 33.0f, -15.0f, -5.0f);
+    poolFloor(28.0f, 33.0f, 5.0f, 15.0f);
+    poolFloor(31.5f, 33.0f, -5.0f, 5.0f);
+    poolFloor(12.0f, 26.0f, -15.0f, -7.0f);
+    poolFloor(12.0f, 26.0f, 7.0f, 15.0f);
+
+    // Main shallow basin (0.5 m deep, wadeable).
+    add(w, {19.0f, -0.60f, 0.0f}, {14.2f, 0.20f, 14.2f}, tex::POOLTILE,
+        glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {11.92f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {26.08f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {19.0f, -0.25f, -7.08f}, {14.0f, 0.50f, 0.20f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {19.0f, -0.25f, 7.08f}, {14.0f, 0.50f, 0.20f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+
+    // Deep basin behind the railing (visual only, not reachable).
+    add(w, {29.75f, -2.00f, 0.0f}, {3.7f, 0.20f, 10.2f}, tex::POOLTILE,
+        glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {27.92f, -0.95f, 0.0f}, {0.22f, 1.90f, 10.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {31.58f, -0.95f, 0.0f}, {0.22f, 1.90f, 10.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {29.75f, -0.95f, -5.08f}, {3.6f, 1.90f, 0.22f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {29.75f, -0.95f, 5.08f}, {3.6f, 1.90f, 0.22f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    // Raised coping keeps the deep basin out of reach; it is scenery, not a wade pool.
+    add(w, {29.75f, 0.35f, -5.24f}, {4.1f, 0.70f, 0.30f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+    add(w, {29.75f, 0.35f, 5.24f}, {4.1f, 0.70f, 0.30f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+    add(w, {27.80f, 0.35f, 0.0f}, {0.30f, 0.70f, 10.5f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+    add(w, {31.70f, 0.35f, 0.0f}, {0.30f, 0.70f, 10.5f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+
+    // Water surfaces.
+    Box water;
+    water.pos = {19.0f, w.waterLevel, 0.0f};
+    water.scale = {14.0f, 0.03f, 14.0f};
+    water.mat = tex::POOLTILE;
+    water.water = true;
+    water.collide = false;
+    w.boxes.push_back(water);
+
+    Box deepWater;
+    deepWater.pos = {29.75f, -0.10f, 0.0f};
+    deepWater.scale = {3.5f, 0.03f, 9.8f};
+    deepWater.water = true;
+    deepWater.collide = false;
+    w.boxes.push_back(deepWater);
+
+    // ---- Ceilings ---------------------------------------------------------
+    add(w, {-9.0f, w.roomsCeiling + 0.10f, 0.0f}, {30.0f, 0.20f, 30.0f}, tex::CEILING,
+        glm::vec3(1.0f), 1.0f / 0.60f, 0.92f, 0.0f, 0.0f, false);
+    add(w, {19.5f, w.poolCeiling + 0.10f, 0.0f}, {27.0f, 0.20f, 30.0f}, tex::TILE,
+        glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
+
+    // ---- Rooms zone walls -------------------------------------------------
+    const float CEIL = w.roomsCeiling;
+    std::vector<float> none;
+
+    // Outer shell.
+    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallAlongX(w, -15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallAlongX(w, 15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+
+    const float XS[5] = {-24.0f, -16.5f, -9.0f, -1.5f, 6.0f};
+    const float ZS[5] = {-15.0f, -7.5f, 0.0f, 7.5f, 15.0f};
+
+    // Cross walls with doorways lined up on the central hall, so there are long
+    // sightlines straight through several openings.
+    for (int i = 1; i <= 3; ++i) {
+        std::vector<float> doors = {0.0f, -11.0f + (frand(rng) - 0.5f) * 1.6f, 11.0f + (frand(rng) - 0.5f) * 1.6f};
+        wallAlongZ(w, XS[i], -15.0f, 15.0f, CEIL, doors, 2.3f, 2.35f,
+                   tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    }
+
+    // Side partitions with doorways; the middle band stays open as a wide hall.
+    for (int j = 1; j <= 3; j += 2) {
+        std::vector<float> doors;
+        for (int i = 0; i < 4; ++i) {
+            float cellMid = (XS[i] + XS[i + 1]) * 0.5f;
+            doors.push_back(cellMid + (frand(rng) - 0.5f) * 2.2f);
+        }
+        wallAlongX(w, ZS[j], -24.0f, 6.0f, CEIL, doors, 2.2f, 2.35f,
+                   tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    }
+
+    // A couple of stub walls so sightlines break up inside cells.
+    wallSeg(w, -20.0f, -6.0f, -20.0f, -2.0f, 0.0f, CEIL, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallSeg(w, -5.0f, 2.0f, -5.0f, 6.5f, 0.0f, CEIL, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallSeg(w, -13.0f, 9.0f, -9.0f, 9.0f, 0.0f, CEIL, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+
+    // Door frames around the biggest openings.
+    auto doorFrameZ = [&](float x, float z, float width, float height) {
+        add(w, {x, height * 0.5f, z - width * 0.5f}, {0.22f, height + 0.08f, 0.10f}, tex::METAL,
+            glm::vec3(0.72f, 0.68f, 0.55f), 2.2f, 0.5f, 0.25f, 0.0f, true);
+        add(w, {x, height * 0.5f, z + width * 0.5f}, {0.22f, height + 0.08f, 0.10f}, tex::METAL,
+            glm::vec3(0.72f, 0.68f, 0.55f), 2.2f, 0.5f, 0.25f, 0.0f, true);
+    };
+    doorFrameZ(-9.0f, 3.75f, 2.3f, 2.35f);
+
+    // ---- Pool rooms walls -------------------------------------------------
+    const float PCEIL = w.poolCeiling;
+    // Divider between the two zones, with one wide doorway.
+    wallAlongZ(w, 6.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.6f, 2.55f,
+               tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, -15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+
+    // Exit vestibule beyond the east wall; the way out.
+    add(w, {34.4f, -0.12f, 0.0f}, {2.8f, 0.24f, 3.8f}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f, 0.0f, 0.0f, false);
+    add(w, {34.4f, PCEIL + 0.10f, 0.0f}, {2.8f, 0.20f, 3.8f}, tex::TILE,
+        glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
+    add(w, {34.35f, PCEIL * 0.5f, -1.9f}, {2.9f, PCEIL, 0.18f}, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    add(w, {34.35f, PCEIL * 0.5f, 1.9f}, {2.9f, PCEIL, 0.18f}, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    add(w, {35.75f, PCEIL * 0.5f, 0.0f}, {0.20f, PCEIL, 3.8f}, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    // White metal door frame.
+    add(w, {32.95f, 1.24f, -1.58f}, {0.26f, 2.48f, 0.12f}, tex::METAL, glm::vec3(0.95f), 2.0f, 0.32f, 0.5f);
+    add(w, {32.95f, 1.24f, 1.58f}, {0.26f, 2.48f, 0.12f}, tex::METAL, glm::vec3(0.95f), 2.0f, 0.32f, 0.5f);
+    add(w, {32.95f, 2.47f, 0.0f}, {0.26f, 0.12f, 3.24f}, tex::METAL, glm::vec3(0.95f), 2.0f, 0.32f, 0.5f, 0.0f, false);
+
+    // Doorway trim between the halls.
+    add(w, {6.0f, 2.62f, 0.0f}, {0.34f, 0.14f, 3.6f}, tex::METAL, glm::vec3(0.9f), 2.0f, 0.35f, 0.4f, 0.0f, false);
+    add(w, {6.0f, 1.28f, -1.8f}, {0.30f, 2.60f, 0.10f}, tex::METAL, glm::vec3(0.9f), 2.0f, 0.35f, 0.4f, 0.0f, true);
+    add(w, {6.0f, 1.28f, 1.8f}, {0.30f, 2.60f, 0.10f}, tex::METAL, glm::vec3(0.9f), 2.0f, 0.35f, 0.4f, 0.0f, true);
+
+    // Columns.
+    const glm::vec2 cols[4] = {{13.5f, -12.0f}, {24.5f, -12.0f}, {13.5f, 12.0f}, {24.5f, 12.0f}};
+    for (auto& c : cols) {
+        add(w, {c.x, PCEIL * 0.5f, c.y}, {0.75f, PCEIL, 0.75f}, tex::TILE,
+            glm::vec3(0.96f, 0.99f, 0.99f), 1.0f / 2.4f, 0.4f);
+        add(w, {c.x, 0.06f, c.y}, {0.92f, 0.12f, 0.92f}, tex::TILE,
+            glm::vec3(0.9f, 0.95f, 0.95f), 1.0f / 2.4f, 0.35f);
+    }
+
+    // Railing around the deep basin.
+    for (int i = 0; i <= 4; ++i) {
+        float z = -4.6f + i * 2.3f;
+        add(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, tex::METAL,
+            glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+    }
+    add(w, {27.55f, 1.06f, 0.0f}, {0.07f, 0.07f, 9.5f}, tex::METAL,
+        glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+
+    // Pool ladder.
+    for (int i = 0; i < 2; ++i) {
+        float z = -3.4f + i * 0.62f;
+        add(w, {11.55f, 0.30f, z}, {0.06f, 1.20f, 0.06f}, tex::METAL,
+            glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, true);
+    }
+    for (int i = 0; i < 4; ++i) {
+        add(w, {11.55f, -0.15f + i * 0.32f, -3.09f}, {0.05f, 0.05f, 0.68f}, tex::METAL,
+            glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, false);
+    }
+
+    // Drain grates.
+    for (int i = 0; i < 4; ++i) {
+        add(w, {14.0f + i * 3.4f, -0.49f, -5.5f}, {0.34f, 0.02f, 0.34f}, tex::METAL,
+            glm::vec3(0.35f), 4.0f, 0.55f, 0.7f, 0.0f, false);
+    }
+
+    // ---- Props ------------------------------------------------------------
+    struct Crate { glm::vec3 pos; glm::vec3 size; };
+    const Crate crates[] = {
+        {{-20.6f, 0.42f, -12.6f}, {0.85f, 0.84f, 0.80f}},
+        {{-20.0f, 0.40f, -13.4f}, {0.70f, 0.80f, 0.65f}},
+        {{-20.3f, 1.24f, -12.9f}, {0.62f, 0.62f, 0.58f}},
+        {{-13.6f, 0.35f, 6.4f}, {0.72f, 0.70f, 0.60f}},
+        {{2.2f, 0.42f, -10.5f}, {0.80f, 0.84f, 0.72f}},
+        {{-17.2f, 0.30f, 13.6f}, {0.60f, 0.60f, 0.55f}},
+    };
+    for (auto& c : crates) {
+        add(w, c.pos, c.size, tex::CARDBOARD, glm::vec3(1.0f), 1.6f, 0.92f);
+    }
+
+    // A few metal pipes hugging the ceiling of the yellow rooms.
+    for (int i = 0; i < 3; ++i) {
+        add(w, {-20.0f, CEIL - 0.16f, -5.0f + i * 0.34f}, {7.5f, 0.09f, 0.09f}, tex::METAL,
+            glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, false);
+    }
+    // Wall-mounted electrical box.
+    add(w, {-24.0f + 0.16f, 1.55f, 2.5f}, {0.16f, 0.46f, 0.34f}, tex::METAL,
+        glm::vec3(0.8f), 2.4f, 0.45f, 0.4f);
+    add(w, {-24.0f + 0.10f, 1.55f, 2.5f}, {0.10f, 0.34f, 0.24f}, tex::METAL,
+        glm::vec3(0.45f), 2.4f, 0.5f, 0.5f, 0.0f, false);
+
+    // Bench in the pool hall.
+    add(w, {9.2f, 0.22f, -9.0f}, {2.4f, 0.16f, 0.55f}, tex::TILE,
+        glm::vec3(0.92f, 0.96f, 0.96f), 1.0f / 1.2f, 0.35f);
+    for (int i = 0; i < 2; ++i) {
+        add(w, {8.4f + i * 1.6f, 0.12f, -9.0f}, {0.16f, 0.24f, 0.45f}, tex::TILE,
+            glm::vec3(0.9f, 0.94f, 0.94f), 1.0f / 1.2f, 0.35f);
+    }
+
+    // Fallen ceiling tile on the carpet.
+    add(w, {-6.5f, 0.012f, -11.2f}, {0.58f, 0.02f, 0.58f}, tex::CEILING,
+        glm::vec3(0.9f), 1.0f / 0.60f, 0.95f, 0.0f, 0.0f, false);
+
+    // ---- Lighting ---------------------------------------------------------
+    // Yellow rooms: 16 warm fluorescent panels.
+    for (int ix = 0; ix < 4; ++ix) {
+        for (int iz = 0; iz < 4; ++iz) {
+            float x = -20.25f + ix * 7.5f;
+            float z = -11.25f + iz * 7.5f;
+            ceilingPanel(w, {x, CEIL - 0.10f, z}, {1.35f, 1.35f}, glm::vec3(1.0f, 0.94f, 0.78f), 0.80f);
+            Lamp l;
+            l.pos = {x, CEIL - 0.22f, z};
+            l.color = {1.0f, 0.90f, 0.70f};
+            l.power = 3.1f;
+            l.seed = frand(rng) * 10.0f;
+            l.flicker = (ix * 4 + iz) % 5 == 0;
+            w.lamps.push_back(l);
+        }
+    }
+
+    // Pool hall: bright cool panels on a wide grid.
+    for (int ix = 0; ix < 6; ++ix) {
+        for (int iz = 0; iz < 3; ++iz) {
+            float x = 9.0f + ix * 4.4f;
+            float z = -10.0f + iz * 10.0f;
+            ceilingPanel(w, {x, PCEIL - 0.12f, z}, {1.9f, 1.9f}, glm::vec3(0.93f, 0.98f, 1.0f), 1.10f);
+            Lamp l;
+            l.pos = {x, PCEIL - 0.26f, z};
+            l.color = {0.80f, 0.92f, 1.0f};
+            l.power = 4.6f;
+            l.seed = frand(rng) * 10.0f;
+            l.flicker = (ix + iz) % 7 == 0;
+            w.lamps.push_back(l);
+        }
+    }
+
+    // ---- Set dressing -----------------------------------------------------
+    // Furniture helpers place each part in local space, then rotate it around
+    // the prop centre so chairs and tables are not all axis aligned.
+    auto chair = [&](float cx, float cz, float rot) {
+        auto put = [&](float lx, float lz, float y, glm::vec3 size, int mat,
+                       glm::vec3 col, float rough, float metal, bool solid = false) {
+            float c = std::cos(rot), s = std::sin(rot);
+            glm::vec3 p(cx + lx * c + lz * s, y, cz - lx * s + lz * c);
+            addRot(w, p, size, mat, col, rot, 1.8f, rough, metal, 0.0f, solid);
+        };
+        const glm::vec3 fabric(0.125f, 0.118f, 0.112f);
+        const glm::vec3 steel(0.17f, 0.17f, 0.18f);
+        put(0.0f, 0.0f, 0.47f, {0.52f, 0.07f, 0.50f}, tex::CARPET, fabric, 0.95f, 0.0f);
+        put(0.0f, 0.24f, 0.77f, {0.52f, 0.54f, 0.08f}, tex::CARPET, fabric, 0.95f, 0.0f, true);
+        put(0.0f, 0.0f, 0.28f, {0.06f, 0.30f, 0.06f}, tex::METAL, steel, 0.4f, 0.6f);
+        put(0.0f, 0.0f, 0.08f, {0.62f, 0.05f, 0.07f}, tex::METAL, steel, 0.4f, 0.6f);
+        put(0.0f, 0.0f, 0.08f, {0.07f, 0.05f, 0.62f}, tex::METAL, steel, 0.4f, 0.6f);
+    };
+    auto table = [&](float cx, float cz, float rot) {
+        auto put = [&](float lx, float lz, float y, glm::vec3 size, bool solid = false) {
+            float c = std::cos(rot), s = std::sin(rot);
+            glm::vec3 p(cx + lx * c + lz * s, y, cz - lx * s + lz * c);
+            addRot(w, p, size, tex::WOOD, glm::vec3(0.58f, 0.50f, 0.38f), rot, 1.6f, 0.72f,
+                   0.0f, 0.0f, solid);
+        };
+        put(0.0f, 0.0f, 0.74f, {1.55f, 0.07f, 0.82f}, true);
+        put(-0.66f, -0.30f, 0.36f, {0.07f, 0.70f, 0.07f});
+        put(0.66f, -0.30f, 0.36f, {0.07f, 0.70f, 0.07f});
+        put(-0.66f, 0.30f, 0.36f, {0.07f, 0.70f, 0.07f});
+        put(0.66f, 0.30f, 0.36f, {0.07f, 0.70f, 0.07f});
+    };
+    auto wetSign = [&](float x, float z, float rot) {
+        addRot(w, {x, 0.32f, z}, {0.36f, 0.60f, 0.10f}, tex::TILE,
+               glm::vec3(0.95f, 0.78f, 0.16f), rot, 1.6f, 0.45f, 0.0f, 0.10f);
+        addRot(w, {x, 0.40f, z}, {0.30f, 0.10f, 0.12f}, tex::METAL,
+               glm::vec3(0.16f), rot, 1.6f, 0.5f, 0.2f);
+    };
+    auto plant = [&](float x, float z) {
+        add(w, {x, 0.24f, z}, {0.36f, 0.44f, 0.36f}, tex::TILE,
+            glm::vec3(0.44f, 0.25f, 0.16f), 1.6f, 0.72f);
+        add(w, {x, 0.78f, z}, {0.08f, 0.86f, 0.08f}, tex::WOOD,
+            glm::vec3(0.40f, 0.30f, 0.18f), 1.6f, 0.9f);
+        add(w, {x, 1.16f, z + 0.06f}, {0.74f, 0.16f, 0.58f}, tex::GRASS,
+            glm::vec3(0.24f, 0.42f, 0.18f), 1.4f, 0.92f);
+        add(w, {x - 0.12f, 1.34f, z - 0.08f}, {0.58f, 0.14f, 0.46f}, tex::GRASS,
+            glm::vec3(0.20f, 0.36f, 0.15f), 1.4f, 0.92f);
+        add(w, {x + 0.10f, 1.50f, z}, {0.38f, 0.12f, 0.36f}, tex::GRASS,
+            glm::vec3(0.28f, 0.46f, 0.20f), 1.4f, 0.92f);
+    };
+
+    // Office cells: a workstation, spare chairs and storage.
+    table(-19.4f, -2.1f, 0.10f);
+    chair(-19.4f, -3.35f, 3.14f);
+    chair(-13.1f, -5.0f, 2.30f);
+    table(-12.2f, 10.6f, 0.18f);
+    chair(-12.3f, 9.35f, 3.30f);
+    chair(-13.5f, 11.3f, 1.10f);
+
+    auto cabinet = [&](float x, float z, int face) {
+        add(w, {x, 0.68f, z}, {0.52f, 1.34f, 0.62f}, tex::METAL,
+            glm::vec3(0.46f, 0.47f, 0.46f), 2.4f, 0.55f, 0.35f);
+        for (int d = 0; d < 3; ++d) {
+            add(w, {x + face * 0.275f, 0.26f + d * 0.38f, z}, {0.03f, 0.30f, 0.52f}, tex::METAL,
+                glm::vec3(0.30f, 0.31f, 0.31f), 2.4f, 0.5f, 0.4f, 0.0f, false);
+            add(w, {x + face * 0.30f, 0.42f + d * 0.38f, z}, {0.03f, 0.035f, 0.26f}, tex::METAL,
+                glm::vec3(0.60f, 0.60f, 0.58f), 3.0f, 0.3f, 0.8f, 0.0f, false);
+        }
+    };
+    cabinet(-23.66f, -12.6f, 1);
+    cabinet(5.66f, -10.2f, -1);
+
+    // Water coolers.
+    for (int i = 0; i < 2; ++i) {
+        float x = i == 0 ? -23.45f : 5.48f;
+        float z = i == 0 ? 5.2f : 8.4f;
+        add(w, {x, 0.48f, z}, {0.36f, 0.96f, 0.36f}, tex::TILE,
+            glm::vec3(0.86f, 0.88f, 0.88f), 2.0f, 0.35f);
+        add(w, {x, 1.18f, z}, {0.26f, 0.44f, 0.26f}, tex::POOLTILE,
+            glm::vec3(0.52f, 0.76f, 0.86f), 2.0f, 0.15f);
+    }
+
+    wetSign(-17.4f, 1.2f, 0.18f);
+    wetSign(-6.4f, -6.8f, -0.12f);
+    wetSign(7.4f, 2.5f, 1.10f);
+    plant(-23.3f, -6.6f);
+    plant(7.1f, 13.3f);
+    plant(32.2f, -13.4f);
+
+    // Wall clock in the yellow rooms.
+    add(w, {-23.88f, 2.46f, 0.0f}, {0.06f, 0.82f, 0.82f}, tex::METAL,
+        glm::vec3(0.20f), 2.4f, 0.45f, 0.5f, 0.0f, false);
+    add(w, {-23.84f, 2.46f, 0.0f}, {0.05f, 0.68f, 0.68f}, tex::TILE,
+        glm::vec3(0.90f, 0.89f, 0.83f), 2.4f, 0.35f, 0.0f, 0.0f, false);
+    add(w, {-23.80f, 2.55f, 0.0f}, {0.02f, 0.22f, 0.035f}, tex::METAL,
+        glm::vec3(0.10f), 4.0f, 0.4f, 0.2f, 0.0f, false);
+    add(w, {-23.79f, 2.46f, 0.16f}, {0.02f, 0.035f, 0.20f}, tex::METAL,
+        glm::vec3(0.10f), 4.0f, 0.4f, 0.2f, 0.0f, false);
+
+    // Wall vents and an electrical riser.
+    for (int i = 0; i < 2; ++i) {
+        float z = i == 0 ? -3.6f : 9.6f;
+        add(w, {-23.87f, 2.25f, z}, {0.08f, 0.46f, 0.72f}, tex::METAL,
+            glm::vec3(0.55f), 2.6f, 0.5f, 0.45f, 0.0f, false);
+        add(w, {-23.82f, 2.25f, z}, {0.04f, 0.32f, 0.56f}, tex::METAL,
+            glm::vec3(0.12f), 2.6f, 0.5f, 0.3f, 0.0f, false);
+    }
+    add(w, {5.88f, 2.28f, -12.2f}, {0.06f, 0.44f, 0.66f}, tex::METAL,
+        glm::vec3(0.52f), 2.6f, 0.5f, 0.45f, 0.0f, false);
+    add(w, {5.83f, 2.28f, -12.2f}, {0.04f, 0.30f, 0.50f}, tex::METAL,
+        glm::vec3(0.12f), 2.6f, 0.5f, 0.3f, 0.0f, false);
+
+    // Exit signage and emergency lights.
+    add(w, {5.90f, 2.66f, 0.0f}, {0.06f, 0.20f, 0.66f}, tex::TILE,
+        glm::vec3(0.24f, 1.0f, 0.44f), 1.6f, 0.4f, 0.0f, 1.15f);
+    add(w, {32.84f, 2.66f, 0.0f}, {0.06f, 0.20f, 0.66f}, tex::TILE,
+        glm::vec3(0.24f, 1.0f, 0.44f), 1.6f, 0.4f, 0.0f, 1.15f);
+    for (int i = 0; i < 3; ++i) {
+        bool pool = i == 2;
+        float x = pool ? 32.84f : -23.87f;
+        float y = pool ? 3.05f : 2.34f;
+        float z = pool ? -13.0f : (i == 0 ? -11.0f : 11.0f);
+        add(w, {x, y, z}, {0.10f, 0.20f, 0.36f}, tex::TILE,
+            glm::vec3(1.0f, 0.26f, 0.14f), 2.0f, 0.4f, 0.0f, 0.85f);
+        Lamp e;
+        e.pos = {x + (pool ? -0.2f : 0.25f), y, z};
+        e.color = {1.0f, 0.24f, 0.13f};
+        e.power = 1.35f;
+        e.seed = 4.0f + i * 2.7f;
+        e.flicker = false;
+        w.lamps.push_back(e);
+    }
+
+    // Cable trays and hangers under the yellow ceiling.
+    for (int i = 0; i < 2; ++i) {
+        float z = i == 0 ? -4.9f : 4.9f;
+        add(w, {-9.0f, CEIL - 0.24f, z}, {29.0f, 0.08f, 0.32f}, tex::METAL,
+            glm::vec3(0.36f), 2.2f, 0.5f, 0.55f, 0.0f, false);
+        for (float x = -22.0f; x <= 4.0f; x += 6.5f) {
+            add(w, {x, CEIL - 0.10f, z}, {0.035f, 0.22f, 0.035f}, tex::METAL,
+                glm::vec3(0.30f), 3.0f, 0.4f, 0.6f, 0.0f, false);
+        }
+    }
+
+    // Pool hall ducts with joint bands.
+    for (int i = 0; i < 2; ++i) {
+        float x = i == 0 ? 6.55f : 32.35f;
+        add(w, {x, PCEIL - 0.30f, 0.0f}, {0.42f, 0.36f, 28.4f}, tex::METAL,
+            glm::vec3(0.84f), 1.8f, 0.4f, 0.5f, 0.0f, false);
+        for (float z = -12.0f; z <= 12.0f; z += 6.0f) {
+            add(w, {x, PCEIL - 0.30f, z}, {0.46f, 0.41f, 0.07f}, tex::METAL,
+                glm::vec3(0.56f), 2.6f, 0.5f, 0.55f, 0.0f, false);
+        }
+    }
+
+    // Lane divider ropes with floats on the shallow basin.
+    for (int lane = 0; lane < 2; ++lane) {
+        float z = lane == 0 ? -3.6f : 3.6f;
+        add(w, {19.0f, w.waterLevel - 0.01f, z}, {11.8f, 0.025f, 0.025f}, tex::METAL,
+            glm::vec3(0.36f), 2.0f, 0.4f, 0.3f, 0.0f, false);
+        for (int i = 0; i < 7; ++i) {
+            float x = 13.7f + i * 1.75f;
+            glm::vec3 c = (i % 2) ? glm::vec3(0.88f, 0.88f, 0.84f) : glm::vec3(0.72f, 0.16f, 0.13f);
+            add(w, {x, w.waterLevel + 0.015f, z}, {0.15f, 0.09f, 0.15f}, tex::POOLTILE,
+                c, 2.4f, 0.35f, 0.0f, 0.0f, false);
+        }
+    }
+
+    // Locker row, bench and showers in the pool wing.
+    for (int i = 0; i < 6; ++i) {
+        float x = 7.3f + i * 0.55f;
+        add(w, {x, 0.96f, 14.62f}, {0.50f, 1.90f, 0.40f}, tex::METAL,
+            glm::vec3(0.60f, 0.70f, 0.72f), 2.2f, 0.42f, 0.5f, 0.0f, true);
+        add(w, {x, 0.98f, 14.40f}, {0.44f, 1.48f, 0.04f}, tex::METAL,
+            glm::vec3(0.46f, 0.56f, 0.58f), 2.2f, 0.38f, 0.55f, 0.0f, false);
+        add(w, {x + 0.14f, 1.02f, 14.36f}, {0.035f, 0.20f, 0.05f}, tex::METAL,
+            glm::vec3(0.12f), 3.0f, 0.4f, 0.7f, 0.0f, false);
+    }
+    add(w, {8.9f, 0.47f, 13.55f}, {2.6f, 0.08f, 0.46f}, tex::WOOD,
+        glm::vec3(0.62f, 0.52f, 0.38f), 1.6f, 0.7f);
+    for (int i = 0; i < 2; ++i) {
+        add(w, {7.9f + i * 2.0f, 0.22f, 13.55f}, {0.10f, 0.42f, 0.38f}, tex::METAL,
+            glm::vec3(0.28f), 2.4f, 0.5f, 0.5f);
+    }
+    for (int i = 0; i < 3; ++i) {
+        float x = 15.6f + i * 1.05f;
+        add(w, {x, 2.52f, -14.72f}, {0.07f, 1.80f, 0.07f}, tex::METAL,
+            glm::vec3(0.72f), 2.4f, 0.35f, 0.7f, 0.0f, false);
+        add(w, {x, 1.62f, -14.55f}, {0.32f, 0.07f, 0.32f}, tex::METAL,
+            glm::vec3(0.85f), 2.4f, 0.3f, 0.8f, 0.0f, false);
+        add(w, {x, 0.015f, -14.10f}, {0.34f, 0.02f, 0.34f}, tex::METAL,
+            glm::vec3(0.30f), 3.0f, 0.5f, 0.6f, 0.0f, false);
+    }
+
+    // Lifeguard chair.
+    for (int dx = -1; dx <= 1; dx += 2) {
+        for (int dz = -1; dz <= 1; dz += 2) {
+            add(w, {7.6f + dx * 0.48f, 1.10f, -13.6f + dz * 0.42f}, {0.08f, 2.20f, 0.08f},
+                tex::METAL, glm::vec3(0.80f), 2.6f, 0.35f, 0.8f, 0.0f, true);
+        }
+    }
+    add(w, {7.6f, 2.20f, -13.6f}, {1.20f, 0.10f, 1.05f}, tex::WOOD,
+        glm::vec3(0.86f), 1.8f, 0.6f);
+    add(w, {7.6f, 2.55f, -13.9f}, {0.70f, 0.08f, 0.50f}, tex::WOOD,
+        glm::vec3(0.86f), 1.8f, 0.6f);
+    add(w, {7.6f, 2.86f, -14.10f}, {0.70f, 0.60f, 0.08f}, tex::WOOD,
+        glm::vec3(0.86f), 1.8f, 0.6f);
+
+    // Wet patches on the pool deck.
+    for (int i = 0; i < 4; ++i) {
+        const glm::vec2 puddles[4] = {{7.0f, 5.5f}, {9.8f, -11.0f}, {30.4f, 9.6f}, {25.8f, 12.4f}};
+        add(w, {puddles[i].x, 0.012f, puddles[i].y},
+            {2.0f - i * 0.2f, 0.008f, 1.2f + i * 0.1f}, tex::TILE,
+            glm::vec3(0.16f, 0.20f, 0.21f), 1.6f, 0.06f, 0.0f, 0.0f, false);
+    }
+
+    // Pool wall clock and another bench.
+    add(w, {32.88f, 3.02f, -11.5f}, {0.06f, 0.86f, 0.86f}, tex::METAL,
+        glm::vec3(0.25f), 2.4f, 0.45f, 0.5f, 0.0f, false);
+    add(w, {32.84f, 3.02f, -11.5f}, {0.05f, 0.70f, 0.70f}, tex::TILE,
+        glm::vec3(0.92f, 0.94f, 0.94f), 2.4f, 0.35f, 0.0f, 0.0f, false);
+    add(w, {32.80f, 3.10f, -11.5f}, {0.02f, 0.24f, 0.035f}, tex::METAL,
+        glm::vec3(0.10f), 4.0f, 0.4f, 0.2f, 0.0f, false);
+    add(w, {32.79f, 3.02f, -11.32f}, {0.02f, 0.035f, 0.22f}, tex::METAL,
+        glm::vec3(0.10f), 4.0f, 0.4f, 0.2f, 0.0f, false);
+    add(w, {30.9f, 0.22f, 13.0f}, {2.2f, 0.16f, 0.55f}, tex::TILE,
+        glm::vec3(0.92f, 0.96f, 0.96f), 1.2f, 0.35f);
+    for (int i = 0; i < 2; ++i) {
+        add(w, {30.3f + i * 1.4f, 0.12f, 13.0f}, {0.16f, 0.24f, 0.45f}, tex::TILE,
+            glm::vec3(0.9f, 0.94f, 0.94f), 1.2f, 0.35f);
+    }
+
+    w.map = MAP_BACKROOMS;
+    w.name = MAP_INFO[MAP_BACKROOMS].name;
+    w.spawn = {-22.0f, 1.70f, 0.0f};
+    w.spawnYaw = 0.0f;
+    w.exitPos = {34.4f, 1.2f, 0.0f};
+    w.exitRadius = 1.0f;
+    w.doorPos = {33.02f, 0.0f, 0.0f};
+    w.doorAxis = 0.0f;
+    w.doorWidth = 2.96f;
+    w.doorHeight = 2.46f;
+    w.fogColor = {0.33f, 0.29f, 0.19f};
+    w.fogDensity = 0.029f;
+    w.farPlane = 90.0f;
+    w.hasWater = true;
+    w.partSpots = {
+        {-20.4f, 0.30f, -11.8f}, {-13.1f, 0.30f, -10.4f},
+        {-6.0f, 0.30f, -12.7f},  {2.6f, 0.30f, -12.3f},
+        {-21.2f, 0.30f, 4.2f},   {-13.4f, 0.30f, 2.9f},
+        {-4.1f, 0.30f, 11.2f},   {3.4f, 0.30f, 4.3f},
+    };
+    w.batterySpots = {
+        {-22.0f, 0.28f, -9.4f}, {-7.2f, 0.28f, 6.2f}, {15.0f, 0.28f, -12.2f},
+    };
+    w.monsterSpots = {
+        {0, {-7.0f, 0.0f, -4.0f}}, {1, {2.0f, 0.0f, -11.0f}},
+        {0, {-18.0f, 0.0f, 10.5f}}, {1, {14.0f, 0.0f, -11.0f}},
+    };
+    return w;
+}
+
+// ------------------------------------------------------------ map builders --
+// The pool map is the pool wing of the hybrid level, on its own.
+inline World buildPoolrooms() {
+    World w = buildBackrooms();
+    w.map = MAP_POOL;
+    w.name = MAP_INFO[MAP_POOL].name;
+    w.hasWater = true;
+    w.spawn = {8.5f, 1.70f, 0.0f};
+    w.spawnYaw = 0.0f;
+    w.exitPos = {34.4f, 1.2f, 0.0f};
+    w.exitRadius = 1.0f;
+    w.doorPos = {33.02f, 0.0f, 0.0f};
+    w.fogColor = {0.46f, 0.62f, 0.65f};
+    w.fogDensity = 0.021f;
+    w.farPlane = 90.0f;
+
+    std::vector<Box> boxes;
+    boxes.reserve(w.boxes.size());
+    for (const auto& b : w.boxes) {
+        if (b.pos.x > 5.5f) boxes.push_back(b);
+    }
+    w.boxes.swap(boxes);
+    std::vector<Lamp> lamps;
+    lamps.reserve(w.lamps.size());
+    for (const auto& l : w.lamps) {
+        if (l.pos.x > 5.5f) lamps.push_back(l);
+    }
+    w.lamps.swap(lamps);
+
+    w.partSpots = {
+        {8.6f, 0.30f, -12.4f}, {10.2f, 0.30f, 12.6f}, {14.0f, 0.30f, -12.8f},
+        {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},
+        {8.8f, 0.30f, 4.6f},   {25.4f, 0.30f, -4.4f},
+    };
+    w.batterySpots = {
+        {8.4f, 0.28f, -9.2f}, {27.2f, 0.28f, 9.4f}, {13.2f, 0.28f, 0.0f},
+    };
+    w.monsterSpots = {
+        {0, {10.0f, 0.0f, -10.0f}}, {1, {24.0f, 0.0f, 10.0f}},
+        {0, {30.0f, 0.0f, -12.0f}}, {1, {9.0f, 0.0f, 12.0f}},
+    };
+    return w;
+}
+
+inline World buildNeighborhood();   // defined in neighborhood.hpp
+
+inline World buildWorld(int map) {
+    if (map == MAP_POOL) return buildPoolrooms();
+    if (map == MAP_NEIGHBORHOOD) return buildNeighborhood();
+    return buildBackrooms();
+}
+
+#include "neighborhood.hpp"
+
+// ------------------------------------------------------------ world queries --
+inline float World::floorAt(float x, float z) const {
+    if (map == MAP_NEIGHBORHOOD) return 0.0f;
+    if (x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
+    if (x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f) return -1.80f;
+    return 0.0f;
+}
+
+inline bool World::waterAt(float x, float z) const {
+    if (!hasWater) return false;
+    return x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
+}
+
+inline bool World::inPool(float x) const {
+    if (map == MAP_POOL) return true;
+    if (map == MAP_NEIGHBORHOOD) return false;
+    return x > 6.0f;
+}
+
+inline glm::vec3 World::fogColorAt(float x) const {
+    if (map == MAP_NEIGHBORHOOD) return fogColor;
+    if (map == MAP_POOL || (map == MAP_BACKROOMS && x > 6.0f)) return {0.46f, 0.62f, 0.65f};
+    return {0.33f, 0.29f, 0.19f};
+}
+
+inline float World::fogDensityAt(float x) const {
+    if (map == MAP_NEIGHBORHOOD) return fogDensity;
+    if (map == MAP_POOL || (map == MAP_BACKROOMS && x > 6.0f)) return 0.021f;
+    return 0.029f;
+}

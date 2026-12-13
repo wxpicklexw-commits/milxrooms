@@ -1,45 +1,109 @@
-name: Build macOS
+
+name: MILXROOMS macOS Builds
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-macos:
+    name: Build macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - os: macos-15-intel
-            arch: x86_64
-            label: macos-x86_64
-          - os: macos-latest
-            arch: arm64
-            label: macos-arm64
-    runs-on: ${{ matrix.os }}
+          - arch: x86_64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify architecture
+        run: |
+          echo "Expected architecture: ${{ matrix.arch }}"
+          echo "Actual architecture: $(uname -m)"
+          test "$(uname -m)" = "${{ matrix.arch }}"
 
       - name: Install dependencies
-        run: brew install glfw glew glm pkg-config
-
-      - name: Compile
         run: |
-          clang++ -std=c++20 -O2 -DGL_SILENCE_DEPRECATION -DGLEW_STATIC \
-            -I$(brew --prefix)/include \
-            $(pkg-config --cflags --libs glfw3 glew) \
-            -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo \
-            src/main.cpp -o milxrooms-${{ matrix.label }}
+          brew update
+          brew install glfw glew glm pkg-config
 
-      - name: Package with assets
+      - name: Verify dependencies
         run: |
-          mkdir -p release
-          cp milxrooms-${{ matrix.label }} release/
-          cp -r assets release/
-          zip -r milxrooms-${{ matrix.label }}.zip release/
+          echo "GLFW:"
+          brew list --versions glfw
 
-      - name: Upload artifact
+          echo "GLEW:"
+          brew list --versions glew
+
+          echo "GLM:"
+          brew list --versions glm
+
+          echo "pkg-config:"
+          pkg-config --version
+
+          echo "GLFW and GLEW linker flags:"
+          pkg-config --cflags --libs glfw3 glew
+
+      - name: Compile MILXROOMS
+        run: |
+          mkdir -p build
+
+          clang++ \
+            -std=c++20 \
+            -O2 \
+            -arch ${{ matrix.arch }} \
+            -Isrc \
+            -I"$(brew --prefix glm)/include" \
+            $(pkg-config --cflags glfw3 glew) \
+            src/main.cpp \
+            -o build/MILXROOMS \
+            $(pkg-config --libs glfw3 glew) \
+            -framework OpenGL \
+            -framework Cocoa \
+            -framework IOKit \
+            -framework CoreVideo \
+            -framework AudioToolbox \
+            -pthread
+
+      - name: Verify executable
+        run: |
+          file build/MILXROOMS
+          lipo -info build/MILXROOMS
+          test -x build/MILXROOMS
+
+      - name: Package game
+        run: |
+          mkdir -p package/MILXROOMS
+
+          cp build/MILXROOMS package/MILXROOMS/
+
+          if [ -d assets ]; then
+            cp -R assets package/MILXROOMS/assets
+          else
+            echo "ERROR: assets folder is missing!"
+            exit 1
+          fi
+
+          cd package
+          zip -r ../MILXROOMS-macOS-${{ matrix.arch }}.zip MILXROOMS
+
+      - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: milxrooms-${{ matrix.label }}
-          path: milxrooms-${{ matrix.label }}.zip
+          name: MILXROOMS-macOS-${{ matrix.arch }}
+          path: MILXROOMS-macOS-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          retention-days: 30

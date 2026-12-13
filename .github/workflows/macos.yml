@@ -21,11 +21,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
-        run: brew install glfw glew pkg-config
+        run: brew install glfw glew glm pkg-config
 
       - name: Compile
         run: |
-          clang++ -std=c++20 -O2 -DGL_SILENCE_DEPRECATION \
+          clang++ -std=c++20 -O2 -DGL_SILENCE_DEPRECATION -DGLEW_STATIC \
+            -I$(brew --prefix)/include \
             $(pkg-config --cflags --libs glfw3 glew) \
             -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo \
             src/main.cpp -o milxrooms-${{ matrix.label }}

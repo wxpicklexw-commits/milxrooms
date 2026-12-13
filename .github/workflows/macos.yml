@@ -1,15 +1,16 @@
-
 name: MILXROOMS macOS Builds
 
 on:
   push:
     branches: [main, master]
+    tags:
+      - 'v*'
   pull_request:
     branches: [main, master]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-macos:
@@ -31,31 +32,14 @@ jobs:
 
       - name: Verify architecture
         run: |
-          echo "Expected architecture: ${{ matrix.arch }}"
-          echo "Actual architecture: $(uname -m)"
+          echo "Expected: ${{ matrix.arch }}"
+          echo "Actual: $(uname -m)"
           test "$(uname -m)" = "${{ matrix.arch }}"
 
       - name: Install dependencies
         run: |
           brew update
           brew install glfw glew glm pkg-config
-
-      - name: Verify dependencies
-        run: |
-          echo "GLFW:"
-          brew list --versions glfw
-
-          echo "GLEW:"
-          brew list --versions glew
-
-          echo "GLM:"
-          brew list --versions glm
-
-          echo "pkg-config:"
-          pkg-config --version
-
-          echo "GLFW and GLEW linker flags:"
-          pkg-config --cflags --libs glfw3 glew
 
       - name: Compile MILXROOMS
         run: |
@@ -87,7 +71,6 @@ jobs:
       - name: Package game
         run: |
           mkdir -p package/MILXROOMS
-
           cp build/MILXROOMS package/MILXROOMS/
 
           if [ -d assets ]; then
@@ -107,9 +90,23 @@ jobs:
           path: MILXROOMS-macOS-${{ matrix.arch }}.zip
           if-no-files-found: error
           retention-days: 30
-      - name: Upload macOS builds to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+
+  publish-release:
+    name: Publish macOS builds to GitHub Releases
+    needs: build-macos
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download macOS builds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: MILXROOMS-macOS-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            MILXROOMS-macOS-${{ matrix.arch }}.zip
+          files: release-files/MILXROOMS-macOS-*.zip
+          fail_on_unmatched_files: true

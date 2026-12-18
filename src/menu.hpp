@@ -416,140 +416,65 @@ struct Menu {
         if (screen != SCR_PLAY) {
             backdrop(b, W, H, k, screen == SCR_MAIN);
             if (screen == SCR_MAIN) {
-                frameBars(b, W, H, k, "LIVE FEED / " + clockString(time));
-            } else {
-                frameBars(b, W, H, k, "RECORDED / " + clockString(time));
+            // Main menu redesign: quiet editorial layout, with the live 3D world
+            // carrying the atmosphere instead of decorative HUD panels.
+            const glm::vec4 white(0.94f, 0.93f, 0.87f, 1.0f);
+            const glm::vec4 muted(0.58f, 0.59f, 0.55f, 0.95f);
+            const glm::vec4 gold(0.82f, 0.69f, 0.43f, 1.0f);
+
+            // A restrained left-side gradient keeps the menu legible while
+            // leaving most of the environment visible.
+            for (int i = 0; i < 28; ++i) {
+                float t = (float)i / 27.0f;
+                float a = 0.76f * (1.0f - t);
+                gfx::solidRect(b, i * (760.0f * k / 28.0f), 0.0f,
+                               760.0f * k / 28.0f + 1.0f, H, W, H,
+                               {0.006f, 0.008f, 0.008f, a});
             }
-        }
+            gfx::solidRect(b, 54.0f * k, 72.0f * k, 2.0f * k, 92.0f * k, W, H,
+                           {gold.r, gold.g, gold.b, 0.9f});
+            tracked(b, W, H, 76.0f * k, 76.0f * k, 1.8f * k,
+                    "AN UNFAMILIAR PLACE", muted, 2.0f * k);
+            text(b, W, H, 72.0f * k, 112.0f * k, 7.0f * k,
+                 "MILXROOMS", white);
+            tracked(b, W, H, 76.0f * k, 174.0f * k, 1.7f * k,
+                    "ECLIPSE ESCAPE", gold, 2.2f * k);
 
-        if (screen == SCR_MAIN) {
-            // ---- title block -------------------------------------------------
-            tracked(b, W, H, 58.0f * k, 74.0f * k, 1.9f * k, "ECLIPSE ESCAPE",
-                    amber, 2.2f * k);
-            text(b, W, H, 61.0f * k, 100.0f * k, 9.4f * k, "MILXROOMS",
-                 {0.0f, 0.0f, 0.0f, 0.42f});
-            text(b, W, H, 56.0f * k, 96.0f * k, 9.4f * k, "MILXROOMS", cream);
-            gfx::solidRect(b, 58.0f * k, 182.0f * k, 470.0f * k, 1.5f * k, W, H,
-                           {0.86f, 0.69f, 0.38f, 0.7f});
-            tracked(b, W, H, 58.0f * k, 194.0f * k, 1.9f * k, "BODYCAM HORROR / THREE SITES",
-                    dim, 1.6f * k);
+            // Primary navigation. No boxed buttons, fake thumbnails or
+            // oversized dashboard panels.
+            float nx = 76.0f * k, ny = 286.0f * k;
+            float nw = 470.0f * k, nh = 43.0f * k;
+            navItem(b, W, H, nx, ny, nw, nh, 1, "ENTER THE UNKNOWN",
+                    "NEW GAME", ACT_PLAY, true);
+            navItem(b, W, H, nx, ny + 54.0f * k, nw, nh, 2, "SELECT LOCATION",
+                    MAP_INFO[map].tag, ACT_NEXT_MAP);
+            navItem(b, W, H, nx, ny + 108.0f * k, nw, nh, 3, "SETTINGS",
+                    "VIDEO / AUDIO", ACT_SETTINGS);
+            navItem(b, W, H, nx, ny + 162.0f * k, nw, nh, 4, "CONTROLS",
+                    "KEYBOARD / MOUSE", ACT_CONTROLS);
+            navItem(b, W, H, nx, ny + 216.0f * k, nw, nh, 5, "CREDITS",
+                    "DEVELOPMENT", ACT_CREDITS);
+            navItem(b, W, H, nx, ny + 270.0f * k, nw, nh, 6, "EXIT",
+                    "QUIT GAME", ACT_QUIT);
 
-            // ---- operation list ---------------------------------------------
-            float nx = 56.0f * k, ny = 286.0f * k, nw = 500.0f * k, nh = 46.0f * k;
-            navItem(b, W, H, nx, ny, nw, nh, 1, "BEGIN DESCENT", "8 FUSE PARTS", ACT_PLAY, true);
-            navItem(b, W, H, nx, ny + 54.0f * k, nw, nh, 2, "OPERATION", MAP_INFO[map].tag, ACT_NEXT_MAP);
-            navItem(b, W, H, nx, ny + 108.0f * k, nw, nh, 3, "SETTINGS", "GRAPHICS / AUDIO", ACT_SETTINGS);
-            navItem(b, W, H, nx, ny + 162.0f * k, nw, nh, 4, "CONTROLS", "KEYBOARD / MOUSE", ACT_CONTROLS);
-            navItem(b, W, H, nx, ny + 216.0f * k, nw, nh, 5, "CREDITS", "BUILD INFO", ACT_CREDITS);
-            navItem(b, W, H, nx, ny + 270.0f * k, nw, nh, 6, "EXIT", "QUIT TO DESKTOP", ACT_QUIT);
+            // Location information updates with the selected map.
+            float ix = 760.0f * k, iy = 590.0f * k;
+            gfx::solidRect(b, ix, iy, 1.0f * k, 128.0f * k, W, H,
+                           {gold.r, gold.g, gold.b, 0.72f});
+            tracked(b, W, H, ix + 22.0f * k, iy + 4.0f * k, 1.7f * k,
+                    "CURRENT LOCATION", muted, 1.7f * k);
+            text(b, W, H, ix + 22.0f * k, iy + 34.0f * k, 3.8f * k,
+                 MAP_INFO[map].name, white);
+            wrap(b, W, H, ix + 22.0f * k, iy + 82.0f * k,
+                 610.0f * k, 1.9f * k, MAP_INFO[map].blurb, muted);
 
-            // ---- field notes under the list ---------------------------------
-            text(b, W, H, 58.0f * k, 660.0f * k, 1.7f * k, "FIELD NOTES", faint);
-            gfx::solidRect(b, 58.0f * k, 676.0f * k, 430.0f * k, 1.0f * k, W, H,
-                           {0.22f, 0.21f, 0.17f, 0.8f});
-            wrap(b, W, H, 58.0f * k, 686.0f * k, 480.0f * k, 2.1f * k,
-                 "THEY FREEZE IN YOUR GAZE. TURN AWAY AND THEY CLOSE IN. FIND 8 FUSE PARTS, THEN REACH THE DOOR.",
-                 dim);
-            tracked(b, W, H, 58.0f * k, 790.0f * k, 1.7f * k, "SIGNAL /",
-                    faint, 1.0f * k);
-            float pulse = 0.5f + 0.5f * std::sin(time * 2.1f);
-            gfx::solidRect(b, 162.0f * k, 794.0f * k, 7.0f * k, 7.0f * k, W, H,
-                           {0.42f, 0.95f, 0.55f, 0.35f + 0.65f * pulse});
-            text(b, W, H, 176.0f * k, 790.0f * k, 1.7f * k, "LIVE", good);
-
-            // ---- operation brief --------------------------------------------
-            float bx = 690.0f * k, by = 132.0f * k, bw = 850.0f * k;
-            gfx::solidRect(b, bx - 20.0f * k, by - 16.0f * k, bw + 10.0f * k, 224.0f * k, W, H,
-                           {0.010f, 0.012f, 0.012f, 0.52f});
-            gfx::solidRect(b, bx - 20.0f * k, by - 16.0f * k, 3.0f * k, 224.0f * k, W, H,
-                           {0.86f, 0.69f, 0.38f, 0.75f});
-            gfx::solidRect(b, bx - 20.0f * k, by + 208.0f * k, bw + 10.0f * k, 1.0f * k, W, H,
-                           {0.36f, 0.32f, 0.22f, 0.65f});
-            tracked(b, W, H, bx, by, 1.9f * k, "SELECTED OPERATION", amber, 2.0f * k);
-            text(b, W, H, bx, by + 22.0f * k, 4.7f * k, MAP_INFO[map].name, cream);
-            wrap(b, W, H, bx, by + 80.0f * k, bw - 20.0f * k, 2.2f * k, MAP_INFO[map].blurb, dim);
-            gfx::solidRect(b, bx, by + 120.0f * k, bw - 20.0f * k, 1.0f * k, W, H,
-                           {0.26f, 0.24f, 0.18f, 0.85f});
-            const char* labels[3] = {"OBJECTIVE", "THREAT", "EXIT"};
-            const char* values[3] = {"RECOVER 8 FUSE PARTS", "TWO ENTITIES", "SEALED UNTIL POWERED"};
-            for (int i = 0; i < 3; ++i) {
-                float sx = bx + i * 280.0f * k;
-                text(b, W, H, sx, by + 134.0f * k, 1.7f * k, labels[i], faint);
-                text(b, W, H, sx, by + 152.0f * k, 2.2f * k, values[i], cream);
-            }
-
-            // ---- map tabs ----------------------------------------------------
-            float cy = H - 186.0f * k, cw = 264.0f * k, ch = 126.0f * k;
-            for (int i = 0; i < MAP_COUNT; ++i) {
-                float cx = bx + i * 276.0f * k;
-                bool on = map == i;
-                bool hot = hovered(cx, cy, cw, ch);
-                gfx::solidRect(b, cx + 3.0f * k, cy + 4.0f * k, cw, ch, W, H, {0.0f, 0.0f, 0.0f, 0.35f});
-                gfx::solidRect(b, cx, cy, cw, ch, W, H,
-                               on ? glm::vec4(0.075f, 0.073f, 0.058f, 0.96f)
-                                  : glm::vec4(0.030f, 0.033f, 0.033f, hot ? 0.88f : 0.76f));
-                gfx::solidRect(b, cx, cy, cw, on ? 2.5f * k : 1.0f * k, W, H,
-                               on ? amber : glm::vec4(0.24f, 0.22f, 0.17f, 0.9f));
-                gfx::solidRect(b, cx, cy, on ? 2.5f * k : 1.0f * k, ch, W, H,
-                               on ? amber : glm::vec4(0.20f, 0.19f, 0.15f, 0.8f));
-                float ax = cx + 12.0f * k, ay = cy + 10.0f * k;
-                float aw = cw - 24.0f * k, ah = 48.0f * k;
-                glm::vec4 shot = i == 1 ? glm::vec4(0.30f, 0.48f, 0.51f, 0.95f)
-                                        : (i == 2 ? glm::vec4(0.05f, 0.08f, 0.14f, 0.97f)
-                                                  : glm::vec4(0.36f, 0.31f, 0.16f, 0.96f));
-                gfx::solidRect(b, ax, ay, aw, ah, W, H, shot);
-                if (i == 0) {
-                    // A corridor: dark doorway, ceiling panels and a carpet band.
-                    gfx::solidRect(b, ax, ay, aw, 12.0f * k, W, H, {0.30f, 0.26f, 0.14f, 0.9f});
-                    gfx::solidRect(b, ax, ay + ah - 10.0f * k, aw, 10.0f * k, W, H,
-                                   {0.18f, 0.15f, 0.08f, 0.9f});
-                    gfx::solidRect(b, ax + aw * 0.5f - 14.0f * k, ay + 12.0f * k, 28.0f * k,
-                                   ah - 22.0f * k, W, H, {0.09f, 0.08f, 0.045f, 0.98f});
-                    gfx::solidRect(b, ax + 10.0f * k, ay + 4.0f * k, 46.0f * k, 4.0f * k, W, H,
-                                   {1.0f, 0.94f, 0.72f, 0.85f});
-                    gfx::solidRect(b, ax + aw - 56.0f * k, ay + 4.0f * k, 46.0f * k, 4.0f * k, W, H,
-                                   {1.0f, 0.94f, 0.72f, 0.85f});
-                    gfx::solidRect(b, ax + aw * 0.5f - 2.0f * k, ay + 16.0f * k, 4.0f * k,
-                                   4.0f * k, W, H, {0.20f, 0.85f, 0.36f, 0.9f});
-                } else if (i == 1) {
-                    gfx::solidRect(b, ax, ay + ah * 0.58f, aw, ah * 0.42f, W, H,
-                                   {0.50f, 0.76f, 0.81f, 0.85f});
-                    gfx::solidRect(b, ax + 16.0f * k, ay + 6.0f * k, 6.0f * k, ah - 10.0f * k, W, H,
-                                   {0.90f, 0.95f, 0.94f, 0.65f});
-                } else {
-                    gfx::solidRect(b, ax, ay + ah * 0.62f, aw, 16.0f * k, W, H,
-                                   {0.08f, 0.09f, 0.10f, 0.95f});
-                    for (int p = 0; p < 3; ++p) {
-                        gfx::solidRect(b, ax + (16.0f + p * 74.0f) * k, ay + 16.0f * k,
-                                       42.0f * k, 16.0f * k, W, H,
-                                       {0.10f, 0.12f, 0.15f, 0.95f});
-                    }
-                    gfx::solidRect(b, ax + 120.0f * k, ay + 8.0f * k, 4.0f * k, 22.0f * k, W, H,
-                                   {0.95f, 0.75f, 0.40f, 0.95f});
-                }
-                char idx[4];
-                std::snprintf(idx, sizeof(idx), "%02d", i + 1);
-                text(b, W, H, cx + 14.0f * k, cy + 66.0f * k, 1.8f * k, idx,
-                     on ? amber : faint);
-                if (on) text(b, W, H, cx + cw - 60.0f * k, cy + 66.0f * k, 1.6f * k, "ACTIVE", good);
-                text(b, W, H, cx + 14.0f * k, cy + 86.0f * k, 2.1f * k, MAP_INFO[i].name,
-                     on ? cream : glm::vec4(0.66f, 0.64f, 0.55f, 1.0f));
-                text(b, W, H, cx + 14.0f * k, cy + 108.0f * k, 1.6f * k, MAP_INFO[i].tag, faint);
-                if (hot && clicked) {
-                    map = i;
-                    action = ACT_MAP;
-                }
-            }
-
-            // keys in the lower frame bar
-            keyBadge(b, W, H, 46.0f * k, H - 38.0f * k, "ARROWS", k);
-            text(b, W, H, 140.0f * k, H - 32.0f * k, 1.8f * k, "NAVIGATE", dim);
-            keyBadge(b, W, H, 258.0f * k, H - 38.0f * k, "ENTER", k);
-            text(b, W, H, 352.0f * k, H - 32.0f * k, 1.8f * k, "SELECT", dim);
-            keyBadge(b, W, H, 464.0f * k, H - 38.0f * k, "MOUSE", k);
-            text(b, W, H, 558.0f * k, H - 32.0f * k, 1.8f * k, "CLICK", dim);
-            right(b, W, H, W - 46.0f * k, H - 32.0f * k, 1.8f * k,
-                  "(C) 2026 MILXSTKA / ALL PROCEDURAL", {0.52f, 0.50f, 0.42f, 0.9f});
+            // Quiet status line; no fake REC overlay or decorative scanlines.
+            gfx::solidRect(b, 0.0f, H - 42.0f * k, W, 1.0f * k, W, H,
+                           {0.82f, 0.69f, 0.43f, 0.22f});
+            tracked(b, W, H, 48.0f * k, H - 27.0f * k, 1.5f * k,
+                    "MILXROOMS  /  ECLIPSE ESCAPE", muted, 1.4f * k);
+            right(b, W, H, W - 48.0f * k, H - 27.0f * k, 1.5f * k,
+                  std::string("BUILD ") + MILX_VERSION, muted);
         } else if (screen == SCR_SETTINGS) {
             float px = 220.0f * k, py = 64.0f * k, pw = 1160.0f * k, ph = 780.0f * k;
             panel(b, W, H, px, py, pw, ph, k, true);

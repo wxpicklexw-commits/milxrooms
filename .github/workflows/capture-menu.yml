@@ -1,0 +1,61 @@
+name: Capture MILXROOMS Menu
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture-menu:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install graphics dependencies
+        run: brew install glfw glew glm pkg-config
+
+      - name: Build the actual game self-test
+        run: |
+          mkdir -p build
+          clang++ \
+            -std=c++20 \
+            -O2 \
+            -Isrc \
+            -I"$(brew --prefix glm)/include" \
+            $(pkg-config --cflags glfw3 glew) \
+            src/main.cpp \
+            -o build/MILXROOMS-SelfTest \
+            $(pkg-config --libs glfw3 glew) \
+            -framework OpenGL \
+            -framework Cocoa \
+            -framework IOKit \
+            -framework CoreVideo \
+            -framework AudioToolbox \
+            -pthread
+
+      - name: Render menu and capture screenshots
+        env:
+          TEMP: ${{ runner.temp }}
+        run: |
+          ./build/MILXROOMS-SelfTest --selftest
+          test -s "$TEMP/milx_menu.png"
+          file "$TEMP/milx_menu.png"
+          cp "$TEMP/milx_menu.png" ./MILXROOMS-menu.png
+          cp "$TEMP/milx_settings.png" ./MILXROOMS-settings.png
+          cp "$TEMP/milx_controls.png" ./MILXROOMS-controls.png
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MILXROOMS-menu-screenshots
+          path: |
+            MILXROOMS-menu.png
+            MILXROOMS-settings.png
+            MILXROOMS-controls.png
+          if-no-files-found: error
+          retention-days: 14

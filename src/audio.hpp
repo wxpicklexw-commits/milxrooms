@@ -6,6 +6,8 @@
 #include <mmsystem.h>
 #elif defined(__APPLE__)
 #include <AudioToolbox/AudioToolbox.h>
+#elif defined(__linux__)
+// Linux builds can run without an audio device (e.g. headless CI capture).
 #else
 #error "Unsupported audio platform"
 #endif
@@ -476,6 +478,8 @@ struct Engine {
             }
         }
 
+#elif defined(__linux__)
+        // Silent backend for headless rendering and CI tests.
 #endif
     }
 

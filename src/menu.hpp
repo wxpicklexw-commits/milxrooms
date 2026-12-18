@@ -682,6 +682,7 @@ struct Menu {
             wrap(b, W, H, px + 30.0f * k, py + 240.0f * k, pw - 60.0f * k, 2.0f * k, stats, dim);
             text(b, W, H, px + 30.0f * k, py + ph - 44.0f * k, 1.8f * k, "NO ONE WILL BELIEVE THE TAPE.", faint);
             footer(b, W, H, k, "R PLAY AGAIN / ESC MAIN MENU");
+            }
         }
 
         if (toastTimer > 0.0f && !toast.empty()) {

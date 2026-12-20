@@ -248,6 +248,32 @@ inline World buildCombinedWorld() {
     deepWater.collide = false;
     w.boxes.push_back(deepWater);
 
+    for (int i = 0; i < 3; ++i) {
+        float z = -4.8f + i * 4.8f;
+        add(w, {12.10f, -0.25f, z}, {0.045f, 0.24f, 0.72f}, tex::POOLTILE,
+            glm::vec3(0.42f, 0.78f, 0.88f), 2.0f, 0.25f, 0.15f, 1.8f, false);
+        add(w, {25.90f, -0.78f, z}, {0.045f, 0.24f, 0.72f}, tex::POOLTILE,
+            glm::vec3(0.42f, 0.78f, 0.88f), 2.0f, 0.25f, 0.15f, 1.8f, false);
+        Lamp light;
+        light.pos = {12.35f, -0.20f, z};
+        light.color = {0.22f, 0.68f, 0.92f};
+        light.power = 1.25f;
+        light.seed = 13.0f + i * 2.4f;
+        light.flicker = false;
+        w.lamps.push_back(light);
+        light.pos = {25.65f, -0.72f, z};
+        light.seed += 5.0f;
+        w.lamps.push_back(light);
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = 16.0f + i * 1.9f;
+        add(w, {x, -0.985f, -6.35f}, {0.72f, 0.018f, 0.10f}, tex::METAL,
+            glm::vec3(0.25f, 0.31f, 0.32f), 2.0f, 0.55f, 0.72f, 0.0f, false);
+        add(w, {x, -0.985f, 6.35f}, {0.72f, 0.018f, 0.10f}, tex::METAL,
+            glm::vec3(0.25f, 0.31f, 0.32f), 2.0f, 0.55f, 0.72f, 0.0f, false);
+    }
+
     // ---- Ceilings ---------------------------------------------------------
     add(w, {-9.0f, w.roomsCeiling + 0.10f, 0.0f}, {30.0f, 0.20f, 30.0f}, tex::CEILING,
         glm::vec3(1.0f), 1.0f / 0.60f, 0.92f, 0.0f, 0.0f, false);

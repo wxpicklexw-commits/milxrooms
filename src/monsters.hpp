@@ -415,7 +415,7 @@ inline void buildMesh(int kind, MeshBuilder& b) {
             float s = side == 0 ? -1.0f : 1.0f;
             b.ellipsoid({s * 0.044f, -0.026f, 0.666f}, {0.018f, 0.018f, 0.012f}, N_HEAD, 7, 5, 2.0f);
             b.cone({s * 0.105f, -0.145f, 0.36f}, {s * 0.105f, -0.215f, 0.40f},
-                   0.022f, N_JAW, 6, 3.0f);
+                   0.022f, N_JAW, 6);
         }
         for (int side = 0; side < 2; ++side) {
             float s = side == 0 ? -1.0f : 1.0f;
@@ -446,7 +446,7 @@ inline void buildMesh(int kind, MeshBuilder& b) {
             for (int claw = 0; claw < 3; ++claw) {
                 float toeX = (claw - 1) * 0.075f;
                 b.cone({toeX, -0.045f, 0.16f}, {toeX, -0.065f, 0.27f},
-                       0.025f, ft, 6, 2.0f);
+                       0.025f, ft, 6);
             }
         }
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.05f, -0.48f}, 0.095f, 0.025f, N_TENDRIL0, 9, 5);

@@ -666,6 +666,9 @@ uniform float uDistort;
 uniform float uAberr;
 uniform float uVignette;
 uniform float uUnderwater;
+uniform float uFocusDistance;
+uniform float uFocusRange;
+uniform float uFocusStrength;
 
 vec3 viewPosFromDepth(vec2 uv, float d) {
     vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -758,8 +761,21 @@ void main() {
     col.g = base.g;
     col.b = mix(base.b, texture(uScene, warp - split).b, 0.55);
 
+    float focusDepthSample = texture(uDepth, uv).r;
+    float focusDepth = focusDepthSample < 0.99999
+        ? -viewPosFromDepth(uv, focusDepthSample).z : uFocusDistance;
+    float circleOfConfusion = clamp(abs(focusDepth - uFocusDistance) /
+                                    max(uFocusRange, 0.1), 0.0, 1.0) * uFocusStrength;
+    vec2 focusTexel = 1.0 / max(uRes, vec2(1.0)) * circleOfConfusion * 2.2;
+    vec3 focusBlur = texture(uScene, warp + vec2(focusTexel.x, 0.0)).rgb;
+    focusBlur += texture(uScene, warp - vec2(focusTexel.x, 0.0)).rgb;
+    focusBlur += texture(uScene, warp + vec2(0.0, focusTexel.y)).rgb;
+    focusBlur += texture(uScene, warp - vec2(0.0, focusTexel.y)).rgb;
+    focusBlur *= 0.25;
+    col = mix(col, focusBlur, circleOfConfusion * 0.28);
+
     // Ambient occlusion from the depth buffer.
-    float d = texture(uDepth, uv).r;
+    float d = focusDepthSample;
     if (d < 0.99999) {
         vec3 P = viewPosFromDepth(uv, d);
         vec3 N = normalize(cross(dFdx(P), dFdy(P)));

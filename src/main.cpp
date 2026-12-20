@@ -593,6 +593,9 @@ static void drawMonsters(const glm::mat4& view, const glm::mat4& proj, const glm
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, gShadow.depth);
     glUniform1i(U(P_MONSTER, "uShadowMap"), 1);
+    glActiveTexture(GL_TEXTURE2);
+    glBindTexture(GL_TEXTURE_2D, gMonsters.wailerFace);
+    glUniform1i(U(P_MONSTER, "uFace"), 2);
 
     for (const auto& rig : gRigs) {
         glm::mat4 model = rig.model();
@@ -603,6 +606,9 @@ static void drawMonsters(const glm::mat4& view, const glm::mat4& proj, const glm
         glm::vec3 eyeCol = rig.kind == 0 ? glm::vec3(1.0f, 0.20f, 0.10f) : glm::vec3(1.0f, 0.34f, 0.08f);
         glUniform3fv(U(P_MONSTER, "uTint"), 1, glm::value_ptr(tint));
         glUniform3fv(U(P_MONSTER, "uEyeColor"), 1, glm::value_ptr(eyeCol));
+        glUniform1f(U(P_MONSTER, "uFaceEnabled"),
+                    rig.kind == 0 && gMonsters.wailerFace ? 1.0f : 0.0f);
+        glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, rig.kind == 0 ? gMonsters.skin : gMonsters.houndSkin);
         glBindVertexArray(gMonsters.mesh[rig.kind].vao);
         glDrawArrays(GL_TRIANGLES, 0, gMonsters.mesh[rig.kind].count);

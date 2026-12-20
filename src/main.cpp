@@ -57,7 +57,8 @@ static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
 static GLuint gProg[P_COUNT] = {};
 static std::unordered_map<std::string, GLint> gUni[P_COUNT];
-static GLuint gCubeVAO = 0, gCubeVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLuint gCubeVAO = 0, gCubeVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLsizei gCylinderVertexCount = 0;
 static GLuint gSpriteVAO = 0, gSpriteVBO = 0;
 static GLuint gFontTex = 0, gGlowTex = 0;
 static RT gScene, gBloomA, gBloomB, gShadow;
@@ -275,6 +276,58 @@ static bool makeShadowRT(RT& rt, int size) {
     bool ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     return ok;
+}
+
+static void makeCylinderMesh() {
+    std::vector<Vertex> verts;
+    const int segments = 20;
+    auto triangle = [&](Vertex a, Vertex b, Vertex c) {
+        verts.push_back(a);
+        verts.push_back(b);
+        verts.push_back(c);
+    };
+    for (int i = 0; i < segments; ++i) {
+        float u0 = (float)i / segments;
+        float u1 = (float)(i + 1) / segments;
+        float a0 = u0 * 6.2831853f;
+        float a1 = u1 * 6.2831853f;
+        glm::vec3 n0(std::cos(a0), 0.0f, std::sin(a0));
+        glm::vec3 n1(std::cos(a1), 0.0f, std::sin(a1));
+        glm::vec3 b0(n0.x * 0.5f, -0.5f, n0.z * 0.5f);
+        glm::vec3 t0(n0.x * 0.5f, 0.5f, n0.z * 0.5f);
+        glm::vec3 b1(n1.x * 0.5f, -0.5f, n1.z * 0.5f);
+        glm::vec3 t1(n1.x * 0.5f, 0.5f, n1.z * 0.5f);
+        Vertex vb0{b0, n0, {u0, 0.0f}};
+        Vertex vt0{t0, n0, {u0, 1.0f}};
+        Vertex vb1{b1, n1, {u1, 0.0f}};
+        Vertex vt1{t1, n1, {u1, 1.0f}};
+        triangle(vb0, vt0, vt1);
+        triangle(vb0, vt1, vb1);
+
+        Vertex topCenter{{0.0f, 0.5f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.5f, 0.5f}};
+        Vertex topA{t0, {0.0f, 1.0f, 0.0f}, {n0.x * 0.5f + 0.5f, n0.z * 0.5f + 0.5f}};
+        Vertex topB{t1, {0.0f, 1.0f, 0.0f}, {n1.x * 0.5f + 0.5f, n1.z * 0.5f + 0.5f}};
+        triangle(topCenter, topB, topA);
+
+        Vertex bottomCenter{{0.0f, -0.5f, 0.0f}, {0.0f, -1.0f, 0.0f}, {0.5f, 0.5f}};
+        Vertex bottomA{b0, {0.0f, -1.0f, 0.0f}, {n0.x * 0.5f + 0.5f, n0.z * 0.5f + 0.5f}};
+        Vertex bottomB{b1, {0.0f, -1.0f, 0.0f}, {n1.x * 0.5f + 0.5f, n1.z * 0.5f + 0.5f}};
+        triangle(bottomCenter, bottomA, bottomB);
+    }
+
+    gCylinderVertexCount = (GLsizei)verts.size();
+    glGenVertexArrays(1, &gCylinderVAO);
+    glGenBuffers(1, &gCylinderVBO);
+    glBindVertexArray(gCylinderVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, gCylinderVBO);
+    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(Vertex), verts.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, p));
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, n));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+    glEnableVertexAttribArray(2);
+    glBindVertexArray(0);
 }
 
 static void makeCube() {
@@ -1631,6 +1684,7 @@ int main(int argc, char** argv) {
     glDisable(GL_CULL_FACE);
 
     makeCube();
+    makeCylinderMesh();
     makeSpriteAssets();
     gMonsters.init();
     makeViewmodel();

@@ -897,6 +897,9 @@ inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
     if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
     if (x >= 15.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
+    if (x >= 26.4f && x < 27.1f && std::fabs(z) < 0.90f) return -0.25f;
+    if (x >= 27.1f && x < 27.6f && std::fabs(z) < 0.90f) return -0.75f;
+    if (x >= 27.6f && x < 28.0f && std::fabs(z) < 0.90f) return -1.25f;
     if (x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f) return -1.80f;
     return 0.0f;
 }

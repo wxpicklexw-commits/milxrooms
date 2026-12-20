@@ -1094,6 +1094,13 @@ inline World buildBackrooms() {
     }
     w.lamps.swap(lamps);
 
+    std::vector<Cylinder> cylinders;
+    cylinders.reserve(w.cylinders.size());
+    for (const auto& cylinder : w.cylinders) {
+        if (cylinder.pos.x <= 5.5f) cylinders.push_back(cylinder);
+    }
+    w.cylinders.swap(cylinders);
+
     level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, {0.0f}, 3.2f, 2.45f,
                       tex::WALLPAPER, glm::vec3(1.0f, 0.99f, 0.94f), 1.0f / 2.2f);
     level::add(w, {6.0f, 1.22f, -1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,

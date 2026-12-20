@@ -109,8 +109,8 @@ inline World buildNeighborhood() {
                 if (garage && wi == 0) continue;
                 const bool lit = frand(rng) < (wi == 1 ? 0.78f : 0.58f);
                 float y = 2.35f;
-                add(w, {faceX, y, winZ[wi]}, {0.10f, 1.30f, 1.15f}, tex::METAL,
-                                            lit ? glm::vec3(1.0f, 0.78f, 0.46f) : glm::vec3(0.05f, 0.07f, 0.10f),
+                add(w, {faceX, y, winZ[wi]}, {0.10f, 1.30f, 1.15f}, tex::GLASS,
+                                            lit ? glm::vec3(1.0f, 0.78f, 0.46f) : glm::vec3(0.48f, 0.61f, 0.66f),
                         1.0f, lit ? 0.5f : 0.12f, lit ? 0.0f : 0.50f, lit ? 1.55f : 0.0f, false);
                 add(w, {faceX - sx * 0.03f, 1.68f, winZ[wi]}, {0.22f, 0.07f, 1.34f}, tex::CONCRETE,
                     glm::vec3(0.88f), 2.4f, 0.85f, 0.0f, 0.0f, false);
@@ -127,8 +127,8 @@ inline World buildNeighborhood() {
                 for (int wi = 0; wi < 3; ++wi) {
                     float wz = z - 4.2f + wi * 2.6f;
                     const bool lit = frand(rng) < 0.50f;
-                    add(w, {faceX, 5.85f, wz}, {0.10f, 1.16f, 1.10f}, tex::METAL,
-                        lit ? glm::vec3(1.0f, 0.76f, 0.44f) : glm::vec3(0.05f, 0.07f, 0.10f),
+                    add(w, {faceX, 5.85f, wz}, {0.10f, 1.16f, 1.10f}, tex::GLASS,
+                        lit ? glm::vec3(1.0f, 0.76f, 0.44f) : glm::vec3(0.48f, 0.61f, 0.66f),
                         1.0f, lit ? 0.5f : 0.12f, lit ? 0.0f : 0.50f, lit ? 1.10f : 0.0f, false);
                     add(w, {faceX - sx * 0.03f, 5.23f, wz}, {0.22f, 0.07f, 1.28f}, tex::CONCRETE,
                         glm::vec3(0.88f), 2.4f, 0.85f, 0.0f, 0.0f, false);

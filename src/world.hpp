@@ -654,27 +654,26 @@ inline World buildCombinedWorld() {
             glm::vec3(0.9f, 0.95f, 0.95f), 1.0f / 2.4f, 0.35f);
     }
 
-    // Railing around the deep basin.
     for (int i = 0; i <= 4; ++i) {
         if (i == 2) continue;
         float z = -4.6f + i * 2.3f;
-        add(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, tex::METAL,
-            glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+        addCylinder(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, {0.0f},
+                    tex::METAL, glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
     }
-    add(w, {27.55f, 1.06f, -2.9f}, {0.07f, 0.07f, 3.7f}, tex::METAL,
-        glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
-    add(w, {27.55f, 1.06f, 2.9f}, {0.07f, 0.07f, 3.7f}, tex::METAL,
-        glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+    addCylinder(w, {27.55f, 1.06f, -2.9f}, {0.07f, 3.7f, 0.07f}, {1.5707963f, 0.0f, 0.0f},
+                tex::METAL, glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+    addCylinder(w, {27.55f, 1.06f, 2.9f}, {0.07f, 3.7f, 0.07f}, {1.5707963f, 0.0f, 0.0f},
+                tex::METAL, glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
 
-    // Pool ladder.
     for (int i = 0; i < 2; ++i) {
         float z = -3.4f + i * 0.62f;
-        add(w, {11.55f, 0.30f, z}, {0.06f, 1.20f, 0.06f}, tex::METAL,
-            glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, true);
+        addCylinder(w, {11.55f, 0.30f, z}, {0.06f, 1.20f, 0.06f}, {0.0f},
+                    tex::METAL, glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, true);
     }
     for (int i = 0; i < 4; ++i) {
-        add(w, {11.55f, -0.15f + i * 0.32f, -3.09f}, {0.05f, 0.05f, 0.68f}, tex::METAL,
-            glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, false);
+        addCylinder(w, {11.55f, -0.15f + i * 0.32f, -3.09f}, {0.05f, 0.68f, 0.05f},
+                    {1.5707963f, 0.0f, 0.0f}, tex::METAL,
+                    glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, false);
     }
 
     // Drain grates.

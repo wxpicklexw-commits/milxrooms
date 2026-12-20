@@ -8,7 +8,7 @@
 // Procedural, tileable material textures. Nothing is loaded from disk.
 namespace tex {
 
-constexpr int LAYERS = 14;
+constexpr int LAYERS = 16;
 constexpr int SIZE = 512;
 
 enum : int {
@@ -25,7 +25,9 @@ enum : int {
     SIDING = 10,
     BRICK = 11,
     ROOF = 12,
-    WOOD = 13
+    WOOD = 13,
+    MOLD = 14,
+    RUBBER = 15
 };
 
 inline uint32_t hashU(uint32_t x) {
@@ -300,6 +302,38 @@ inline void sampleLayer(int layer, float u, float v, RGB& out, float& height) {
         out.g *= 1.0f - knot * 0.35f;
         out.b *= 1.0f - knot * 0.35f;
         height = grain * 0.6f + ring * 0.3f - knot * 0.2f;
+        break;
+    }
+    case MOLD: {
+        float broad = fbm(x * 1.7f, y * 1.7f, P * 2, 5, 431);
+        float colony = clamp01((fbm(x * 7.0f, y * 7.0f, P * 7, 4, 439) - 0.48f) * 3.8f);
+        float spore = fbm(x * 78.0f, y * 78.0f, P * 78, 2, 443);
+        float edge = clamp01((broad - 0.49f) * 5.0f);
+        float mottled = colony * edge;
+        float pale = clamp01((spore - 0.70f) * 4.5f);
+        out = {0.42f, 0.39f, 0.29f};
+        out.r = mixf(out.r, 0.17f + spore * 0.08f, mottled);
+        out.g = mixf(out.g, 0.23f + spore * 0.11f, mottled);
+        out.b = mixf(out.b, 0.12f + spore * 0.05f, mottled);
+        out.r = mixf(out.r, 0.64f, pale * mottled);
+        out.g = mixf(out.g, 0.62f, pale * mottled);
+        out.b = mixf(out.b, 0.45f, pale * mottled);
+        height = broad * 0.38f + colony * 0.52f + spore * 0.10f;
+        break;
+    }
+    case RUBBER: {
+        float grain = fbm(x * 48.0f, y * 48.0f, P * 48, 3, 457);
+        float rib = 0.5f + 0.5f * std::sin(y * 6.2831853f * 38.0f);
+        float diamondA = std::fabs(std::sin(x * 6.2831853f * 8.0f + y * 6.2831853f * 8.0f));
+        float diamondB = std::fabs(std::sin(x * 6.2831853f * 8.0f - y * 6.2831853f * 8.0f));
+        float tread = smoothStep(clamp01((diamondA * diamondB - 0.42f) * 5.0f));
+        float wear = clamp01((fbm(x * 2.4f, y * 2.4f, P * 2, 3, 463) - 0.60f) * 3.5f);
+        float shade = 0.72f + grain * 0.18f + rib * 0.035f + tread * 0.10f;
+        out = {0.105f * shade, 0.112f * shade, 0.108f * shade};
+        out.r = mixf(out.r, 0.19f, wear * 0.28f);
+        out.g = mixf(out.g, 0.18f, wear * 0.25f);
+        out.b = mixf(out.b, 0.15f, wear * 0.18f);
+        height = grain * 0.38f + tread * 0.55f + rib * 0.07f;
         break;
     }
     case METAL:

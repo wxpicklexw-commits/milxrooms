@@ -405,6 +405,28 @@ inline World buildCombinedWorld() {
             glm::vec3(0.24f, 0.30f, 0.31f), 2.0f, 0.55f, 0.68f, 0.0f, false);
     }
 
+    for (int i = 0; i < 8; ++i) {
+        float x = 7.8f + i * 3.3f;
+        add(w, {x, PCEIL - 0.34f, 30.0f}, {0.12f, 0.22f, 26.0f}, tex::METAL,
+            glm::vec3(0.48f, 0.54f, 0.56f), 2.4f, 0.52f, 0.0f, 0.0f, false);
+        add(w, {x, PCEIL - 0.34f, 30.0f}, {0.20f, 0.10f, 0.20f}, tex::METAL,
+            glm::vec3(0.38f, 0.42f, 0.44f), 2.6f, 0.55f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 6; ++i) {
+        float z = 18.0f + i * 4.8f;
+        add(w, {8.5f, 1.10f, z}, {0.12f, 2.20f, 0.12f}, tex::METAL,
+            glm::vec3(0.66f, 0.72f, 0.73f), 2.4f, 0.48f, 0.0f, 0.0f, false);
+        add(w, {30.5f, 1.10f, z}, {0.12f, 2.20f, 0.12f}, tex::METAL,
+            glm::vec3(0.66f, 0.72f, 0.73f), 2.4f, 0.48f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = 14.0f + i * 2.5f;
+        add(w, {x, 0.014f, 22.0f + (i % 2) * 1.0f}, {1.20f, 0.008f, 0.42f}, tex::TILE,
+            glm::vec3(0.30f, 0.38f, 0.40f), 0.5f, 0.05f, 0.0f, 0.0f, false);
+    }
+
     // Exit vestibule beyond the east wall; the way out.
     add(w, {34.4f, -0.12f, 0.0f}, {2.8f, 0.24f, 3.8f}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f, 0.0f, 0.0f, false);
     add(w, {34.4f, PCEIL + 0.10f, 0.0f}, {2.8f, 0.20f, 3.8f}, tex::TILE,
@@ -967,7 +989,7 @@ inline World buildPoolrooms() {
     w.partSpots = {
         {8.6f, 0.30f, -12.4f}, {10.2f, 0.30f, 12.6f}, {14.0f, 0.30f, -12.8f},
         {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},
-        {8.8f, 0.30f, 4.6f},   {25.4f, 0.30f, -4.4f},
+        {19.5f, 0.30f, 21.5f}, {23.5f, -0.70f, 34.5f},
     };
 
     w.batterySpots = {

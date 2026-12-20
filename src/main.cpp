@@ -1465,6 +1465,15 @@ static void updatePlayer(float dt) {
     for (const auto& e : gGame.entities) nearest = std::min(nearest, glm::length(e.pos - gEye));
     gDanger = nearest;
     float danger = std::clamp(1.0f - (nearest - 2.0f) / 22.0f, 0.0f, 1.0f);
+    if (gWorld.map == MAP_POOL && gEye.z > 45.0f && !gGame.dead && !gGame.won) {
+        gPumpTimer -= dt;
+        if (gPumpTimer <= 0.0f) {
+            gAudio.play("pump");
+            gPumpTimer = 9.0f + (std::sin(gTime * 0.83f) * 0.5f + 0.5f) * 5.0f;
+        }
+    } else {
+        gPumpTimer = 4.0f;
+    }
     gAudio.update(danger, wading, underwater, moving, sprinting, gStep);
 }
 
@@ -1517,6 +1526,7 @@ static void resetPlayer() {
     gWet = 0.0f;
     gOxygen = 100.0f;
     gWasWading = false;
+    gPumpTimer = 4.0f;
     gShake = 0.0f;
     gRoll = 0.0f;
     gFov = gSettings.fov;

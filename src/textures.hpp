@@ -8,7 +8,7 @@
 // Procedural, tileable material textures. Nothing is loaded from disk.
 namespace tex {
 
-constexpr int LAYERS = 16;
+constexpr int LAYERS = 17;
 constexpr int SIZE = 512;
 
 enum : int {
@@ -27,7 +27,8 @@ enum : int {
     ROOF = 12,
     WOOD = 13,
     MOLD = 14,
-    RUBBER = 15
+    RUBBER = 15,
+    GLASS = 16
 };
 
 inline uint32_t hashU(uint32_t x) {
@@ -334,6 +335,20 @@ inline void sampleLayer(int layer, float u, float v, RGB& out, float& height) {
         out.g = mixf(out.g, 0.18f, wear * 0.25f);
         out.b = mixf(out.b, 0.15f, wear * 0.18f);
         height = grain * 0.38f + tread * 0.55f + rib * 0.07f;
+        break;
+    }
+    case GLASS: {
+        float haze = fbm(x * 2.0f, y * 2.0f, P * 2, 4, 479);
+        float dust = fbm(x * 44.0f, y * 44.0f, P * 44, 2, 487);
+        float vertical = 0.5f + 0.5f * std::sin(x * 6.2831853f * 31.0f + haze * 2.0f);
+        float streak = clamp01((fbm(x * 6.0f, y * 1.3f, P * 6, 4, 491) - 0.56f) * 3.0f);
+        float smudge = clamp01((haze - 0.55f) * 3.2f);
+        float base = 0.80f + dust * 0.12f - smudge * 0.16f - streak * 0.10f;
+        out = {0.32f * base, 0.43f * base, 0.47f * base};
+        out.r += vertical * 0.018f;
+        out.g += vertical * 0.026f;
+        out.b += vertical * 0.030f;
+        height = dust * 0.12f + haze * 0.24f - streak * 0.05f;
         break;
     }
     case METAL:

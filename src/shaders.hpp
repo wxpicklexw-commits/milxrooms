@@ -188,6 +188,7 @@ vec4 waterShade(vec3 V) {
 
     vec4 bounds = uWaterBounds;
     if (vWorld.x > 27.0) bounds = vec4(28.0, -5.0, 31.5, 5.0);
+    if (vWorld.z > 20.0) bounds = vec4(13.0, 25.0, 26.0, 37.0);
     vec2 e = min(vWorld.xz - bounds.xy, bounds.zw - vWorld.xz);
     float inside = (min(e.x, e.y) > 0.0) ? 1.0 : 0.0;
     float edge = inside * (1.0 - smoothstep(0.0, 0.42, min(e.x, e.y)));

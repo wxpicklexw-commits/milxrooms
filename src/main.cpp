@@ -1072,6 +1072,22 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         }
     }
 
+    if (gWorld.map == MAP_NEIGHBORHOOD) {
+        glm::vec3 rainUp = glm::normalize(worldUp + glm::vec3(0.055f, 0.0f, 0.025f));
+        for (int i = 0; i < 52; ++i) {
+            float cycle = std::fmod(time * (7.5f + (i % 5) * 0.45f) + i * 0.73f, 6.2f);
+            float depth = 2.0f + std::fmod(i * 1.47f, 16.0f);
+            float radius = 1.2f + std::fmod(i * 0.61f, 9.0f);
+            float drift = std::sin(time * 0.35f + i * 1.7f) * 0.24f;
+            glm::vec3 p = eye + front * depth +
+                          camRight * (std::sin(i * 2.2f) * radius + drift) +
+                          worldUp * (5.4f - cycle);
+            float alpha = 0.055f + 0.035f * (0.5f + 0.5f * std::sin(time * 1.8f + i));
+            gfx::billboard(gGlowSprites, p, camRight, rainUp, 0.012f, 0.16f,
+                           {0.58f, 0.69f, 0.80f, alpha});
+        }
+    }
+
     // Night sky: stars and a soft moon glow, drawn without fog.
     gStars.clear();
     for (const auto& s : gWorld.stars) {

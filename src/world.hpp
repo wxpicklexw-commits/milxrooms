@@ -1133,6 +1133,13 @@ inline World buildBackrooms() {
     }
     w.cylinders.swap(cylinders);
 
+    std::vector<Sphere> spheres;
+    spheres.reserve(w.spheres.size());
+    for (const auto& sphere : w.spheres) {
+        if (sphere.pos.x <= 5.5f) spheres.push_back(sphere);
+    }
+    w.spheres.swap(spheres);
+
     for (int side = 0; side < 2; ++side) {
         float z = side == 0 ? -12.8f : 12.8f;
         level::addCylinder(w, {-39.0f, w.roomsCeiling - 0.11f, z},

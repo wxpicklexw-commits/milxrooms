@@ -331,6 +331,7 @@ out vec3 vWorld;
 out vec3 vNormal;
 out vec2 vUV;
 out float vGlow;
+out float vPart;
 
 void main() {
     mat4 m = uModel * uPart[int(aPart + 0.5)];
@@ -339,6 +340,7 @@ void main() {
     vNormal = normalize(mat3(m) * aNormal);
     vUV = aUV;
     vGlow = aGlow;
+    vPart = aPart;
     gl_Position = uProjection * uView * world;
 }
 )GLSL";
@@ -349,10 +351,13 @@ in vec3 vWorld;
 in vec3 vNormal;
 in vec2 vUV;
 in float vGlow;
+in float vPart;
 out vec4 FragColor;
 
 uniform sampler2D uSkin;
+uniform sampler2D uFace;
 uniform sampler2D uShadowMap;
+uniform float uFaceEnabled;
 uniform mat4 uLightSpace;
 uniform vec3 uViewPos;
 uniform vec3 uCameraDir;
@@ -400,6 +405,14 @@ void main() {
     N = normalize(N + vec3(h0 - hx, h0 - hy, 0.0) * 1.6);
     vec3 V = normalize(uViewPos - vWorld);
     vec3 albedo = texture(uSkin, vUV * vec2(2.0, 2.0)).rgb * uTint;
+    if (vPart > 3.5 && vPart < 4.5 && vGlow < 0.5 && uFaceEnabled > 0.5) {
+        float maskU = smoothstep(0.145, 0.175, vUV.x) * (1.0 - smoothstep(0.325, 0.355, vUV.x));
+        float maskV = smoothstep(0.07, 0.11, vUV.y) * (1.0 - smoothstep(0.89, 0.93, vUV.y));
+        vec2 faceUV = vec2((vUV.x - 0.15) / 0.20, (vUV.y - 0.08) / 0.84);
+        float faceTone = texture(uFace, clamp(faceUV, vec2(0.0), vec2(1.0))).r;
+        vec3 faceAlbedo = vec3(faceTone * 0.96 + 0.018) * uTint;
+        albedo = mix(albedo, faceAlbedo, maskU * maskV);
+    }
     if (vGlow > 2.5) albedo = vec3(0.80, 0.76, 0.64);
     else if (vGlow > 1.5) albedo = vec3(0.045, 0.018, 0.016);
 

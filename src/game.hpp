@@ -31,6 +31,7 @@ struct Entity {
     float speedNow = 0.0f;
     float strikeTimer = 0.0f;
     float screamTimer = 0.0f;
+    float growlTimer = 2.5f;
 };
 
 struct Game {
@@ -107,6 +108,7 @@ struct Game {
             e.kind = m.kind;
             e.pos = m.pos;
             e.phase = (float)i * 1.7f;
+            e.growlTimer = 2.0f + (float)i * 1.8f;
             e.frozen = 1.0f;
             e.wanderDir = glm::vec2(1.0f, 0.0f);
             entities.push_back(e);
@@ -212,6 +214,12 @@ struct Game {
             }
             e.scream = screamNow ? std::min(1.0f, e.scream + dt * 1.8f)
                                  : std::max(0.0f, e.scream - dt * 1.3f);
+
+            e.growlTimer = std::max(0.0f, e.growlTimer - dt);
+            if (e.kind == 1 && !watched && dist < 13.0f && e.growlTimer <= 0.0f) {
+                events.push_back("growl");
+                e.growlTimer = 5.0f + (std::sin(e.phase * 2.7f) * 0.5f + 0.5f) * 4.0f;
+            }
 
             // Contact hurts even when the entity is held still by your gaze.
             float reach = e.kind == 0 ? 1.5f : 1.45f;

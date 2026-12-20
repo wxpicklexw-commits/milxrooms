@@ -188,6 +188,30 @@ inline std::vector<float> poolBuffer() {
     return buf;
 }
 
+inline std::vector<float> underwaterBuffer() {
+    const float dur = 9.0f;
+    size_t n = (size_t)(RATE * dur);
+    std::vector<float> buf(n, 0.0f);
+    uint32_t s = 77193u;
+    float low = 0.0f;
+    float mid = 0.0f;
+    for (size_t i = 0; i < n; ++i) {
+        float t = (float)i / RATE;
+        low += 0.0018f * (noiseSeed(s) - low);
+        mid += 0.018f * (noiseSeed(s) - mid);
+        float drone = 0.10f * std::sin(6.2831853f * 34.0f * t) +
+                      0.045f * std::sin(6.2831853f * 51.0f * t + 0.8f);
+        float pulse = 0.72f + 0.28f * std::sin(6.2831853f * 0.11f * t);
+        buf[i] = low * 0.95f + mid * 0.08f + drone * pulse;
+    }
+    for (int i = 0; i < 7; ++i) {
+        float at = 0.8f + i * 1.15f;
+        addTone(buf, at, 260.0f + (i % 3) * 75.0f, 0.20f, 1, 0.028f, 1.8f);
+        addTone(buf, at + 0.16f, 520.0f + (i % 2) * 110.0f, 0.12f, 0, 0.012f, 0.55f);
+    }
+    return buf;
+}
+
 // Night street.
 inline std::vector<float> nightBuffer() {
     const float dur = 8.0f;
@@ -334,6 +358,8 @@ struct Engine {
     std::vector<float> beds[3];
     std::vector<float> shots[11];
     std::vector<float> thump;
+    std::vector<float> underwaterBed;
+    size_t underwaterPos = 0;
 
 #ifdef _WIN32
     HWAVEOUT dev = nullptr;
@@ -655,6 +681,7 @@ private:
         beds[0] = humBuffer();
         beds[1] = poolBuffer();
         beds[2] = nightBuffer();
+        underwaterBed = underwaterBuffer();
 
         thump = thumpBuffer();
 
@@ -717,6 +744,7 @@ private:
         std::lock_guard<std::mutex> lock(mu);
 
         const float d = danger.load();
+        const float wet = submerged.load();
 
         if (bedIndex >= 0 && bedIndex < 3 &&
             !beds[bedIndex].empty()) {
@@ -730,6 +758,16 @@ private:
 
                 scratch[(size_t)i * 2] += s;
                 scratch[(size_t)i * 2 + 1] += s;
+            }
+        }
+
+        if (wet > 0.001f && !underwaterBed.empty()) {
+            for (int i = 0; i < frames; ++i) {
+                float sample = underwaterBed[underwaterPos];
+                underwaterPos = (underwaterPos + 1) % underwaterBed.size();
+                float gain = wet * 0.34f;
+                scratch[(size_t)i * 2] += sample * gain;
+                scratch[(size_t)i * 2 + 1] += sample * gain;
             }
         }
 
@@ -804,7 +842,6 @@ private:
         const float vol = muted.load()
             ? 0.0f
             : (float)volume.load() / 100.0f;
-        const float wet = submerged.load();
         const float cutoff = 0.90f + (0.13f - 0.90f) * wet;
 
         for (int i = 0; i < frames; ++i) {

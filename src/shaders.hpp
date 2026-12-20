@@ -278,6 +278,16 @@ void main() {
         lighting += specTint * spec * att * uLampColor[i] * mix(0.30, 1.15, gloss);
     }
 
+    if (uHasRefl > 0.5 && uPoolZone > 0.5 && baseN.y > 0.82 &&
+        vWorld.y > uWaterLevel + 0.02 && vWorld.y < 0.08 && uRoughness < 0.48) {
+        vec2 suv = gl_FragCoord.xy / max(uScreenSize, vec2(1.0));
+        vec2 ripple = N.xz * (0.0018 + uRoughness * 0.0025);
+        vec3 reflectedRoom = texture(uRefl, clamp(suv + ripple, vec2(0.002), vec2(0.998))).rgb;
+        float wetReflect = clamp((0.50 - uRoughness) * 0.62, 0.0, 0.28);
+        float viewFresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
+        lighting = mix(lighting, reflectedRoom, wetReflect * (0.68 + viewFresnel * 0.32));
+    }
+
     if (uFlashlightOn > 0.02) {
         vec3 toP = vWorld - uViewPos;
         float d = max(length(toP), 0.001);

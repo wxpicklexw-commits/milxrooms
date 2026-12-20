@@ -40,7 +40,7 @@ Section "MILXROOMS" SecMain
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\MILXROOMS"
-  CreateShortCut "$SMPROGRAMS\MILXROOMS\MILXROOMS.lnk" "$INSTDIR\MILXROOMS.exe"
+  CreateShortCut "$SMPROGRAMS\MILXROOMS\MILXROOMS.lnk" "$INSTDIR\MILXROOMS.exe" "" "" 0 SW_SHOWNORMAL "" "$INSTDIR"
   CreateShortCut "$SMPROGRAMS\MILXROOMS\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
 
   WriteRegStr HKCU "Software\MILXROOMS" "InstallDir" "$INSTDIR"

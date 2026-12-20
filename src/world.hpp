@@ -187,7 +187,7 @@ inline World buildCombinedWorld() {
     // Pool rooms floor is split around the two basins.
     auto poolFloor = [&](float x0, float x1, float z0, float z1) {
         add(w, {(x0 + x1) * 0.5f, -0.12f, (z0 + z1) * 0.5f},
-            {x1 - x0, 0.24f, z1 - z0}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f,
+            {x1 - x0, 0.24f, z1 - z0}, tex::TILE, glm::vec3(1.0f), 0.65f, 0.34f,
             0.0f, 0.0f, false);
     };
     poolFloor(6.0f, 12.0f, -15.0f, 15.0f);
@@ -200,7 +200,7 @@ inline World buildCombinedWorld() {
 
     // Main shallow basin (0.5 m deep, wadeable).
     add(w, {19.0f, -0.60f, 0.0f}, {14.2f, 0.20f, 14.2f}, tex::POOLTILE,
-        glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
     add(w, {11.92f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     add(w, {26.08f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     add(w, {19.0f, -0.25f, -7.08f}, {14.0f, 0.50f, 0.20f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);

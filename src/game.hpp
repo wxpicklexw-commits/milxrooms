@@ -14,7 +14,7 @@
 // which is the core rule from the browser prototype.
 struct Entity {
     glm::vec3 pos{0.0f};
-    int kind = 0;        // 0 = wailer, 1 = grappler
+    int kind = 0;
     float frozen = 0.0f;
     float phase = 0.0f;
     float wander = 0.0f;

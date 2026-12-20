@@ -371,148 +371,59 @@ static void drawSpriteBatch(Batch& b, GLuint tex, const glm::mat4& viewProj, boo
 static void buildHud(int w, int h, const glm::vec3& eye) {
     Batch& b = gHud;
     b.clear();
-    float W = (float)w, H = (float)h;
-    float k = std::max(0.55f, std::min(W / 1600.0f, H / 900.0f));
-    float m = 28.0f * k;
-    glm::vec4 cream(0.88f, 0.86f, 0.74f, 1.0f);
-    glm::vec4 amber(0.90f, 0.72f, 0.40f, 1.0f);
-    glm::vec4 dim(0.72f, 0.70f, 0.60f, 0.82f);
-    glm::vec4 faint(0.48f, 0.47f, 0.40f, 0.9f);
-    glm::vec4 warn(0.95f, 0.34f, 0.28f, 1.0f);
-    float s1 = 3.0f * k, s2 = 3.6f * k, s3 = 5.2f * k;
+    const float W = (float)w, H = (float)h;
+    const float k = std::max(0.55f, std::min(W / 1600.0f, H / 900.0f));
+    const float margin = 28.0f * k;
+    const glm::vec4 white(0.91f, 0.90f, 0.82f, 0.96f);
+    const glm::vec4 muted(0.72f, 0.70f, 0.61f, 0.90f);
+    const glm::vec4 faint(0.52f, 0.50f, 0.43f, 0.82f);
+    const glm::vec4 warning(0.88f, 0.34f, 0.25f, 0.98f);
+    const float small = 2.8f * k;
 
-    // Top-left location and objective panel.
-    gfx::solidRect(b, m - 12.0f * k, m - 10.0f * k, 560.0f * k, 142.0f * k, W, H, {0.015f, 0.017f, 0.018f, 0.34f});
-    gfx::solidRect(b, m - 12.0f * k, m - 10.0f * k, 3.0f * k, 142.0f * k, W, H, {0.90f, 0.72f, 0.40f, 0.95f});
-    gfx::text(b, m, m, s3, "MILXROOMS", cream, W, H);
-    gfx::text(b, m, m + font::GLYPH_H * s3 + 10.0f * k, s1,
-              std::string("ECLIPSE ESCAPE / ") + gWorld.name, dim, W, H);
-    std::string objective;
-    if (gGame.won) objective = "YOU ARE OUT";
-    else if (gGame.exitUnlocked()) objective = "EXIT OPEN - FIND THE WAY OUT";
-    else objective = "FIND " + std::to_string(Game::PART_TOTAL - gGame.parts) + " MORE FUSE PARTS";
-    gfx::text(b, m, m + font::GLYPH_H * s3 + 10.0f * k + font::GLYPH_H * s1 + 8.0f * k, s1, objective, amber, W, H);
-    float barY = m + font::GLYPH_H * s3 + 10.0f * k + font::GLYPH_H * s1 + 8.0f * k + 26.0f * k;
-    for (int i = 0; i < Game::PART_TOTAL; ++i) {
-        gfx::solidRect(b, m + i * 26.0f * k, barY, 20.0f * k, 4.0f * k, W, H,
-                       i < gGame.parts ? glm::vec4(0.90f, 0.72f, 0.40f, 0.95f)
-                                       : glm::vec4(0.10f, 0.10f, 0.09f, 0.8f));
+    // Reference-style field HUD: sparse text, no opaque dashboard panels.
+    gfx::text(b, margin, margin, small, std::string("MILXROOMS v") + MILX_VERSION, white, W, H);
+    gfx::text(b, margin, margin + 34.0f * k, small, "OBJECTIVE:", white, W, H);
+    gfx::text(b, margin, margin + 58.0f * k, small, "EXPLORE AND ESCAPE", white, W, H);
+    std::string objective = gGame.won ? "YOU ESCAPED" :
+        (gGame.exitUnlocked() ? "EXIT OPEN - FIND IT" :
+         "FIND " + std::to_string(Game::PART_TOTAL - gGame.parts) + " FUSE PARTS");
+    gfx::text(b, margin, margin + 108.0f * k, small, objective, muted, W, H);
+    gfx::text(b, margin, margin + 132.0f * k, small, "AVOID ENTITIES", muted, W, H);
+
+    // Five outlined inventory cells, matching the original MILXROOMS HUD.
+    const float slot = 48.0f * k, gap = 16.0f * k;
+    const float total = slot * 5.0f + gap * 4.0f;
+    const float sx = (W - total) * 0.5f;
+    const float sy = H - 82.0f * k;
+    for (int i = 0; i < 5; ++i) {
+        const float x = sx + i * (slot + gap);
+        gfx::solidRect(b, x, sy, slot, 1.0f * k, W, H, faint);
+        gfx::solidRect(b, x, sy + slot - 1.0f * k, slot, 1.0f * k, W, H, faint);
+        gfx::solidRect(b, x, sy, 1.0f * k, slot, W, H, faint);
+        gfx::solidRect(b, x + slot - 1.0f * k, sy, 1.0f * k, slot, W, H, faint);
+        gfx::textCentered(b, x + slot * 0.5f, sy + slot + 7.0f * k, 1.8f * k,
+                          std::to_string(i + 1), white, W, H);
     }
 
-    // Top-center compass.
-    float cw = 360.0f * k, ch = 34.0f * k;
-    float cx0 = W * 0.5f - cw * 0.5f, cy0 = 18.0f * k;
-    gfx::solidRect(b, cx0, cy0, cw, ch, W, H, {0.015f, 0.017f, 0.018f, 0.32f});
-    gfx::solidRect(b, W * 0.5f - 1.0f * k, cy0 + 6.0f * k, 2.0f * k, ch - 12.0f * k, W, H, amber);
-    float heading = std::fmod(gYaw + 360.0f, 360.0f);
-    const char* dirs[4] = {"N", "E", "S", "W"};
-    for (int i = 0; i < 4; ++i) {
-        float d = std::fmod((float)i * 90.0f - heading + 540.0f, 360.0f) - 180.0f;
-        if (std::fabs(d) < 70.0f) {
-            float x = W * 0.5f + d / 70.0f * (cw * 0.5f - 20.0f * k);
-            gfx::textCentered(b, x, cy0 + 9.0f * k, 2.2f * k, dirs[i], cream, W, H);
-        }
-    }
-    for (int i = 0; i < 24; ++i) {
-        float d = std::fmod((float)i * 15.0f - heading + 540.0f, 360.0f) - 180.0f;
-        if (std::fabs(d) < 70.0f) {
-            float x = W * 0.5f + d / 70.0f * (cw * 0.5f - 20.0f * k);
-            gfx::solidRect(b, x, cy0 + ch - 8.0f * k, 1.0f * k, 4.0f * k, W, H, {0.55f, 0.53f, 0.45f, 0.55f});
-        }
-    }
-
-    // Top-right clock and performance.
-    std::string clock = std::string("TIME ") + clockString(gGame.playTime);
-    gfx::text(b, W - m - font::textWidth(clock, s1), m, s1, clock, dim, W, H);
-    char perf[64];
-    std::snprintf(perf, sizeof(perf), "%.0f FPS / %d%%", gFps, (int)std::round(gRenderScale * 100.0f));
-    gfx::text(b, W - m - font::textWidth(perf, 2.2f * k), m + 24.0f * k, 2.2f * k, perf, faint, W, H);
-
-    // Bottom-left vitals.
-    float hbY = H - 104.0f * k;
-    gfx::solidRect(b, m - 12.0f * k, hbY - 12.0f * k, 300.0f * k, 92.0f * k, W, H, {0.015f, 0.017f, 0.018f, 0.34f});
-    gfx::solidRect(b, m - 12.0f * k, hbY - 12.0f * k, 3.0f * k, 92.0f * k, W, H, {0.90f, 0.72f, 0.40f, 0.95f});
-    gfx::text(b, m, hbY, 2.2f * k, "VITALS", faint, W, H);
-    gfx::text(b, m, hbY + 20.0f * k, s2, "HEALTH " + std::to_string((int)std::round(gGame.health)),
-              gGame.health < 35.0f ? warn : cream, W, H);
-    gfx::solidRect(b, m, hbY + 44.0f * k, 210.0f * k, 6.0f * k, W, H, {0.05f, 0.05f, 0.04f, 0.75f});
-    gfx::solidRect(b, m, hbY + 44.0f * k, 210.0f * k * (gGame.health / 100.0f), 6.0f * k, W, H,
-                   gGame.health < 35.0f ? warn : glm::vec4(0.62f, 0.70f, 0.42f, 0.95f));
-    gfx::solidRect(b, m, hbY + 54.0f * k, 210.0f * k, 3.0f * k, W, H, {0.05f, 0.05f, 0.04f, 0.55f});
-    gfx::solidRect(b, m, hbY + 54.0f * k, 210.0f * k * (gGame.stamina / 100.0f), 3.0f * k, W, H,
-                   gGame.exhausted ? warn : glm::vec4(0.55f, 0.58f, 0.45f, 0.85f));
-    if (gGame.exhausted) gfx::text(b, m, hbY + 62.0f * k, 1.8f * k, "EXHAUSTED", warn, W, H);
-    else if (gCrouch) gfx::text(b, m, hbY + 62.0f * k, 1.8f * k, "CROUCHED", dim, W, H);
-
-    // Bottom-right battery and parts.
-    float rw = 300.0f * k;
-    float rx = W - m - rw;
-    gfx::solidRect(b, rx - 12.0f * k, hbY - 12.0f * k, rw + 12.0f * k, 92.0f * k, W, H, {0.015f, 0.017f, 0.018f, 0.34f});
-    gfx::solidRect(b, rx + rw - 3.0f * k, hbY - 12.0f * k, 3.0f * k, 92.0f * k, W, H, {0.90f, 0.72f, 0.40f, 0.95f});
-    std::string parts = "PARTS " + std::to_string(gGame.parts) + "/" + std::to_string(Game::PART_TOTAL);
-    gfx::text(b, W - m - font::textWidth(parts, s2), hbY, s2, parts, cream, W, H);
-    std::string batt = "BATTERY " + std::to_string((int)std::round(gGame.battery)) + "%" +
-                       (gGame.flashlightOn ? "" : " / LIGHT OFF");
-    gfx::text(b, W - m - font::textWidth(batt, s1), hbY + 24.0f * k, s1, batt,
-              gGame.battery < 20.0f ? warn : dim, W, H);
-    gfx::solidRect(b, W - m - 120.0f * k, hbY + 48.0f * k, 120.0f * k, 5.0f * k, W, H, {0.05f, 0.05f, 0.04f, 0.7f});
-    gfx::solidRect(b, W - m - 120.0f * k, hbY + 48.0f * k, 120.0f * k * (gGame.battery / 100.0f), 5.0f * k, W, H,
-                   gGame.battery < 20.0f ? warn : glm::vec4(0.35f, 0.72f, 1.0f, 0.9f));
-
-    // Dynamic crosshair.
-    float cx = W * 0.5f, cy = H * 0.5f;
-    float spread = 4.0f * k + std::min(6.0f * k, glm::length(glm::vec2(gVelX, gVelZ)) * 1.2f * k);
-    gfx::solidRect(b, cx - spread - 4.0f * k, cy - 0.5f * k, 4.0f * k, 1.0f * k, W, H, {1.0f, 1.0f, 1.0f, 0.55f});
-    gfx::solidRect(b, cx + spread, cy - 0.5f * k, 4.0f * k, 1.0f * k, W, H, {1.0f, 1.0f, 1.0f, 0.55f});
-    gfx::solidRect(b, cx - 0.5f * k, cy - spread - 4.0f * k, 1.0f * k, 4.0f * k, W, H, {1.0f, 1.0f, 1.0f, 0.55f});
-    gfx::solidRect(b, cx - 0.5f * k, cy + spread, 1.0f * k, 4.0f * k, W, H, {1.0f, 1.0f, 1.0f, 0.55f});
-    gfx::solidRect(b, cx - 1.0f * k, cy - 1.0f * k, 2.0f * k, 2.0f * k, W, H, {1.0f, 1.0f, 1.0f, 0.75f});
-
-    // Interaction prompt with a key badge.
-    float exitDist = glm::length(glm::vec2(gGame.exitPos.x - eye.x, gGame.exitPos.z - eye.z));
-    if (!gGame.dead && !gGame.won && exitDist < 4.2f) {
-        std::string prompt = gGame.exitUnlocked() ? "THE EXIT IS OPEN"
-            : "LOCKED - " + std::to_string(Game::PART_TOTAL - gGame.parts) + " PARTS STILL MISSING";
-        float pw = font::textWidth(prompt, s2) + 78.0f * k;
-        float px = W * 0.5f - pw * 0.5f;
-        gfx::solidRect(b, px, H * 0.60f - 8.0f * k, pw, 34.0f * k, W, H, {0.02f, 0.02f, 0.015f, 0.78f});
-        gfx::solidRect(b, px + 10.0f * k, H * 0.60f - 2.0f * k, 24.0f * k, 22.0f * k, W, H, {0.10f, 0.10f, 0.08f, 0.95f});
-        gfx::textCentered(b, px + 22.0f * k, H * 0.60f + 2.0f * k, 2.2f * k, "E", cream, W, H);
-        gfx::text(b, px + 44.0f * k, H * 0.60f, s2, prompt,
-                  gGame.exitUnlocked() ? glm::vec4(0.55f, 0.95f, 0.60f, 1.0f) : amber, W, H);
-    }
+    char health[48];
+    std::snprintf(health, sizeof(health), "HEALTH: %d", (int)std::round(gGame.health));
+    gfx::text(b, margin, H - 54.0f * k, small,
+              health, gGame.health < 35.0f ? warning : white, W, H);
+    char perf[48];
+    std::snprintf(perf, sizeof(perf), "FPS: %.0f", gFps);
+    gfx::text(b, W - margin - font::textWidth(perf, small), H - 54.0f * k,
+              small, perf, white, W, H);
 
     if (gGame.toastTimer > 0.0f && !gGame.toast.empty()) {
-        float a = std::min(1.0f, gGame.toastTimer * 1.6f);
-        float tw = font::textWidth(gGame.toast, s2) + 48.0f * k;
-        gfx::solidRect(b, W * 0.5f - tw * 0.5f, H * 0.735f - 8.0f * k, tw, 34.0f * k, W, H,
-                       {0.02f, 0.02f, 0.015f, 0.72f * a});
-        gfx::textCentered(b, W * 0.5f, H * 0.735f, s2, gGame.toast, {0.95f, 0.82f, 0.42f, a}, W, H);
+        const float alpha = std::min(1.0f, gGame.toastTimer * 1.6f);
+        gfx::textCentered(b, W * 0.5f, H * 0.70f, 3.0f * k, gGame.toast,
+                          glm::vec4(0.94f, 0.84f, 0.60f, alpha), W, H);
     }
-
-    if (gDanger < 9.0f && !gGame.dead && !gGame.won) {
-        float pulse = 0.55f + 0.45f * std::sin(gTime * 5.6f);
-        float a = (1.0f - gDanger / 9.0f) * 0.16f * pulse;
-        gfx::solidRect(b, 0, 0, W, 26.0f * k, W, H, {0.55f, 0.02f, 0.02f, a});
-        gfx::solidRect(b, 0, H - 26.0f * k, W, 26.0f * k, W, H, {0.55f, 0.02f, 0.02f, a});
-        gfx::solidRect(b, 0, 0, 26.0f * k, H, W, H, {0.55f, 0.02f, 0.02f, a});
-        gfx::solidRect(b, W - 26.0f * k, 0, 26.0f * k, H, W, H, {0.55f, 0.02f, 0.02f, a});
-        gfx::textCentered(b, W * 0.5f, H * 0.79f, s1, "IT IS CLOSE",
-                          {0.92f, 0.24f, 0.18f, 0.55f * pulse}, W, H);
-    }
-
-    if (gGame.hintTimer > 0.0f && gGame.playTime < 14.0f) {
-        float a = std::min(1.0f, gGame.hintTimer * 0.8f);
-        gfx::textCentered(b, W * 0.5f, H * 0.235f, s1, "THEY FREEZE WHILE YOU LOOK AT THEM",
-                          {0.82f, 0.79f, 0.66f, a * 0.9f}, W, H);
-    }
-
-    if (gWet > 0.01f) {
-        gfx::solidRect(b, 0, 0, W, H, W, H, {0.10f, 0.22f, 0.30f, gWet * 0.10f});
-    }
-    if (gGame.hurtFlash > 0.01f) {
-        gfx::solidRect(b, 0, 0, W, H, W, H, {0.55f, 0.02f, 0.02f, gGame.hurtFlash * 0.38f});
-    }
+    if (gGame.hurtFlash > 0.01f)
+        gfx::solidRect(b, 0, 0, W, H, W, H, {0.55f, 0.02f, 0.02f, gGame.hurtFlash * 0.22f});
+    if (gWet > 0.01f)
+        gfx::solidRect(b, 0, 0, W, H, W, H, {0.10f, 0.22f, 0.30f, gWet * 0.08f});
+    (void)eye;
 }
 
 static void buildDynamicBoxes() {

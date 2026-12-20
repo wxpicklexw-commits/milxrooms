@@ -191,29 +191,21 @@ struct Menu {
         bool hot = hovered(x, y, w, h);
         if (hot) sel = idx;
         bool focus = sel == idx;
-        glm::vec4 cream(0.88f, 0.86f, 0.74f, focus ? 1.0f : 0.82f);
-        glm::vec4 amber(0.95f, 0.78f, 0.42f, 1.0f);
+        const glm::vec4 cream(0.91f, 0.90f, 0.82f, focus ? 1.0f : 0.78f);
+        const glm::vec4 amber(0.94f, 0.78f, 0.47f, 1.0f);
         if (focus) {
-            gfx::solidRect(b, x, y, w, h, W, H, {0.10f, 0.093f, 0.065f, 0.82f});
-            gfx::solidRect(b, x, y, w, 1.0f * k, W, H, {0.55f, 0.46f, 0.26f, 0.55f});
-            gfx::solidRect(b, x, y + h - 1.0f * k, w, 1.0f * k, W, H, {0.22f, 0.20f, 0.14f, 0.9f});
-            gfx::solidRect(b, x, y, 3.0f * k, h, W, H, amber);
+            gfx::text(b, x, y + (h - font::GLYPH_H * 3.0f * k) * 0.5f,
+                      3.0f * k, ">", amber, W, H);
         }
-        char num[4];
-        std::snprintf(num, sizeof(num), "%02d", n);
-        text(b, W, H, x + 12.0f * k, y + (h - font::GLYPH_H * 2.2f * k) * 0.5f, 2.2f * k, num,
-             focus ? amber : glm::vec4(0.42f, 0.40f, 0.33f, 1.0f));
-        text(b, W, H, x + 50.0f * k, y + (h - font::GLYPH_H * 3.4f * k) * 0.5f, 3.4f * k, label, cream);
-        if (!meta.empty()) {
-            right(b, W, H, x + w - 18.0f * k, y + (h - font::GLYPH_H * 1.8f * k) * 0.5f, 1.8f * k, meta,
-                  focus ? glm::vec4(0.90f, 0.78f, 0.55f, 0.95f) : glm::vec4(0.46f, 0.44f, 0.36f, 0.9f));
-        }
+        gfx::text(b, x + 28.0f * k, y + (h - font::GLYPH_H * 3.0f * k) * 0.5f,
+                  3.0f * k, label, cream, W, H);
+        if (!meta.empty())
+            right(b, W, H, x + w, y + (h - font::GLYPH_H * 1.8f * k) * 0.5f,
+                  1.8f * k, meta, focus ? amber : glm::vec4(0.56f, 0.54f, 0.46f, 0.9f));
         kinds.push_back(0);
         acts.push_back(act);
-        if (hot && clicked) {
-            action = act;
-            return true;
-        }
+        if (hot && clicked) { action = act; return true; }
+        (void)n; (void)primary;
         return false;
     }
 
@@ -416,65 +408,48 @@ struct Menu {
         if (screen != SCR_PLAY) {
             backdrop(b, W, H, k, screen == SCR_MAIN);
             if (screen == SCR_MAIN) {
-            // Main menu redesign: quiet editorial layout, with the live 3D world
-            // carrying the atmosphere instead of decorative HUD panels.
             const glm::vec4 white(0.94f, 0.93f, 0.87f, 1.0f);
-            const glm::vec4 muted(0.58f, 0.59f, 0.55f, 0.95f);
-            const glm::vec4 gold(0.82f, 0.69f, 0.43f, 1.0f);
+            const glm::vec4 muted(0.69f, 0.67f, 0.58f, 0.92f);
+            const glm::vec4 faint(0.53f, 0.51f, 0.44f, 0.88f);
+            const glm::vec4 amber(0.91f, 0.75f, 0.43f, 1.0f);
 
-            // A restrained left-side gradient keeps the menu legible while
-            // leaving most of the environment visible.
-            for (int i = 0; i < 28; ++i) {
-                float t = (float)i / 27.0f;
-                float a = 0.76f * (1.0f - t);
-                gfx::solidRect(b, i * (760.0f * k / 28.0f), 0.0f,
-                               760.0f * k / 28.0f + 1.0f, H, W, H,
-                               {0.006f, 0.008f, 0.008f, a});
+            // Let the live level remain the main attraction. Only a soft left
+            // gradient sits behind the compact, original-style menu.
+            for (int i = 0; i < 18; ++i) {
+                float t = (float)i / 17.0f;
+                float alpha = 0.68f * (1.0f - t);
+                gfx::solidRect(b, i * (600.0f * k / 18.0f), 0.0f,
+                    600.0f * k / 18.0f + 1.0f, H, W, H,
+                    {0.008f, 0.009f, 0.007f, alpha});
             }
-            gfx::solidRect(b, 54.0f * k, 72.0f * k, 2.0f * k, 92.0f * k, W, H,
-                           {gold.r, gold.g, gold.b, 0.9f});
-            tracked(b, W, H, 76.0f * k, 76.0f * k, 1.8f * k,
-                    "AN UNFAMILIAR PLACE", muted, 2.0f * k);
-            text(b, W, H, 72.0f * k, 112.0f * k, 7.0f * k,
-                 "MILXROOMS", white);
-            tracked(b, W, H, 76.0f * k, 174.0f * k, 1.7f * k,
-                    "ECLIPSE ESCAPE", gold, 2.2f * k);
 
-            // Primary navigation. No boxed buttons, fake thumbnails or
-            // oversized dashboard panels.
-            float nx = 76.0f * k, ny = 286.0f * k;
-            float nw = 470.0f * k, nh = 43.0f * k;
-            navItem(b, W, H, nx, ny, nw, nh, 1, "ENTER THE UNKNOWN",
-                    "NEW GAME", ACT_PLAY, true);
-            navItem(b, W, H, nx, ny + 54.0f * k, nw, nh, 2, "SELECT LOCATION",
-                    MAP_INFO[map].tag, ACT_NEXT_MAP);
-            navItem(b, W, H, nx, ny + 108.0f * k, nw, nh, 3, "SETTINGS",
-                    "VIDEO / AUDIO", ACT_SETTINGS);
-            navItem(b, W, H, nx, ny + 162.0f * k, nw, nh, 4, "CONTROLS",
-                    "KEYBOARD / MOUSE", ACT_CONTROLS);
-            navItem(b, W, H, nx, ny + 216.0f * k, nw, nh, 5, "CREDITS",
-                    "DEVELOPMENT", ACT_CREDITS);
-            navItem(b, W, H, nx, ny + 270.0f * k, nw, nh, 6, "EXIT",
-                    "QUIT GAME", ACT_QUIT);
+            text(b, W, H, 54.0f * k, 54.0f * k, 8.0f * k, "MILXROOMS", white);
+            text(b, W, H, 58.0f * k, 126.0f * k, 2.8f * k,
+                 std::string("v") + MILX_VERSION, muted);
 
-            // Location information updates with the selected map.
-            float ix = 760.0f * k, iy = 590.0f * k;
-            gfx::solidRect(b, ix, iy, 1.0f * k, 128.0f * k, W, H,
-                           {gold.r, gold.g, gold.b, 0.72f});
-            tracked(b, W, H, ix + 22.0f * k, iy + 4.0f * k, 1.7f * k,
-                    "CURRENT LOCATION", muted, 1.7f * k);
-            text(b, W, H, ix + 22.0f * k, iy + 34.0f * k, 3.8f * k,
-                 MAP_INFO[map].name, white);
-            wrap(b, W, H, ix + 22.0f * k, iy + 82.0f * k,
-                 610.0f * k, 1.9f * k, MAP_INFO[map].blurb, muted);
+            float nx = 58.0f * k, ny = 246.0f * k;
+            float nw = 440.0f * k, nh = 38.0f * k;
+            navItem(b, W, H, nx, ny, nw, nh, 1, "PLAY", "", ACT_PLAY, true);
+            navItem(b, W, H, nx, ny + 52.0f * k, nw, nh, 2, "SETTINGS", "", ACT_SETTINGS);
+            navItem(b, W, H, nx, ny + 104.0f * k, nw, nh, 3, "LEVEL SELECT", MAP_INFO[map].tag, ACT_NEXT_MAP);
+            navItem(b, W, H, nx, ny + 156.0f * k, nw, nh, 4, "CREDITS", "", ACT_CREDITS);
+            navItem(b, W, H, nx, ny + 208.0f * k, nw, nh, 5, "EXIT", "", ACT_QUIT);
 
-            // Quiet status line; no fake REC overlay or decorative scanlines.
-            gfx::solidRect(b, 0.0f, H - 42.0f * k, W, 1.0f * k, W, H,
-                           {0.82f, 0.69f, 0.43f, 0.22f});
-            tracked(b, W, H, 48.0f * k, H - 27.0f * k, 1.5f * k,
-                    "MILXROOMS  /  ECLIPSE ESCAPE", muted, 1.4f * k);
-            right(b, W, H, W - 48.0f * k, H - 27.0f * k, 1.5f * k,
-                  std::string("BUILD ") + MILX_VERSION, muted);
+            // Small release-note panel, like the reference menu.
+            float px = 58.0f * k, py = H - 270.0f * k, pw = 500.0f * k, ph = 190.0f * k;
+            gfx::solidRect(b, px, py, pw, ph, W, H, {0.012f, 0.013f, 0.010f, 0.58f});
+            gfx::solidRect(b, px, py, 1.0f * k, ph, W, H, {0.72f, 0.66f, 0.48f, 0.55f});
+            gfx::solidRect(b, px, py, pw, 1.0f * k, W, H, {0.72f, 0.66f, 0.48f, 0.55f});
+            text(b, W, H, px + 18.0f * k, py + 16.0f * k, 2.0f * k, "NEWS", amber);
+            text(b, W, H, px + 18.0f * k, py + 46.0f * k, 2.0f * k,
+                 std::string("- MILXROOMS ") + MILX_VERSION, white);
+            text(b, W, H, px + 34.0f * k, py + 76.0f * k, 1.8f * k, "UPDATED LIMINAL ENVIRONMENTS", muted);
+            text(b, W, H, px + 34.0f * k, py + 100.0f * k, 1.8f * k, "BACKROOMS / POOLROOMS", muted);
+            text(b, W, H, px + 18.0f * k, py + 140.0f * k, 1.8f * k, "EXPLORE. FIND THE EXIT. STAY ALIVE.", faint);
+
+            text(b, W, H, 58.0f * k, H - 34.0f * k, 1.8f * k, "ESC TO EXIT", faint);
+            right(b, W, H, W - 58.0f * k, H - 34.0f * k, 1.8f * k,
+                  std::string("(C) 2026 MILXROOMS"), faint);
         } else if (screen == SCR_SETTINGS) {
             float px = 220.0f * k, py = 64.0f * k, pw = 1160.0f * k, ph = 780.0f * k;
             panel(b, W, H, px, py, pw, ph, k, true);

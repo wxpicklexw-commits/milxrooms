@@ -769,6 +769,37 @@ inline World buildBackrooms() {
     level::add(w, {6.0f, 2.46f, 0.0f}, {0.16f, 0.12f, 3.44f}, tex::METAL,
                glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
 
+    const float mazeX[5] = {-24.0f, -16.5f, -9.0f, -1.5f, 6.0f};
+    const float mazeZ[5] = {-15.0f, -7.5f, 0.0f, 7.5f, 15.0f};
+    for (int ix = 0; ix < 4; ++ix) {
+        for (int iz = 0; iz < 4; ++iz) {
+            float x0 = mazeX[ix], x1 = mazeX[ix + 1];
+            float z0 = mazeZ[iz], z1 = mazeZ[iz + 1];
+            if ((ix + iz) % 2 == 0) {
+                float x = (x0 + x1) * 0.5f;
+                level::wallAlongZ(w, x, z0 + 0.16f, z1 - 0.16f, w.roomsCeiling,
+                                  {z0 + 2.0f, z1 - 2.0f}, 1.42f, 2.32f,
+                                  tex::WALLPAPER, glm::vec3(0.98f, 0.96f, 0.87f), 1.0f / 2.0f);
+                level::add(w, {x, 2.78f, (z0 + z1) * 0.5f}, {0.16f, 0.08f, 0.68f},
+                           tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
+            } else {
+                float z = (z0 + z1) * 0.5f;
+                level::wallAlongX(w, z, x0 + 0.16f, x1 - 0.16f, w.roomsCeiling,
+                                  {x0 + 2.0f, x1 - 2.0f}, 1.42f, 2.32f,
+                                  tex::WALLPAPER, glm::vec3(0.98f, 0.96f, 0.87f), 1.0f / 2.0f);
+                level::add(w, {(x0 + x1) * 0.5f, 2.78f, z}, {0.68f, 0.08f, 0.16f},
+                           tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
+            }
+        }
+    }
+
+    for (int i = 0; i < 10; ++i) {
+        float x = -22.4f + (i % 5) * 5.0f;
+        float z = (i / 5 == 0) ? -13.9f : 13.9f;
+        level::add(w, {x, 0.012f, z}, {1.15f + (i % 3) * 0.45f, 0.008f, 0.42f},
+                   tex::CONCRETE, glm::vec3(0.48f, 0.43f, 0.32f), 1.2f, 0.28f, 0.0f, 0.0f, false);
+    }
+
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-22.0f, 1.70f, 0.0f};

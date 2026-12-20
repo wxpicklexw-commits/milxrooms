@@ -72,6 +72,7 @@ static std::vector<monsters::Rig> gRigs;
 static float gPlayerSpeed = 0.0f;
 static float gPlayerHeight = 1.78f;
 static float gEyeHeight = 1.70f;
+static float gOxygen = 100.0f;
 static float gLandDip = 0.0f;
 static bool gCrouch = false;
 
@@ -409,6 +410,16 @@ static void buildHud(int w, int h, const glm::vec3& eye) {
     std::snprintf(health, sizeof(health), "HEALTH: %d", (int)std::round(gGame.health));
     gfx::text(b, margin, H - 54.0f * k, small,
               health, gGame.health < 35.0f ? warning : white, W, H);
+    bool underwaterHud = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
+    if (underwaterHud || gOxygen < 99.9f) {
+        float airX = margin;
+        float airY = H - 88.0f * k;
+        float airW = 150.0f * k;
+        gfx::text(b, airX, airY - 22.0f * k, small, "AIR", {0.48f, 0.82f, 0.92f, 0.96f}, W, H);
+        gfx::solidRect(b, airX, airY, airW, 5.0f * k, W, H, {0.14f, 0.20f, 0.22f, 0.92f});
+        glm::vec4 airColor = gOxygen < 25.0f ? warning : glm::vec4(0.36f, 0.78f, 0.90f, 0.96f);
+        gfx::solidRect(b, airX, airY, airW * (gOxygen / 100.0f), 5.0f * k, W, H, airColor);
+    }
     char perf[48];
     std::snprintf(perf, sizeof(perf), "FPS: %.0f", gFps);
     gfx::text(b, W - margin - font::textWidth(perf, small), H - 54.0f * k,
@@ -1341,6 +1352,17 @@ static void updatePlayer(float dt) {
 
     float wetTarget = underwater ? 1.0f : (wading ? 0.65f : 0.0f);
     gWet += (wetTarget - gWet) * std::min(1.0f, dt * 3.0f);
+    if (underwater) gOxygen = std::max(0.0f, gOxygen - dt * 9.0f);
+    else gOxygen = std::min(100.0f, gOxygen + dt * 24.0f);
+    if (gOxygen <= 0.0f && !gGame.dead && !gGame.won) {
+        gGame.health = std::max(0.0f, gGame.health - dt * 12.0f);
+        gGame.hurtFlash = std::min(1.0f, gGame.hurtFlash + dt * 0.18f);
+        if (gGame.health <= 0.0f) {
+            gGame.dead = true;
+            gGame.cause = "YOU DROWNED IN THE DEEP END";
+            gGame.events.push_back("death");
+        }
+    }
 
     // Gameplay: pickups, battery, entities, exit doors.
     gDoorBox.collide = gGame.exitOpen < 0.55f;
@@ -1429,6 +1451,7 @@ static void resetPlayer() {
     gEyeHeight = 1.70f;
     gCrouch = false;
     gWet = 0.0f;
+    gOxygen = 100.0f;
     gShake = 0.0f;
     gRoll = 0.0f;
     gFov = gSettings.fov;

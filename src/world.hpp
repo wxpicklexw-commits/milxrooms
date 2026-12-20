@@ -1231,7 +1231,6 @@ inline World buildBackrooms() {
     level::add(w, {-39.02f, 1.35f, 10.8f}, {0.035f, 0.88f, 1.20f}, tex::GLASS,
                glm::vec3(0.24f, 0.34f, 0.36f), 1.0f, 0.28f, 0.18f, 0.0f, false);
 
-    const glm::vec3 neutral(1.0f);
     const glm::vec3 dampTint(0.88f, 0.92f, 0.82f);
     for (int i = 0; i < 10; ++i) {
         float x = -52.0f + (i % 5) * 5.4f;

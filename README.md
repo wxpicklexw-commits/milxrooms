@@ -5,14 +5,7 @@ The previous published releases are being retired. A new release will be publish
 
 This is a native Windows executable project. It is not a browser game and does not use CMake.
 
-1.0.0 restores the sparse, atmospheric MILXROOMS presentation shown in the visual reference: a live liminal environment, compact title menu, simple objective text, five-slot HUD, health and FPS readouts. The 3D Backrooms and Poolrooms renderer, procedural materials, lighting, reflections, water, gameplay and entities remain part of the native game. Every doorway now has painted
-casings and skirting boards. The Backrooms have ceiling cable trays, vents, exit
-signs, emergency lights, office furniture, water coolers and a wall clock. The
-Poolrooms add lane floats, lockers, showers and a lifeguard chair. The Neighborhood
-adds two-storey houses, porches, garages, shutters, chimneys, a crosswalk, a bus
-shelter, power lines, a hydrant, street signs and more detailed cars. All menus
-are rebuilt around the live 3D scene, with a cinematic left column, an operation
-brief, map tabs, full-screen pause and end screens, scan lines and frame bars. The build stays fully static: the game is one .exe file and needs no extra DLLs.
+Visual target: photoreal, found-footage liminal horror in the direction of Bodycam, The Pools and Backrooms photography. The project currently contains a custom OpenGL renderer, three procedural locations, procedural materials, dynamic lighting, flashlight shadows, planar water reflections, post-processing, gameplay and animated entities. This is an in-progress reconstruction, not a claim that the current procedural geometry already matches the reference photographs. The next build must be checked before it is offered as a download.
 
 ### Downloads
 There is currently no supported release download. The next verified rebuild will be published here with a matching portable executable and installer.
@@ -27,8 +20,7 @@ Use the **MSYS2 UCRT64** terminal. Install dependencies once:
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-glew mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-pkgconf
 ```
 
-No image or audio files are needed. Textures, the pixel font, the monster meshes and
-skin, the room tones and every sound effect are generated at start-up.
+The current prototype generates its textures, font, monster meshes, skin, room tones and sound effects at start-up. External reference assets are not yet integrated.
 
 ### Build and run
 From the UCRT64 terminal, enter the project folder and run:
@@ -41,11 +33,7 @@ The compiler command is direct `g++`; there is no CMake, Ninja, Makefile, or eng
 framework involved. The output is `MILXROOMS.exe` in the project root. The exe uses
 the Windows GUI subsystem, so it opens no terminal window.
 
-The link is static (`-static -DGLEW_STATIC`) with GLFW and GLEW built into the exe.
-`build.sh` prints the imported DLLs at the end. Only Windows system DLLs remain
-(`KERNEL32`, `USER32`, `GDI32`, `SHELL32`, `OPENGL32`, `WINMM` and the UCRT). Copy
-only `MILXROOMS.exe` to another Windows 10 or 11 PC; it runs without MSYS2, without
-`libstdc++-6.dll`, and without `glfw3.dll`.
+`build.sh` prints the imported DLLs at the end. If the static link succeeds, the exe can run alone. If it falls back to a dynamic link, keep the copied runtime DLLs beside the exe.
 
 If the static link is not possible on your machine, `build.sh` prints a warning and
 copies the five needed DLLs next to the exe instead.
@@ -169,11 +157,7 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
   to hold the frame rate, and the HUD shows the current scale.
 
 ### Honest scope note
-This is still a prototype. There is no save system for a run, no authored story and
-no imported models. There is no global illumination; the pool reflection is a planar
-mirror pass, not ray tracing. Collision is axis-aligned boxes on a flat floor. Entity
-movement has no long-range path finding. Audio is not positional. Those are later
-systems; this build keeps dependencies to GCC, GLFW, GLEW and GLM.
+This is still a prototype. The current environment and creature meshes are procedural rather than the detailed scanned or authored assets in the visual references. There is no global illumination; the pool reflection is a planar mirror pass, not ray tracing. Collision is axis-aligned boxes, and entity movement does not have long-range navigation. Audio is not positional. The EXE should not be considered a finished visual match until those gaps are addressed and the build is tested.
 
 ### Source layout
 - `src/main.cpp` - window, render pipeline, gameplay wiring, input, self-test

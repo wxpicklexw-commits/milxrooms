@@ -535,6 +535,9 @@ inline World buildCombinedWorld() {
             add(w, {x + (side == 0 ? 0.07f : -0.07f), -0.34f, z},
                 {0.035f, 0.24f, 0.66f}, tex::METAL,
                 glm::vec3(0.46f, 0.82f, 0.92f), 2.0f, 0.30f, 0.18f, 0.0f, false);
+            level::addSphere(w, {x + (side == 0 ? 0.16f : -0.16f), -0.28f, z},
+                             {0.22f, 0.22f, 0.22f}, tex::GLASS,
+                             glm::vec3(0.28f, 0.74f, 0.92f), 1.0f, 0.14f, 0.12f, 0.92f);
             Lamp light;
             light.pos = {x + (side == 0 ? 0.26f : -0.26f), -0.24f, z};
             light.color = {0.25f, 0.72f, 0.98f};

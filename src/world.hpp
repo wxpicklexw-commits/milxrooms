@@ -199,6 +199,7 @@ inline World buildCombinedWorld() {
     poolFloor(31.5f, 33.0f, -5.0f, 5.0f);
     poolFloor(12.0f, 26.0f, -15.0f, -7.0f);
     poolFloor(12.0f, 26.0f, 7.0f, 15.0f);
+    poolFloor(6.0f, 33.0f, 15.0f, 45.0f);
 
     add(w, {13.5f, -0.60f, 0.0f}, {3.0f, 0.20f, 14.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
@@ -285,6 +286,8 @@ inline World buildCombinedWorld() {
         glm::vec3(1.0f), 1.0f / 0.60f, 0.92f, 0.0f, 0.0f, false);
     add(w, {19.5f, w.poolCeiling + 0.10f, 0.0f}, {27.0f, 0.20f, 30.0f}, tex::TILE,
         glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
+    add(w, {19.5f, w.poolCeiling + 0.10f, 30.0f}, {27.0f, 0.20f, 30.0f}, tex::TILE,
+        glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
 
     // ---- Rooms zone walls -------------------------------------------------
     const float CEIL = w.roomsCeiling;
@@ -338,7 +341,46 @@ inline World buildCombinedWorld() {
                tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, -15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, {19.5f}, 4.0f, 2.55f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 6.0f, 15.0f, 45.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 33.0f, 15.0f, 45.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, 45.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+
+    add(w, {19.5f, -1.10f, 31.0f}, {13.0f, 0.20f, 12.0f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    Box annexWater;
+    annexWater.pos = {19.5f, w.waterLevel, 31.0f};
+    annexWater.scale = {13.0f, 0.03f, 12.0f};
+    annexWater.mat = tex::POOLTILE;
+    annexWater.water = true;
+    annexWater.collide = false;
+    w.boxes.push_back(annexWater);
+
+    for (int i = 0; i < 6; ++i) {
+        float x = 8.2f + i * 4.4f;
+        ceilingPanel(w, {x, PCEIL - 0.12f, 20.5f}, {1.9f, 1.9f}, glm::vec3(0.91f, 0.97f, 1.0f), 1.00f);
+        Lamp lamp;
+        lamp.pos = {x, PCEIL - 0.26f, 20.5f};
+        lamp.color = {0.72f, 0.88f, 1.0f};
+        lamp.power = 4.0f;
+        lamp.seed = 20.0f + i * 1.7f;
+        lamp.flicker = i == 2 || i == 5;
+        w.lamps.push_back(lamp);
+        ceilingPanel(w, {x, PCEIL - 0.12f, 39.5f}, {1.9f, 1.9f}, glm::vec3(0.91f, 0.97f, 1.0f), 0.92f);
+    }
+
+    for (int i = 0; i < 4; ++i) {
+        float x = 8.5f + i * 8.0f;
+        add(w, {x, PCEIL * 0.5f, 17.2f}, {0.48f, PCEIL, 0.48f}, tex::TILE,
+            glm::vec3(0.94f, 0.98f, 0.99f), 1.0f / 2.4f, 0.42f);
+        add(w, {x, PCEIL * 0.5f, 42.8f}, {0.48f, PCEIL, 0.48f}, tex::TILE,
+            glm::vec3(0.94f, 0.98f, 0.99f), 1.0f / 2.4f, 0.42f);
+    }
+
+    add(w, {19.5f, 0.04f, 24.65f}, {13.0f, 0.08f, 0.30f}, tex::TILE,
+        glm::vec3(0.91f, 0.96f, 0.97f), 0.9f, 0.30f);
+    add(w, {19.5f, 0.04f, 37.35f}, {13.0f, 0.08f, 0.30f}, tex::TILE,
+        glm::vec3(0.91f, 0.96f, 0.97f), 0.9f, 0.30f);
 
     // Exit vestibule beyond the east wall; the way out.
     add(w, {34.4f, -0.12f, 0.0f}, {2.8f, 0.24f, 3.8f}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f, 0.0f, 0.0f, false);
@@ -904,12 +946,15 @@ inline World buildPoolrooms() {
         {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},
         {8.8f, 0.30f, 4.6f},   {25.4f, 0.30f, -4.4f},
     };
+
     w.batterySpots = {
-        {8.4f, 0.28f, -9.2f}, {27.2f, 0.28f, 9.4f}, {13.2f, 0.28f, 0.0f},
+        {8.4f, 0.28f, -9.2f}, {27.2f, 0.28f, 9.4f}, {13.2f, 0.0f, 0.0f},
+        {10.0f, 0.28f, 40.0f}
     };
     w.monsterSpots = {
         {0, {10.0f, 0.0f, -10.0f}}, {1, {24.0f, 0.0f, 10.0f}},
         {0, {30.0f, 0.0f, -12.0f}}, {1, {9.0f, 0.0f, 12.0f}},
+        {1, {22.0f, -1.0f, 33.0f}}
     };
     return w;
 }
@@ -927,6 +972,7 @@ inline World buildWorld(int map) {
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
+    if (x >= 13.0f && x <= 26.0f && z >= 25.0f && z <= 37.0f) return -1.00f;
     if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
     if (x >= 15.0f && x < 25.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
     if (x >= 25.0f && x < 25.5f && std::fabs(z) < 0.90f) return -0.50f;
@@ -942,7 +988,8 @@ inline bool World::waterAt(float x, float z) const {
     if (map != MAP_POOL || !hasWater) return false;
     bool mainBasin = x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
     bool deepBasin = x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f;
-    return mainBasin || deepBasin;
+    bool annexBasin = x >= 13.0f && x <= 26.0f && z >= 25.0f && z <= 37.0f;
+    return mainBasin || deepBasin || annexBasin;
 }
 
 inline bool World::inPool(float x) const {

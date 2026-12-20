@@ -1009,6 +1009,48 @@ inline World buildBackrooms() {
                    tex::METAL, glm::vec3(0.40f, 0.38f, 0.31f), 2.2f, 0.45f, 0.0f, 0.0f, false);
     }
 
+    for (int i = 0; i < 4; ++i) {
+        float x = -51.0f + i * 7.0f;
+        level::add(w, {x, 0.92f, -13.65f}, {1.65f, 1.84f, 0.42f}, tex::METAL,
+                   glm::vec3(0.28f, 0.29f, 0.27f), 2.0f, 0.62f, 0.45f, 0.0f, true);
+        level::add(w, {x, 0.92f, -13.41f}, {1.47f, 1.62f, 0.035f}, tex::METAL,
+                   glm::vec3(0.42f, 0.43f, 0.40f), 2.0f, 0.58f, 0.32f, 0.0f, false);
+        for (int shelf = 0; shelf < 3; ++shelf) {
+            level::add(w, {x, 0.40f + shelf * 0.47f, -13.36f}, {1.38f, 0.035f, 0.22f},
+                       tex::METAL, glm::vec3(0.19f, 0.20f, 0.19f), 2.6f, 0.62f, 0.0f, 0.0f, false);
+        }
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = -50.0f + i * 5.6f;
+        level::add(w, {x, 2.78f, -2.0f}, {4.8f, 0.16f, 0.36f}, tex::METAL,
+                   glm::vec3(0.38f, 0.39f, 0.36f), 2.2f, 0.65f, 0.58f, 0.0f, false);
+        level::add(w, {x, 2.78f, 2.4f}, {4.8f, 0.16f, 0.22f}, tex::METAL,
+                   glm::vec3(0.38f, 0.39f, 0.36f), 2.2f, 0.65f, 0.58f, 0.0f, false);
+        for (int clamp = 0; clamp < 3; ++clamp) {
+            float cx = x - 1.6f + clamp * 1.6f;
+            level::add(w, {cx, 2.86f, -2.0f}, {0.10f, 0.20f, 0.58f}, tex::METAL,
+                       glm::vec3(0.20f, 0.21f, 0.20f), 2.2f, 0.55f, 0.7f, 0.0f, false);
+        }
+    }
+
+    for (int i = 0; i < 6; ++i) {
+        float x = -51.0f + i * 4.8f;
+        level::add(w, {x, 0.015f, -5.6f + (i % 3) * 4.6f},
+                   {1.4f + (i % 2) * 0.8f, 0.010f, 0.72f},
+                   tex::CONCRETE, glm::vec3(0.27f, 0.25f, 0.20f), 0.6f, 0.12f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 3; ++i) {
+        float x = -50.0f + i * 10.0f;
+        level::add(w, {x, 0.86f, 11.6f}, {1.25f, 1.72f, 0.48f}, tex::WOOD,
+                   glm::vec3(0.30f, 0.24f, 0.16f), 1.7f, 0.72f, 0.0f, 0.0f, true);
+        level::add(w, {x, 0.88f, 11.32f}, {1.05f, 1.50f, 0.035f}, tex::METAL,
+                   glm::vec3(0.22f, 0.23f, 0.22f), 2.0f, 0.6f, 0.4f, 0.0f, false);
+        level::add(w, {x, 1.78f, 11.27f}, {0.18f, 0.045f, 0.035f}, tex::METAL,
+                   glm::vec3(0.76f, 0.62f, 0.34f), 2.0f, 0.38f, 0.0f, 0.0f, false);
+    }
+
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-22.0f, 1.70f, 0.0f};

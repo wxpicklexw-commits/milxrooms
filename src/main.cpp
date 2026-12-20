@@ -1353,6 +1353,10 @@ static void updatePlayer(float dt) {
     gEye.x += side + shX;
     gRoll += (targetRoll - gRoll) * std::min(1.0f, dt * 6.0f);
 
+    bool nowWading = gWorld.waterAt(gEye.x, gEye.z);
+    if (nowWading != gWasWading) gAudio.play("splash");
+    gWasWading = nowWading;
+
     float wetTarget = underwater ? 1.0f : (wading ? 0.65f : 0.0f);
     gWet += (wetTarget - gWet) * std::min(1.0f, dt * 3.0f);
     if (underwater) gOxygen = std::max(0.0f, gOxygen - dt * 9.0f);
@@ -1455,6 +1459,7 @@ static void resetPlayer() {
     gCrouch = false;
     gWet = 0.0f;
     gOxygen = 100.0f;
+    gWasWading = false;
     gShake = 0.0f;
     gRoll = 0.0f;
     gFov = gSettings.fov;

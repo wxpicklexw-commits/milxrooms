@@ -701,9 +701,29 @@ static bool boxBlocks(const Box& b, float x, float z, float feet, float height) 
     return std::fabs(x - b.pos.x) < hx && std::fabs(z - b.pos.z) < hz;
 }
 
+static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float feet, float height) {
+    if (!cylinder.collide) return false;
+    glm::mat4 rotation(1.0f);
+    rotation = glm::rotate(rotation, cylinder.rotation.y, glm::vec3(0.0f, 1.0f, 0.0f));
+    rotation = glm::rotate(rotation, cylinder.rotation.x, glm::vec3(1.0f, 0.0f, 0.0f));
+    rotation = glm::rotate(rotation, cylinder.rotation.z, glm::vec3(0.0f, 0.0f, 1.0f));
+    glm::vec3 half = glm::abs(glm::vec3(rotation[0])) * (cylinder.scale.x * 0.5f) +
+                     glm::abs(glm::vec3(rotation[1])) * (cylinder.scale.y * 0.5f) +
+                     glm::abs(glm::vec3(rotation[2])) * (cylinder.scale.z * 0.5f);
+    if (cylinder.pos.y + half.y < feet + 0.58f) return false;
+    if (cylinder.pos.y - half.y > feet + height) return false;
+    float radius = std::max(half.x, half.z) + 0.30f;
+    float dx = x - cylinder.pos.x;
+    float dz = z - cylinder.pos.z;
+    return dx * dx + dz * dz < radius * radius;
+}
+
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
     for (const auto& b : gWorld.boxes) {
         if (boxBlocks(b, x, z, feet, height)) return true;
+    }
+    for (const auto& cylinder : gWorld.cylinders) {
+        if (cylinderBlocks(cylinder, x, z, feet, height)) return true;
     }
     return boxBlocks(gDoorBox, x, z, feet, height);
 }

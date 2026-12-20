@@ -227,7 +227,7 @@ inline World buildNeighborhood() {
         for (int sx = -1; sx <= 1; sx += 2) {
             const float x = sx * (ROAD * 0.5f + 2.1f);
             const float zz = z + (sx > 0 ? 22.0f : 0.0f);
-            addCylinder(w, {x, 3.6f, zz}, {0.20f, 7.2f, 0.20f}, {0.0f},
+            addCylinder(w, {x, 3.6f, zz}, {0.20f, 7.2f, 0.20f}, glm::vec3(0.0f),
                         tex::METAL, glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
             add(w, {x - sx * 1.0f, 7.15f, zz}, {2.2f, 0.16f, 0.16f}, tex::METAL,
                 glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, false);
@@ -245,21 +245,21 @@ inline World buildNeighborhood() {
 
     // ---- power line -------------------------------------------------------
     for (float z = -118.0f; z <= 146.0f; z += 66.0f) {
-        addCylinder(w, {9.4f, 4.7f, z}, {0.30f, 9.4f, 0.30f}, {0.0f},
+        addCylinder(w, {9.4f, 4.7f, z}, {0.30f, 9.4f, 0.30f}, glm::vec3(0.0f),
                     tex::WOOD, glm::vec3(0.44f, 0.32f, 0.20f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
         add(w, {9.4f, 8.30f, z}, {2.4f, 0.16f, 0.16f}, tex::WOOD,
             glm::vec3(0.44f, 0.32f, 0.20f), 1.0f, 0.9f);
         add(w, {9.4f, 6.9f, z}, {0.10f, 0.70f, 0.10f}, tex::METAL,
             glm::vec3(0.40f), 2.4f, 0.6f, 0.4f, 0.0f, false);
-        addCylinder(w, {10.05f, 7.55f, z}, {0.46f, 0.78f, 0.46f}, {0.0f},
+        addCylinder(w, {10.05f, 7.55f, z}, {0.46f, 0.78f, 0.46f}, glm::vec3(0.0f),
                     tex::METAL, glm::vec3(0.28f, 0.30f, 0.29f), 2.2f, 0.72f, 0.58f);
         for (int fin = 0; fin < 3; ++fin) {
             float fx = 9.74f + fin * 0.30f;
-            addCylinder(w, {fx, 7.55f, z}, {0.045f, 0.68f, 0.045f}, {0.0f},
+            addCylinder(w, {fx, 7.55f, z}, {0.045f, 0.68f, 0.045f}, glm::vec3(0.0f),
                         tex::METAL, glm::vec3(0.22f, 0.24f, 0.23f), 2.2f, 0.72f, 0.52f);
         }
         for (int insulator = -1; insulator <= 1; ++insulator) {
-            addCylinder(w, {9.4f + insulator * 0.75f, 8.54f, z}, {0.15f, 0.30f, 0.15f}, {0.0f},
+            addCylinder(w, {9.4f + insulator * 0.75f, 8.54f, z}, {0.15f, 0.30f, 0.15f}, glm::vec3(0.0f),
                         tex::GLASS, glm::vec3(0.72f, 0.77f, 0.74f), 2.0f, 0.38f, 0.22f);
         }
     }
@@ -273,7 +273,7 @@ inline World buildNeighborhood() {
         }
     }
     // One extra streetlight frames the spawn and the crosswalk.
-    addCylinder(w, {6.6f, 3.6f, -136.0f}, {0.20f, 7.2f, 0.20f}, {0.0f},
+    addCylinder(w, {6.6f, 3.6f, -136.0f}, {0.20f, 7.2f, 0.20f}, glm::vec3(0.0f),
                 tex::METAL, glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
     add(w, {5.6f, 7.15f, -136.0f}, {2.2f, 0.16f, 0.16f}, tex::METAL,
         glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, false);
@@ -378,7 +378,7 @@ inline World buildNeighborhood() {
         const int sx = (i % 2) ? 1 : -1;
         const float x = sx * (ROAD * 0.5f + 3.6f + frand(rng) * 1.4f);
         const float z = -138.0f + i * 24.0f + frand(rng) * 8.0f;
-        addCylinder(w, {x, 1.7f, z}, {0.42f, 3.4f, 0.42f}, {0.0f},
+        addCylinder(w, {x, 1.7f, z}, {0.42f, 3.4f, 0.42f}, glm::vec3(0.0f),
                     tex::WOOD, glm::vec3(0.8f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
         for (int k = 0; k < 3; ++k) {
             const float s = 4.2f - k * 0.84f;

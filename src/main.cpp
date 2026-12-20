@@ -634,6 +634,7 @@ static glm::vec3 ambientFor(const glm::vec3& eye) {
 
 static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) {
     bool poolZone = gWorld.inPool(eye.x);
+    bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
     glm::vec3 fogColor = gWorld.fogColorAt(eye.x);
     float fogDensity = gWorld.fogDensityAt(eye.x);
 
@@ -989,7 +990,6 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
                        0.9f, 0.9f, {0.35f, 0.72f, 1.0f, 0.5f});
     }
 
-    bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
     if (underwater) {
         for (int i = 0; i < 18; ++i) {
             float cycle = std::fmod(time * (0.22f + (i % 4) * 0.035f) + i * 0.173f, 1.0f);
@@ -1098,7 +1098,6 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_POST, "uDistort"), gPostDistort);
     glUniform1f(U(P_POST, "uAberr"), gPostAberr);
     glUniform1f(U(P_POST, "uVignette"), gPostVignette);
-    bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
     glUniform1f(U(P_POST, "uUnderwater"), underwater ? 1.0f : 0.0f);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);

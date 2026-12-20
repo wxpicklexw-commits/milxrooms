@@ -400,9 +400,15 @@ inline void buildMesh(int kind, MeshBuilder& b) {
         b.ellipsoid({0.0f, 0.025f, 0.05f}, {0.25f, 0.24f, 0.34f}, N_NECK, 14, 9);
         b.ellipsoid({0.0f, 0.0f, 0.06f}, {0.25f, 0.23f, 0.29f}, N_HEAD, 16, 10);
         b.ellipsoid({0.0f, -0.075f, 0.31f}, {0.17f, 0.13f, 0.28f}, N_HEAD, 12, 8);
-        b.ellipsoid({0.0f, -0.025f, 0.55f}, {0.105f, 0.075f, 0.095f}, N_HEAD, 10, 6, 0.0f);
+        b.ellipsoid({0.0f, -0.025f, 0.55f}, {0.105f, 0.075f, 0.095f}, N_HEAD, 10, 6, 2.0f);
         b.ellipsoid({0.0f, -0.13f, 0.19f}, {0.18f, 0.085f, 0.28f}, N_JAW, 12, 7, 2.0f);
-        b.ellipsoid({0.0f, -0.085f, 0.625f}, {0.065f, 0.048f, 0.052f}, N_HEAD, 10, 6);
+        b.ellipsoid({0.0f, -0.085f, 0.625f}, {0.065f, 0.048f, 0.052f}, N_HEAD, 10, 6, 2.0f);
+        for (int side = 0; side < 2; ++side) {
+            float s = side == 0 ? -1.0f : 1.0f;
+            b.ellipsoid({s * 0.044f, -0.026f, 0.666f}, {0.018f, 0.018f, 0.012f}, N_HEAD, 7, 5, 2.0f);
+            b.cone({s * 0.105f, -0.145f, 0.36f}, {s * 0.105f, -0.215f, 0.40f},
+                   0.022f, N_JAW, 6, 3.0f);
+        }
         for (int side = 0; side < 2; ++side) {
             float s = side == 0 ? -1.0f : 1.0f;
             b.ellipsoid({s * 0.175f, 0.13f, 0.22f}, {0.052f, 0.055f, 0.045f}, N_HEAD, 10, 7, 1.0f);
@@ -429,6 +435,11 @@ inline void buildMesh(int kind, MeshBuilder& b) {
             b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.30f, -0.04f}, 0.135f, 0.095f, th, 9, 4);
             b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.27f, 0.0f}, 0.095f, 0.075f, kn, 9, 4);
             b.ellipsoid({0.0f, -0.02f, 0.06f}, {0.125f, 0.075f, 0.16f}, ft, 10, 7);
+            for (int claw = 0; claw < 3; ++claw) {
+                float toeX = (claw - 1) * 0.075f;
+                b.cone({toeX, -0.045f, 0.16f}, {toeX, -0.065f, 0.27f},
+                       0.025f, ft, 6, 2.0f);
+            }
         }
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.05f, -0.48f}, 0.095f, 0.025f, N_TENDRIL0, 9, 5);
         b.ellipsoid({0.0f, 0.05f, -0.49f}, {0.04f, 0.04f, 0.07f}, N_TENDRIL0, 8, 5);

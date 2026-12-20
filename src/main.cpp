@@ -939,6 +939,9 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
                 {{12.0f, 1.30f, -14.84f}, {1.0f, 0.0f, 0.0f}, 0.24f, "DONT LOOK AWAY"},
                 {{-23.84f, 2.28f, -1.4f}, {0.0f, 0.0f, -1.0f}, 0.22f, "LEVEL 0"},
                 {{-6.0f, 1.22f, 14.84f}, {-1.0f, 0.0f, 0.0f}, 0.20f, "NO WAY OUT"},
+                {{-53.84f, 1.45f, -1.0f}, {0.0f, 0.0f, -1.0f}, 0.24f, "MAINTENANCE"},
+                {{-42.0f, 1.35f, -14.84f}, {1.0f, 0.0f, 0.0f}, 0.20f, "STORAGE 03"},
+                {{-41.0f, 1.30f, 14.84f}, {-1.0f, 0.0f, 0.0f}, 0.22f, "PLEASE REMAIN"},
             };
             {
                 static const Graf poolSigns[] = {

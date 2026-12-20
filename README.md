@@ -1,5 +1,7 @@
 # MILXROOMS: ECLIPSE ESCAPE
-## Version 1.0.0 - native C++ / OpenGL, Windows executable
+## Development build
+
+The previous published releases are being retired. A new release will be published only after the next rebuild has been completed and verified.
 
 This is a native Windows executable project. It is not a browser game and does not use CMake.
 
@@ -12,9 +14,8 @@ shelter, power lines, a hydrant, street signs and more detailed cars. All menus
 are rebuilt around the live 3D scene, with a cinematic left column, an operation
 brief, map tabs, full-screen pause and end screens, scan lines and frame bars. The build stays fully static: the game is one .exe file and needs no extra DLLs.
 
-### Download
-- Portable: [MILXROOMS.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS.exe)
-- Installer: [MILXROOMS_Setup_1.0.0.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS_Setup_1.0.0.exe)
+### Downloads
+There is currently no supported release download. The next verified rebuild will be published here with a matching portable executable and installer.
 
 The game is a Windows GUI app. It opens no terminal window. Windows 10 or 11 and
 OpenGL 3.3 are required.
@@ -56,7 +57,7 @@ Build the game and the Windows installer:
 bash build.sh --installer
 ```
 
-This writes `dist/MILXROOMS_Setup_1.0.0.exe`. The installer needs NSIS
+This writes the installer to `dist/` using the version configured by the project. The installer needs NSIS
 (`pacman -S --needed mingw-w64-ucrt-x86_64-nsis`). It installs for the current user
 in `%LOCALAPPDATA%\Programs\MILXROOMS`, adds a Start Menu shortcut and an uninstaller,
 and needs no administrator rights.

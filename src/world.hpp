@@ -204,6 +204,10 @@ inline World buildCombinedWorld() {
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
     add(w, {20.5f, -1.10f, 0.0f}, {11.0f, 0.20f, 14.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {25.25f, -0.75f, 0.0f}, {0.50f, 0.50f, 1.80f}, tex::TILE,
+        glm::vec3(0.96f, 0.99f, 0.99f), 1.0f, 0.34f);
+    add(w, {25.75f, -0.25f, 0.0f}, {0.50f, 0.50f, 1.80f}, tex::TILE,
+        glm::vec3(0.96f, 0.99f, 0.99f), 1.0f, 0.34f);
     add(w, {15.08f, -0.75f, 0.0f}, {0.16f, 0.50f, 14.0f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
     add(w, {11.92f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE,
@@ -924,7 +928,9 @@ inline World buildWorld(int map) {
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
     if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
-    if (x >= 15.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
+    if (x >= 15.0f && x < 25.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
+    if (x >= 25.0f && x < 25.5f && std::fabs(z) < 0.90f) return -0.50f;
+    if (x >= 25.5f && x <= 26.0f && std::fabs(z) < 0.90f) return 0.0f;
     if (x >= 26.4f && x < 27.1f && std::fabs(z) < 0.90f) return -0.25f;
     if (x >= 27.1f && x < 27.6f && std::fabs(z) < 0.90f) return -0.75f;
     if (x >= 27.6f && x < 28.0f && std::fabs(z) < 0.90f) return -1.25f;

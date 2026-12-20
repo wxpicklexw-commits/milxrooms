@@ -371,10 +371,19 @@ inline World buildNeighborhood() {
                     tex::WOOD, glm::vec3(0.8f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
         for (int k = 0; k < 3; ++k) {
             const float s = 4.2f - k * 0.84f;
-            add(w, {x + (frand(rng) - 0.5f) * 0.5f, 3.3f + k * 1.2f, z + (frand(rng) - 0.5f) * 0.5f},
-                {s, s * 0.8f, s}, tex::GRASS, glm::vec3(0.55f, 0.75f, 0.55f),
-                1.0f / 2.0f, 0.95f, 0.0f, 0.0f, false);
+            addSphere(w, {x + (frand(rng) - 0.5f) * 0.5f, 3.3f + k * 1.2f, z + (frand(rng) - 0.5f) * 0.5f},
+                      {s, s * 0.8f, s}, tex::GRASS, glm::vec3(0.55f, 0.75f, 0.55f),
+                      1.0f / 2.0f, 0.95f);
         }
+    }
+
+    for (int i = 0; i < 16; ++i) {
+        int side = (i % 2) ? 1 : -1;
+        float x = side * (ROAD * 0.5f + 8.0f + (i % 3) * 0.8f);
+        float z = -127.0f + i * 16.6f;
+        float radius = 0.95f + (i % 4) * 0.22f;
+        addSphere(w, {x, 0.58f, z}, {radius * 1.65f, radius * 1.15f, radius * 1.45f},
+                  tex::GRASS, glm::vec3(0.22f, 0.32f, 0.19f), 1.0f / 2.0f, 0.96f);
     }
 
     // ---- fences -----------------------------------------------------------

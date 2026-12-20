@@ -654,6 +654,7 @@ static glm::vec3 ambientFor(const glm::vec3& eye) {
     }
     if (gWorld.map == MAP_POOL) {
         if (eye.y < gWorld.waterLevel) return glm::vec3(0.038f, 0.105f, 0.145f);
+        if (eye.z > 45.0f) return glm::vec3(0.062f, 0.095f, 0.12f);
         if (eye.z > 20.0f) return glm::vec3(0.105f, 0.16f, 0.205f);
         return glm::vec3(0.18f, 0.23f, 0.255f);
     }
@@ -670,7 +671,10 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         fogColor = glm::vec3(0.27f, 0.27f, 0.22f);
         fogDensity = 0.037f;
     }
-    if (gWorld.map == MAP_POOL && eye.z > 20.0f) {
+    if (gWorld.map == MAP_POOL && eye.z > 45.0f) {
+        fogColor = glm::vec3(0.19f, 0.28f, 0.31f);
+        fogDensity = 0.038f;
+    } else if (gWorld.map == MAP_POOL && eye.z > 20.0f) {
         fogColor = glm::vec3(0.35f, 0.52f, 0.58f);
         fogDensity = 0.026f;
     }

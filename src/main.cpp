@@ -978,7 +978,9 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         if (d > 13.0f || gGame.dead) continue;
         glm::vec3 head = i < gRigs.size() ? gRigs[i].headWorld() : e.pos + glm::vec3(0.0f, 1.25f, 0.0f);
         float a = 0.10f + 0.08f * (1.0f - d / 13.0f);
-        gfx::billboard(gGlowSprites, head, camRight, worldUp, 1.1f, 1.1f, {0.70f, 0.06f, 0.03f, a});
+        glm::vec4 eyeGlow = e.kind == 0 ? glm::vec4(0.70f, 0.06f, 0.03f, a)
+                                         : glm::vec4(0.95f, 0.28f, 0.055f, a * 0.90f);
+        gfx::billboard(gGlowSprites, head, camRight, worldUp, 1.1f, 1.1f, eyeGlow);
     }
     for (size_t i = 0; i < gGame.partPos.size(); ++i) {
         if (gGame.partTaken[i]) continue;

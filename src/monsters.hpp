@@ -507,6 +507,7 @@ inline void buildMesh(int kind, MeshBuilder& b) {
 struct Library {
     Mesh mesh[2];
     GLuint skin = 0;
+    GLuint houndSkin = 0;
 
     void init() {
         for (int k = 0; k < 2; ++k) {
@@ -515,9 +516,10 @@ struct Library {
             mesh[k].upload(b.v);
         }
         skin = buildSkin();
+        houndSkin = buildSkin(true);
     }
 
-    static GLuint buildSkin() {
+    static GLuint buildSkin(bool hound = false) {
         const int S = 256;
         std::vector<uint8_t> px((size_t)S * S * 4);
         for (int y = 0; y < S; ++y) {
@@ -527,11 +529,21 @@ struct Library {
                 float vein = 1.0f - std::min(1.0f, std::fabs(tex::fbm(u * 6.0f, v * 6.0f, 6, 5, 211) - 0.5f) * 16.0f);
                 float blotch = tex::clamp01((tex::fbm(u * 12.0f, v * 12.0f, 12, 3, 221) - 0.52f) * 3.4f);
                 float pore = tex::fbm(u * 60.0f, v * 60.0f, 60, 2, 231);
-                float k = (0.82f + 0.26f * m) * (0.96f + 0.06f * pore) * (1.0f - 0.34f * vein) * (1.0f - 0.22f * blotch);
                 size_t i = ((size_t)y * S + x) * 4;
-                px[i + 0] = (uint8_t)std::clamp(170.0f * k, 0.0f, 255.0f);
-                px[i + 1] = (uint8_t)std::clamp(164.0f * k, 0.0f, 255.0f);
-                px[i + 2] = (uint8_t)std::clamp(146.0f * k, 0.0f, 255.0f);
+                if (hound) {
+                    float fur = tex::fbm(u * 115.0f, v * 17.0f, 115, 3, 241);
+                    float coat = tex::fbm(u * 13.0f, v * 13.0f, 13, 4, 251);
+                    float fleck = tex::fbm(u * 47.0f, v * 47.0f, 47, 2, 261);
+                    float k = (0.70f + 0.38f * coat) * (0.88f + 0.20f * fur) * (0.92f + 0.12f * fleck);
+                    px[i + 0] = (uint8_t)std::clamp(116.0f * k, 0.0f, 255.0f);
+                    px[i + 1] = (uint8_t)std::clamp(86.0f * k, 0.0f, 255.0f);
+                    px[i + 2] = (uint8_t)std::clamp(66.0f * k, 0.0f, 255.0f);
+                } else {
+                    float k = (0.82f + 0.26f * m) * (0.96f + 0.06f * pore) * (1.0f - 0.34f * vein) * (1.0f - 0.22f * blotch);
+                    px[i + 0] = (uint8_t)std::clamp(170.0f * k, 0.0f, 255.0f);
+                    px[i + 1] = (uint8_t)std::clamp(164.0f * k, 0.0f, 255.0f);
+                    px[i + 2] = (uint8_t)std::clamp(146.0f * k, 0.0f, 255.0f);
+                }
                 px[i + 3] = 255;
             }
         }
@@ -552,7 +564,9 @@ struct Library {
         mesh[0].destroy();
         mesh[1].destroy();
         if (skin) glDeleteTextures(1, &skin);
+        if (houndSkin) glDeleteTextures(1, &houndSkin);
         skin = 0;
+        houndSkin = 0;
     }
 };
 

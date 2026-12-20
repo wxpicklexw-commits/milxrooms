@@ -1150,10 +1150,12 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     float exposure = gWorld.map == MAP_NEIGHBORHOOD ? 1.24f : (poolZone ? 0.96f : 1.08f);
     glUniform1f(U(P_POST, "uExposure"), exposure);
     glUniform1f(U(P_POST, "uBloomAmount"), gBloomAmount);
-    glUniform1f(U(P_POST, "uGrain"), gPostGrain);
-    glUniform1f(U(P_POST, "uDistort"), gPostDistort);
-    glUniform1f(U(P_POST, "uAberr"), gPostAberr);
-    glUniform1f(U(P_POST, "uVignette"), gPostVignette);
+    float threat = std::clamp(1.0f - (gDanger - 2.5f) / 18.0f, 0.0f, 1.0f);
+    float cameraStress = threat * threat;
+    glUniform1f(U(P_POST, "uGrain"), gPostGrain + cameraStress * 0.16f);
+    glUniform1f(U(P_POST, "uDistort"), gPostDistort + cameraStress * 0.48f + gShake * 0.10f);
+    glUniform1f(U(P_POST, "uAberr"), gPostAberr + cameraStress * 0.36f);
+    glUniform1f(U(P_POST, "uVignette"), gPostVignette + cameraStress * 0.22f);
     glUniform1f(U(P_POST, "uUnderwater"), underwater ? 1.0f : 0.0f);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);

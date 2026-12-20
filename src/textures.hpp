@@ -150,28 +150,32 @@ inline void sampleLayer(int layer, float u, float v, RGB& out, float& height) {
     case TILE:
     case POOLTILE: {
         // 8 x 8 small tiles per repeat; grout grooves between them.
-        const float T = 8.0f;
+        const float T = 4.0f;
         float tu = u * T, tv = v * T;
         int ti = (int)std::floor(tu), tj = (int)std::floor(tv);
         float fu = tu - ti, fv = tv - tj;
         float gu = std::min(fu, 1.0f - fu);
         float gv = std::min(fv, 1.0f - fv);
-        float grout = 1.0f - smoothStep(clamp01(std::min(gu, gv) / 0.075f));
+        float grout = 1.0f - smoothStep(clamp01(std::min(gu, gv) / 0.035f));
         float tint = (lattice(ti, tj, (int)T, 3) - 0.5f) * 0.06f;
         float grime = fbm(x * 12.0f, y * 12.0f, P * 12, 3, 71);
         RGB tileCol;
         if (layer == TILE) tileCol = { 0.800f, 0.792f, 0.760f };
         else               tileCol = { 0.775f, 0.845f, 0.855f };
         tileCol.r += tint; tileCol.g += tint; tileCol.b += tint;
-        float glossVar = 0.94f + grime * 0.12f;
-        tileCol.r *= glossVar; tileCol.g *= glossVar; tileCol.b *= glossVar;
-        out.r = mixf(tileCol.r, 0.520f, grout);
-        out.g = mixf(tileCol.g, 0.515f, grout);
-        out.b = mixf(tileCol.b, 0.492f, grout);
-        out.r *= 1.0f - grout * 0.10f;
-        out.g *= 1.0f - grout * 0.10f;
-        out.b *= 1.0f - grout * 0.10f;
-        height = (1.0f - grout) * 0.85f + grime * 0.15f;
+        float glossVar = 0.93f + grime * 0.13f;
+        float mineral = clamp01((fbm(x * 1.8f, y * 1.8f, P * 2, 3, 419) - 0.56f) * 2.8f);
+        tileCol.r *= glossVar * (1.0f - mineral * 0.07f);
+        tileCol.g *= glossVar * (1.0f - mineral * 0.065f);
+        tileCol.b *= glossVar * (1.0f - mineral * 0.045f);
+        RGB groutCol = layer == TILE ? RGB{0.49f, 0.48f, 0.45f} : RGB{0.43f, 0.54f, 0.56f};
+        out.r = mixf(tileCol.r, groutCol.r, grout);
+        out.g = mixf(tileCol.g, groutCol.g, grout);
+        out.b = mixf(tileCol.b, groutCol.b, grout);
+        out.r *= 1.0f - grout * 0.08f;
+        out.g *= 1.0f - grout * 0.08f;
+        out.b *= 1.0f - grout * 0.08f;
+        height = (1.0f - grout) * 0.85f + grime * 0.13f - mineral * 0.05f;
         break;
     }
     case CARDBOARD: {

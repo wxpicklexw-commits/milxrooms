@@ -1522,7 +1522,7 @@ static void updatePlayer(float dt) {
     if (underwater) speed *= 0.72f;
     if (gGame.dead || gGame.won) speed = 0.0f;
 
-    float targetFov = gSettings.fov + (sprinting ? 4.0f : 0.0f) + (crouch ? -2.0f : 0.0f);
+    float targetFov = gSettings.fov + (sprinting ? 4.0f : 0.0f) + (crouch ? -2.0f : 0.0f) + (underwater ? -3.0f : 0.0f);
     gFov += (targetFov - gFov) * std::min(1.0f, dt * 5.0f);
 
     if (sprinting) gGame.stamina = std::max(0.0f, gGame.stamina - dt * 22.0f);
@@ -1578,6 +1578,13 @@ static void updatePlayer(float dt) {
                         : std::sin(gTime * 0.6f) * 0.006f * swayAmp;
     float targetRoll = moving ? std::cos(gBob) * 0.006f * swayAmp
                               : std::sin(gTime * 0.63f) * 0.10f * swayAmp;
+    if (underwater) {
+        bobY += std::sin(gTime * 1.65f) * 0.028f;
+        side += std::sin(gTime * 0.72f) * 0.004f;
+        targetRoll += std::sin(gTime * 0.82f) * 0.012f;
+    } else if (wading) {
+        bobY += std::sin(gTime * 1.1f) * 0.006f;
+    }
 
     gShake = std::max(0.0f, gShake - dt * 1.6f);
     float shakeAmt = gShake * (gSettings.shake / 100.0f);

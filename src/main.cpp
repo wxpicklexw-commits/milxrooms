@@ -989,8 +989,20 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
                        0.9f, 0.9f, {0.35f, 0.72f, 1.0f, 0.5f});
     }
 
-    // Flashlight dust: a few lit motes make the beam feel volumetric.
-    if (gFlashPower > 0.05f) {
+    bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
+    if (underwater) {
+        for (int i = 0; i < 18; ++i) {
+            float cycle = std::fmod(time * (0.22f + (i % 4) * 0.035f) + i * 0.173f, 1.0f);
+            float depth = 0.7f + std::fmod(i * 0.61f + time * 0.13f, 4.2f);
+            float drift = std::sin(time * 0.8f + i * 1.9f) * 0.36f;
+            glm::vec3 p = eye + front * depth + camRight * (drift + std::sin(i * 2.7f) * 0.28f) +
+                          worldUp * (-0.7f + cycle * 2.6f);
+            float size = 0.025f + (i % 3) * 0.012f;
+            float alpha = 0.12f + 0.12f * (0.5f + 0.5f * std::sin(time * 2.0f + i));
+            gfx::billboard(gGlowSprites, p, camRight, worldUp, size, size,
+                           {0.62f, 0.90f, 1.0f, alpha});
+        }
+    } else if (gFlashPower > 0.05f) {
         for (int i = 0; i < 26; ++i) {
             float t = time * 0.19f + i * 1.37f;
             float depth = 1.3f + std::fmod(i * 0.73f + time * 0.10f, 4.3f);

@@ -346,7 +346,7 @@ static void makeSphereMesh() {
     std::vector<Vertex> verts;
     const int segments = 24;
     const int rings = 16;
-    auto point = [](int iy, int ix, glm::vec3& p, glm::vec3& n, glm::vec2& uv) {
+    auto point = [&](int iy, int ix, glm::vec3& p, glm::vec3& n, glm::vec2& uv) {
         float v = (float)iy / (float)rings;
         float u = (float)ix / (float)segments;
         float phi = v * 3.14159265f;
@@ -909,6 +909,14 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
         };
         for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
+        auto shadowSphere = [&](const Sphere& sphere) {
+            if (sphere.emissive > 0.0f) return;
+            glm::mat4 model = sphereModel(sphere);
+            glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+            glBindVertexArray(gSphereVAO);
+            glDrawArrays(GL_TRIANGLES, 0, gSphereVertexCount);
+        };
+        for (const auto& sphere : gWorld.spheres) shadowSphere(sphere);
         drawMonsterShadows(lightSpace);
     }
 
@@ -937,6 +945,19 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glUniform1f(U(P_SCENE, "uEmissive"), cylinder.emissive);
         glBindVertexArray(gCylinderVAO);
         glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
+    };
+
+    auto drawSphere = [&](const Sphere& sphere) {
+        glm::mat4 model = sphereModel(sphere);
+        glUniformMatrix4fv(U(P_SCENE, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+        glUniform3fv(U(P_SCENE, "uObjectColor"), 1, glm::value_ptr(sphere.color));
+        glUniform1i(U(P_SCENE, "uLayer"), sphere.mat);
+        glUniform1f(U(P_SCENE, "uUVScale"), sphere.uv);
+        glUniform1f(U(P_SCENE, "uRoughness"), sphere.rough);
+        glUniform1f(U(P_SCENE, "uMetal"), sphere.metal);
+        glUniform1f(U(P_SCENE, "uEmissive"), sphere.emissive);
+        glBindVertexArray(gSphereVAO);
+        glDrawArrays(GL_TRIANGLES, 0, gSphereVertexCount);
     };
 
     // ---- water reflection pass -------------------------------------------
@@ -1003,6 +1024,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         }
         for (const auto& b : gDynamic) drawBox(b);
         for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+        for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
         drawMonsters(reflView, proj, lightSpace, eye, front, kWaterY - 0.02f, fogColor, fogDensity,
                      lampPos, lampCol, lampPower, lampCount);
 
@@ -1086,6 +1108,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     }
     for (const auto& b : gDynamic) drawBox(b);
     for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+    for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
 
     drawMonsters(view, proj, lightSpace, eye, front, -1000.0f, fogColor, fogDensity,
                  lampPos, lampCol, lampPower, lampCount);
@@ -2219,6 +2242,8 @@ int main(int argc, char** argv) {
     glDeleteVertexArrays(1, &gCubeVAO);
     glDeleteBuffers(1, &gCylinderVBO);
     glDeleteVertexArrays(1, &gCylinderVAO);
+    glDeleteBuffers(1, &gSphereVBO);
+    glDeleteVertexArrays(1, &gSphereVAO);
     glDeleteBuffers(1, &gQuadVBO);
     glDeleteVertexArrays(1, &gQuadVAO);
     for (int i = 0; i < P_COUNT; ++i) glDeleteProgram(gProg[i]);

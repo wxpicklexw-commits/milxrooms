@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 echo "======================================"
-echo " MILXROOMS: ECLIPSE ESCAPE 0.9.0"
+echo " MILXROOMS: ECLIPSE ESCAPE 1.0.0"
 echo " GCC / MinGW-w64 direct build"
 echo "======================================"
 command -v g++ >/dev/null 2>&1 || { echo "ERROR: g++ not found. Open MSYS2 UCRT64."; exit 1; }
@@ -80,7 +80,7 @@ if [ "$1" = "--installer" ]; then
   mkdir -p dist
   echo "Building installer..."
   makensis installer/MILXROOMS.nsi
-  echo "INSTALLER: dist/MILXROOMS_Setup_0.9.0.exe"
+  echo "INSTALLER: dist/MILXROOMS_Setup_1.0.0.exe"
   exit 0
 fi
 

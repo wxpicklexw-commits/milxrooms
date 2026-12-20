@@ -1,10 +1,10 @@
-; MILXROOMS 0.9.0 installer.
+; MILXROOMS 1.0.0 installer.
 ; Installs for the current user, so no administrator rights are needed.
 Unicode true
 !include "MUI2.nsh"
 
 !define APPNAME "MILXROOMS"
-!define VERSION "0.9.0"
+!define VERSION "1.0.0"
 !define PUBLISHER "wxpicklexw-commits"
 
 Name "${APPNAME} ${VERSION}"
@@ -23,7 +23,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "English"
 
-VIProductVersion "0.9.0.0"
+VIProductVersion "1.0.0.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
 VIAddVersionKey "FileVersion" "${VERSION}"

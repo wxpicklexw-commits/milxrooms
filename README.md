@@ -1,9 +1,9 @@
 # MILXROOMS: ECLIPSE ESCAPE
-## Prototype 0.9.0 - native C++ / OpenGL, Windows executable
+## Version 1.0.0 - native C++ / OpenGL, Windows executable
 
 This is a native Windows executable project. It is not a browser game and does not use CMake.
 
-0.9.0 is a map and menu art pass on top of 0.8.0. Every doorway now has painted
+1.0.0 restores the sparse, atmospheric MILXROOMS presentation shown in the visual reference: a live liminal environment, compact title menu, simple objective text, five-slot HUD, health and FPS readouts. The 3D Backrooms and Poolrooms renderer, procedural materials, lighting, reflections, water, gameplay and entities remain part of the native game. Every doorway now has painted
 casings and skirting boards. The Backrooms have ceiling cable trays, vents, exit
 signs, emergency lights, office furniture, water coolers and a wall clock. The
 Poolrooms add lane floats, lockers, showers and a lifeguard chair. The Neighborhood
@@ -14,7 +14,7 @@ brief, map tabs, full-screen pause and end screens, scan lines and frame bars. T
 
 ### Download
 - Portable: [MILXROOMS.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS.exe)
-- Installer: [MILXROOMS_Setup_0.9.0.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS_Setup_0.9.0.exe)
+- Installer: [MILXROOMS_Setup_1.0.0.exe](https://github.com/wxpicklexw-commits/Milxrooms/releases/latest/download/MILXROOMS_Setup_1.0.0.exe)
 
 The game is a Windows GUI app. It opens no terminal window. Windows 10 or 11 and
 OpenGL 3.3 are required.
@@ -56,7 +56,7 @@ Build the game and the Windows installer:
 bash build.sh --installer
 ```
 
-This writes `dist/MILXROOMS_Setup_0.9.0.exe`. The installer needs NSIS
+This writes `dist/MILXROOMS_Setup_1.0.0.exe`. The installer needs NSIS
 (`pacman -S --needed mingw-w64-ucrt-x86_64-nsis`). It installs for the current user
 in `%LOCALAPPDATA%\Programs\MILXROOMS`, adds a Start Menu shortcut and an uninstaller,
 and needs no administrator rights.

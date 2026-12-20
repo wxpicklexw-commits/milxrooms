@@ -367,6 +367,11 @@ inline World buildCombinedWorld() {
         lamp.flicker = i == 2 || i == 5;
         w.lamps.push_back(lamp);
         ceilingPanel(w, {x, PCEIL - 0.12f, 39.5f}, {1.9f, 1.9f}, glm::vec3(0.91f, 0.97f, 1.0f), 0.92f);
+        lamp.pos.z = 39.5f;
+        lamp.power = 3.6f;
+        lamp.seed += 5.0f;
+        lamp.flicker = i == 1 || i == 4;
+        w.lamps.push_back(lamp);
     }
 
     for (int i = 0; i < 4; ++i) {

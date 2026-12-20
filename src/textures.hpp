@@ -82,17 +82,22 @@ inline void sampleLayer(int layer, float u, float v, RGB& out, float& height) {
         float fibre = fbm(x * 26.0f, y * 26.0f, P * 26, 3, 11);
         float coarse = fbm(x * 3.0f, y * 3.0f, P * 3, 4, 23);
         float damp = clamp01((fbm(x * 1.5f, y * 1.5f, P, 3, 61) - 0.52f) * 3.4f);
-        float light = 0.92f + fibre * 0.17f + coarse * 0.10f;
+        float ribA = 0.5f + 0.5f * std::sin(x * 6.2831853f * 15.0f + std::sin(y * 6.2831853f * 2.0f));
+        float ribB = 0.5f + 0.5f * std::sin(y * 6.2831853f * 17.0f + std::sin(x * 6.2831853f * 3.0f));
+        float pile = 0.90f + (ribA * ribB - 0.25f) * 0.16f;
+        float light = (0.92f + fibre * 0.17f + coarse * 0.10f) * pile;
         out = { 0.420f * light, 0.372f * light, 0.240f * light };
         out.r *= 1.0f - damp * 0.22f;
         out.g *= 1.0f - damp * 0.24f;
         out.b *= 1.0f - damp * 0.18f;
-        // Old stains.
         float stain = clamp01((fbm(x * 2.2f + 4.0f, y * 2.2f, P * 2, 4, 97) - 0.58f) * 5.0f);
-        out.r *= 1.0f - stain * 0.30f;
-        out.g *= 1.0f - stain * 0.35f;
-        out.b *= 1.0f - stain * 0.40f;
-        height = fibre * 0.75f + coarse * 0.25f;
+        float track = clamp01((fbm(x * 0.9f + 11.0f, y * 1.4f, P, 3, 101) - 0.57f) * 3.6f);
+        float wear = clamp01((0.64f - fbm(x * 1.1f, y * 1.1f, P, 3, 109)) * 2.8f);
+        float darken = clamp01(stain * 0.78f + track * 0.48f + damp * 0.22f);
+        out.r *= 1.0f - darken * 0.30f + wear * 0.035f;
+        out.g *= 1.0f - darken * 0.34f + wear * 0.025f;
+        out.b *= 1.0f - darken * 0.39f + wear * 0.012f;
+        height = fibre * 0.58f + coarse * 0.22f + (ribA * ribB) * 0.20f - damp * 0.06f;
         break;
     }
     case WALLPAPER: {
@@ -101,17 +106,27 @@ inline void sampleLayer(int layer, float u, float v, RGB& out, float& height) {
         float streak = 0.990f + 0.010f * std::sin(u * 6.2831853f * 3.0f);
         float base = 0.92f + grain * 0.12f + (blotch - 0.5f) * 0.06f;
         out = { 0.735f * base * streak, 0.678f * base * streak, 0.430f * base * streak };
-        // Damp bloom and darkened seams.
+        float patternA = std::sin(x * 6.2831853f * 5.0f);
+        float patternB = std::sin(y * 6.2831853f * 3.0f + std::cos(x * 6.2831853f * 2.0f));
+        float damask = clamp01((patternA * patternB - 0.42f) * 2.4f);
+        out.r *= 1.0f + damask * 0.020f;
+        out.g *= 1.0f + damask * 0.017f;
+        out.b *= 1.0f + damask * 0.010f;
+        float seam = 1.0f - smoothStep(clamp01(std::min(u * 24.0f - std::floor(u * 24.0f), 1.0f - (u * 24.0f - std::floor(u * 24.0f))) / 0.016f));
+        out.r *= 1.0f - seam * 0.055f;
+        out.g *= 1.0f - seam * 0.058f;
+        out.b *= 1.0f - seam * 0.060f;
         float damp = clamp01((fbm(x * 4.0f, y * 4.0f, P * 4, 3, 133) - 0.62f) * 2.6f);
-        out.r = mixf(out.r, out.r * 0.90f, damp);
-        out.g = mixf(out.g, out.g * 0.91f, damp);
-        out.b = mixf(out.b, out.b * 0.82f, damp);
-        // Fine scuff speckle.
+        float run = clamp01((fbm(x * 3.0f + 7.0f, y * 1.2f, P * 2, 3, 137) - 0.60f) * 4.2f);
+        float waterMark = clamp01(damp * 0.72f + run * 0.58f);
+        out.r = mixf(out.r, out.r * 0.77f, waterMark);
+        out.g = mixf(out.g, out.g * 0.79f, waterMark);
+        out.b = mixf(out.b, out.b * 0.72f, waterMark);
         float speck = fbm(x * 90.0f, y * 90.0f, P * 90, 2, 5);
         out.r *= 0.97f + speck * 0.05f;
         out.g *= 0.97f + speck * 0.05f;
         out.b *= 0.97f + speck * 0.05f;
-        height = grain * 0.30f + blotch * 0.55f + speck * 0.10f;
+        height = grain * 0.27f + blotch * 0.50f + speck * 0.10f + damask * 0.025f - seam * 0.02f - waterMark * 0.04f;
         break;
     }
     case CEILING: {

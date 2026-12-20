@@ -256,9 +256,9 @@ inline World buildNeighborhood() {
         float z0 = -118.0f + span * 66.0f;
         float z1 = z0 + 66.0f;
         for (int wire = -1; wire <= 1; ++wire) {
-            add(w, {9.4f + wire * 0.9f, 8.38f, (z0 + z1) * 0.5f},
-                {0.035f, 0.035f, z1 - z0}, tex::METAL, glm::vec3(0.08f),
-                1.0f, 0.8f, 0.2f, 0.0f, false);
+            addCylinder(w, {9.4f + wire * 0.9f, 8.38f, (z0 + z1) * 0.5f},
+                        {0.035f, z1 - z0, 0.035f}, {1.5707963f, 0.0f, 0.0f},
+                        tex::METAL, glm::vec3(0.08f), 1.0f, 0.8f, 0.2f, 0.0f, false);
         }
     }
     // One extra streetlight frames the spawn and the crosswalk.

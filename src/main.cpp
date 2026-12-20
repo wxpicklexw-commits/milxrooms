@@ -330,6 +330,14 @@ static void makeCylinderMesh() {
     glBindVertexArray(0);
 }
 
+static glm::mat4 cylinderModel(const Cylinder& cylinder) {
+    glm::mat4 model = glm::translate(glm::mat4(1.0f), cylinder.pos);
+    model = glm::rotate(model, cylinder.rotation.y, glm::vec3(0.0f, 1.0f, 0.0f));
+    model = glm::rotate(model, cylinder.rotation.x, glm::vec3(1.0f, 0.0f, 0.0f));
+    model = glm::rotate(model, cylinder.rotation.z, glm::vec3(0.0f, 0.0f, 1.0f));
+    return glm::scale(model, cylinder.scale);
+}
+
 static void makeCube() {
     std::vector<Vertex> verts;
     auto face = [&](glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d, glm::vec3 n) {
@@ -823,6 +831,14 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         };
         for (const auto& b : gWorld.boxes) shadowBox(b);
         for (const auto& b : gDynamic) shadowBox(b);
+        auto shadowCylinder = [&](const Cylinder& cylinder) {
+            if (cylinder.emissive > 0.0f) return;
+            glm::mat4 model = cylinderModel(cylinder);
+            glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+            glBindVertexArray(gCylinderVAO);
+            glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
+        };
+        for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
         drawMonsterShadows(lightSpace);
     }
 
@@ -838,6 +854,19 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glUniform1f(U(P_SCENE, "uMetal"), b.metal);
         glUniform1f(U(P_SCENE, "uEmissive"), b.emissive);
         glDrawArrays(GL_TRIANGLES, 0, 36);
+    };
+
+    auto drawCylinder = [&](const Cylinder& cylinder) {
+        glm::mat4 model = cylinderModel(cylinder);
+        glUniformMatrix4fv(U(P_SCENE, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+        glUniform3fv(U(P_SCENE, "uObjectColor"), 1, glm::value_ptr(cylinder.color));
+        glUniform1i(U(P_SCENE, "uLayer"), cylinder.mat);
+        glUniform1f(U(P_SCENE, "uUVScale"), cylinder.uv);
+        glUniform1f(U(P_SCENE, "uRoughness"), cylinder.rough);
+        glUniform1f(U(P_SCENE, "uMetal"), cylinder.metal);
+        glUniform1f(U(P_SCENE, "uEmissive"), cylinder.emissive);
+        glBindVertexArray(gCylinderVAO);
+        glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
     };
 
     // ---- water reflection pass -------------------------------------------
@@ -903,6 +932,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             drawBox(b);
         }
         for (const auto& b : gDynamic) drawBox(b);
+        for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
         drawMonsters(reflView, proj, lightSpace, eye, front, kWaterY - 0.02f, fogColor, fogDensity,
                      lampPos, lampCol, lampPower, lampCount);
 
@@ -985,6 +1015,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         drawBox(b);
     }
     for (const auto& b : gDynamic) drawBox(b);
+    for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
 
     drawMonsters(view, proj, lightSpace, eye, front, -1000.0f, fogColor, fogDensity,
                  lampPos, lampCol, lampPower, lampCount);

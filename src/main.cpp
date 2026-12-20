@@ -1086,6 +1086,8 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_POST, "uDistort"), gPostDistort);
     glUniform1f(U(P_POST, "uAberr"), gPostAberr);
     glUniform1f(U(P_POST, "uVignette"), gPostVignette);
+    bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
+    glUniform1f(U(P_POST, "uUnderwater"), underwater ? 1.0f : 0.0f);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
 
@@ -1235,7 +1237,8 @@ static void updatePlayer(float dt) {
     gCrouch = crouch;
     float targetHeight = crouch ? 1.18f : 1.78f;
     gPlayerHeight += (targetHeight - gPlayerHeight) * std::min(1.0f, dt * 12.0f);
-    float targetEyeHeight = crouch ? 1.02f : 1.70f;
+    bool standingInWater = gWorld.waterAt(gEye.x, gEye.z);
+    float targetEyeHeight = crouch ? (standingInWater ? 0.72f : 1.02f) : 1.70f;
     gEyeHeight += (targetEyeHeight - gEyeHeight) * std::min(1.0f, dt * 12.0f);
 
     if (gGame.stamina <= 1.0f) gGame.exhausted = true;
@@ -1252,6 +1255,8 @@ static void updatePlayer(float dt) {
     }
     if (crouch) speed *= 0.55f;
     if (wading) speed *= 0.55f;
+    bool underwater = wading && gEye.y < gWorld.waterLevel;
+    if (underwater) speed *= 0.72f;
     if (gGame.dead || gGame.won) speed = 0.0f;
 
     float targetFov = gSettings.fov + (sprinting ? 4.0f : 0.0f) + (crouch ? -2.0f : 0.0f);
@@ -1320,7 +1325,8 @@ static void updatePlayer(float dt) {
     gEye.x += side + shX;
     gRoll += (targetRoll - gRoll) * std::min(1.0f, dt * 6.0f);
 
-    gWet += ((wading ? 1.0f : 0.0f) - gWet) * std::min(1.0f, dt * 3.0f);
+    float wetTarget = underwater ? 1.0f : (wading ? 0.65f : 0.0f);
+    gWet += (wetTarget - gWet) * std::min(1.0f, dt * 3.0f);
 
     // Gameplay: pickups, battery, entities, exit doors.
     gDoorBox.collide = gGame.exitOpen < 0.55f;

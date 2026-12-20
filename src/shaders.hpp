@@ -186,7 +186,9 @@ vec4 waterShade(vec3 V) {
         col += vec3(1.0, 0.96, 0.86) * fspec * 0.55 * uFlashlightOn;
     }
 
-    vec2 e = min(vWorld.xz - uWaterBounds.xy, uWaterBounds.zw - vWorld.xz);
+    vec4 bounds = uWaterBounds;
+    if (vWorld.x > 27.0) bounds = vec4(28.0, -5.0, 31.5, 5.0);
+    vec2 e = min(vWorld.xz - bounds.xy, bounds.zw - vWorld.xz);
     float inside = (min(e.x, e.y) > 0.0) ? 1.0 : 0.0;
     float edge = inside * (1.0 - smoothstep(0.0, 0.42, min(e.x, e.y)));
     float foam = edge * (0.55 + 0.45 * sin(vWorld.x * 7.0 + uTime * 1.9) * sin(vWorld.z * 6.0 - uTime * 1.4));

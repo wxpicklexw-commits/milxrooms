@@ -1077,6 +1077,21 @@ inline World buildBackrooms() {
                    glm::vec3(0.76f, 0.62f, 0.34f), 2.0f, 0.38f, 0.0f, 0.0f, false);
     }
 
+    const glm::vec3 ceilingDark(0.045f, 0.048f, 0.043f);
+    const glm::vec3 wireDark(0.075f, 0.078f, 0.070f);
+    const glm::vec3 holes[3] = {{-44.5f, 3.02f, -7.0f}, {-32.0f, 3.02f, 7.2f}, {-50.5f, 3.02f, 3.2f}};
+    for (int i = 0; i < 3; ++i) {
+        level::add(w, holes[i], {1.10f, 0.035f, 1.10f}, tex::METAL,
+                   ceilingDark, 2.0f, 0.92f, 0.0f, 0.0f, false);
+        level::add(w, {holes[i].x + 0.18f, 2.38f, holes[i].z - 0.16f},
+                   {0.025f, 1.18f, 0.025f}, tex::METAL, wireDark, 2.0f, 0.92f, 0.0f, 0.0f, false);
+        level::add(w, {holes[i].x - 0.12f, 2.02f, holes[i].z + 0.16f},
+                   {0.025f, 0.46f, 0.025f}, tex::METAL, wireDark, 2.0f, 0.92f, 0.0f, 0.0f, false);
+        level::add(w, {holes[i].x + 0.18f, 1.74f, holes[i].z - 0.16f},
+                   {0.12f, 0.05f, 0.12f}, tex::METAL,
+                   glm::vec3(0.60f, 0.18f, 0.055f), 2.0f, 0.42f, 0.0f, 0.28f, false);
+    }
+
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-22.0f, 1.70f, 0.0f};

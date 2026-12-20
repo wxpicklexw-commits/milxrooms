@@ -408,49 +408,43 @@ struct Menu {
         if (screen != SCR_PLAY) {
             backdrop(b, W, H, k, screen == SCR_MAIN);
             if (screen == SCR_MAIN) {
-            const glm::vec4 white(0.94f, 0.93f, 0.87f, 1.0f);
-            const glm::vec4 muted(0.69f, 0.67f, 0.58f, 0.92f);
-            const glm::vec4 faint(0.53f, 0.51f, 0.44f, 0.88f);
-            const glm::vec4 amber(0.91f, 0.75f, 0.43f, 1.0f);
-
-            // Let the live level remain the main attraction. Only a soft left
-            // gradient sits behind the compact, original-style menu.
-            for (int i = 0; i < 18; ++i) {
-                float t = (float)i / 17.0f;
-                float alpha = 0.68f * (1.0f - t);
-                gfx::solidRect(b, i * (600.0f * k / 18.0f), 0.0f,
-                    600.0f * k / 18.0f + 1.0f, H, W, H,
-                    {0.008f, 0.009f, 0.007f, alpha});
+            const glm::vec4 white(0.95f, 0.94f, 0.88f, 1.0f);
+            const glm::vec4 muted(0.68f, 0.67f, 0.60f, 0.95f);
+            const glm::vec4 faint(0.42f, 0.43f, 0.39f, 0.92f);
+            const glm::vec4 amber(0.92f, 0.73f, 0.39f, 1.0f);
+            const glm::vec4 teal(0.43f, 0.75f, 0.72f, 0.95f);
+            for (int i = 0; i < 24; ++i) {
+                float t = (float)i / 23.0f;
+                float alpha = 0.78f * (1.0f - t) * (1.0f - t);
+                gfx::solidRect(b, i * (760.0f * k / 24.0f), 0.0f, 760.0f * k / 24.0f + 1.0f, H, W, H, {0.004f, 0.006f, 0.007f, alpha});
             }
-
-            text(b, W, H, 54.0f * k, 54.0f * k, 8.0f * k, "MILXROOMS", white);
-            text(b, W, H, 58.0f * k, 126.0f * k, 2.8f * k,
-                 std::string("v") + MILX_VERSION, muted);
-
-            float nx = 58.0f * k, ny = 246.0f * k;
-            float nw = 440.0f * k, nh = 38.0f * k;
-            navItem(b, W, H, nx, ny, nw, nh, 1, "PLAY", "", ACT_PLAY, true);
-            navItem(b, W, H, nx, ny + 52.0f * k, nw, nh, 2, "SETTINGS", "", ACT_SETTINGS);
-            navItem(b, W, H, nx, ny + 104.0f * k, nw, nh, 3, "LEVEL SELECT", MAP_INFO[map].tag, ACT_NEXT_MAP);
-            navItem(b, W, H, nx, ny + 156.0f * k, nw, nh, 4, "CREDITS", "", ACT_CREDITS);
-            navItem(b, W, H, nx, ny + 208.0f * k, nw, nh, 5, "EXIT", "", ACT_QUIT);
-
-            // Small release-note panel, like the reference menu.
-            float px = 58.0f * k, py = H - 270.0f * k, pw = 500.0f * k, ph = 190.0f * k;
-            gfx::solidRect(b, px, py, pw, ph, W, H, {0.012f, 0.013f, 0.010f, 0.58f});
-            gfx::solidRect(b, px, py, 1.0f * k, ph, W, H, {0.72f, 0.66f, 0.48f, 0.55f});
-            gfx::solidRect(b, px, py, pw, 1.0f * k, W, H, {0.72f, 0.66f, 0.48f, 0.55f});
-            text(b, W, H, px + 18.0f * k, py + 16.0f * k, 2.0f * k, "NEWS", amber);
-            text(b, W, H, px + 18.0f * k, py + 46.0f * k, 2.0f * k,
-                 std::string("- MILXROOMS ") + MILX_VERSION, white);
-            text(b, W, H, px + 34.0f * k, py + 76.0f * k, 1.8f * k, "UPDATED LIMINAL ENVIRONMENTS", muted);
-            text(b, W, H, px + 34.0f * k, py + 100.0f * k, 1.8f * k, "BACKROOMS / POOLROOMS", muted);
-            text(b, W, H, px + 18.0f * k, py + 140.0f * k, 1.8f * k, "EXPLORE. FIND THE EXIT. STAY ALIVE.", faint);
-
-            text(b, W, H, 58.0f * k, H - 34.0f * k, 1.8f * k, "ESC TO EXIT", faint);
-            right(b, W, H, W - 58.0f * k, H - 34.0f * k, 1.8f * k,
-                  std::string("(C) 2026 MILXROOMS"), faint);
-        } else if (screen == SCR_SETTINGS) {
+            tracked(b, W, H, 58.0f * k, 46.0f * k, 1.8f * k, "MILX STUDIO  /  LIMINAL FIELD RECORDING", muted, 1.6f * k);
+            text(b, W, H, 54.0f * k, 88.0f * k, 7.4f * k, "MILXROOMS", white);
+            text(b, W, H, 60.0f * k, 158.0f * k, 2.5f * k, "ECLIPSE ESCAPE", amber);
+            text(b, W, H, 60.0f * k, 204.0f * k, 1.9f * k, "YOU ARE NOT SUPPOSED TO BE HERE.", muted);
+            float nx = 60.0f * k, ny = 292.0f * k, nw = 430.0f * k, nh = 42.0f * k;
+            navItem(b, W, H, nx, ny, nw, nh, 1, "ENTER THE COMPLEX", "01", ACT_PLAY, true);
+            navItem(b, W, H, nx, ny + 58.0f * k, nw, nh, 2, "CONFIGURATION", "02", ACT_SETTINGS);
+            navItem(b, W, H, nx, ny + 116.0f * k, nw, nh, 3, "CHANGE LOCATION", "03", ACT_NEXT_MAP);
+            navItem(b, W, H, nx, ny + 174.0f * k, nw, nh, 4, "FIELD NOTES", "04", ACT_CREDITS);
+            navItem(b, W, H, nx, ny + 232.0f * k, nw, nh, 5, "DISCONNECT", "05", ACT_QUIT);
+            float px = W - 510.0f * k, py = 270.0f * k, pw = 430.0f * k, ph = 390.0f * k;
+            gfx::solidRect(b, px + 5.0f * k, py + 7.0f * k, pw, ph, W, H, {0.0f, 0.0f, 0.0f, 0.36f});
+            gfx::solidRect(b, px, py, pw, ph, W, H, {0.012f, 0.018f, 0.019f, 0.68f});
+            gfx::solidRect(b, px, py, pw, 1.0f * k, W, H, {0.54f, 0.65f, 0.58f, 0.72f});
+            gfx::solidRect(b, px, py, 2.0f * k, ph, W, H, teal);
+            tracked(b, W, H, px + 24.0f * k, py + 22.0f * k, 1.7f * k, "CURRENT LOCATION", teal, 1.4f * k);
+            text(b, W, H, px + 24.0f * k, py + 62.0f * k, 3.6f * k, MAP_INFO[map].name, white);
+            text(b, W, H, px + 24.0f * k, py + 112.0f * k, 2.0f * k, MAP_INFO[map].tag, amber);
+            gfx::solidRect(b, px + 24.0f * k, py + 154.0f * k, pw - 48.0f * k, 1.0f * k, W, H, {0.40f, 0.47f, 0.43f, 0.58f});
+            text(b, W, H, px + 24.0f * k, py + 176.0f * k, 1.9f * k, "SURVEY STATUS", muted);
+            text(b, W, H, px + 24.0f * k, py + 210.0f * k, 2.3f * k, "SIGNAL     UNSTABLE", white);
+            text(b, W, H, px + 24.0f * k, py + 248.0f * k, 2.3f * k, "THREAT     UNKNOWN", warn);
+            text(b, W, H, px + 24.0f * k, py + 286.0f * k, 2.0f * k, "OBJECTIVE", muted);
+            wrap(b, W, H, px + 24.0f * k, py + 318.0f * k, pw - 48.0f * k, 1.9f * k, "Locate eight fuse components. Restore power. Find an exit.", white);
+            tracked(b, W, H, 60.0f * k, H - 76.0f * k, 1.7f * k, "WASD MOVE   /   MOUSE LOOK   /   E INTERACT", faint, 1.2f * k);
+            right(b, W, H, W - 54.0f * k, H - 42.0f * k, 1.7f * k, std::string("BUILD ") + MILX_VERSION + "  /  MILX STUDIO", faint);
+        }        } else if (screen == SCR_SETTINGS) {
             float px = 220.0f * k, py = 64.0f * k, pw = 1160.0f * k, ph = 780.0f * k;
             panel(b, W, H, px, py, pw, ph, k, true);
             tracked(b, W, H, px + 30.0f * k, py + 22.0f * k, 1.8f * k, "SYSTEM / 02", dim, 1.8f * k);

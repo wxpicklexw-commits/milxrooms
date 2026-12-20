@@ -636,6 +636,7 @@ uniform float uGrain;
 uniform float uDistort;
 uniform float uAberr;
 uniform float uVignette;
+uniform float uUnderwater;
 
 vec3 viewPosFromDepth(vec2 uv, float d) {
     vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -719,6 +720,8 @@ void main() {
     float r2 = dot(cc, cc);
     vec2 warp = cc * (1.0 + 0.035 * r2 * uDistort) + 0.5;
     vec2 split = cc * r2 * 0.0055 * uAberr;
+    vec2 waterWobble = vec2(sin(uv.y * 83.0 + uTime * 2.6), cos(uv.x * 71.0 - uTime * 2.1));
+    warp += waterWobble * 0.0016 * uUnderwater;
 
     vec3 base = fxaa(warp);
     vec3 col;
@@ -751,13 +754,25 @@ void main() {
     col += vec3(-0.006, -0.002, 0.008) * (1.0 - luma);
     col = pow(clamp(col, 0.0, 1.0), vec3(0.985));
 
+    vec2 waterTexel = 1.0 / max(uRes, vec2(1.0));
+    vec3 submergedBlur = texture(uScene, warp + vec2(waterTexel.x * 2.0, 0.0)).rgb;
+    submergedBlur += texture(uScene, warp - vec2(waterTexel.x * 2.0, 0.0)).rgb;
+    submergedBlur += texture(uScene, warp + vec2(0.0, waterTexel.y * 2.0)).rgb;
+    submergedBlur += texture(uScene, warp - vec2(0.0, waterTexel.y * 2.0)).rgb;
+    submergedBlur *= 0.25;
+    col = mix(col, submergedBlur, 0.22 * uUnderwater);
+    vec3 underwaterColor = col * vec3(0.56, 0.82, 0.96) + vec3(0.008, 0.028, 0.038);
+    float underwaterCaustic = sin(uv.x * 38.0 + uTime * 1.2) * sin(uv.y * 28.0 - uTime * 1.5);
+    underwaterColor += vec3(0.004, 0.018, 0.022) * underwaterCaustic;
+    col = mix(col, underwaterColor, uUnderwater);
+
     // Grain, vignette and a very faint sensor pattern.
     float grain = hash(uv * uRes + vec2(uTime * 137.0, uTime * 91.0)) - 0.5;
-    float grainAmt = 0.009 * uGrain * (1.0 - luma * 0.45);
+    float grainAmt = 0.009 * uGrain * (1.0 - luma * 0.45) + 0.0025 * uUnderwater;
     col += grain * grainAmt;
 
     float vig = smoothstep(1.25, 0.32, length(cc * vec2(1.0, 0.72)) * 1.22);
-    col *= 1.0 - 0.20 * uVignette * (1.0 - vig);
+    col *= 1.0 - (0.20 * uVignette + 0.12 * uUnderwater) * (1.0 - vig);
 
     col = mix(col, vec3(luma), 0.015);
     col += (hash(uv * uRes + uTime * 60.0) - 0.5) / 255.0;

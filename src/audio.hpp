@@ -319,6 +319,7 @@ struct Engine {
     std::atomic<bool> muted{false};
     std::atomic<int> volume{70};
     std::atomic<float> danger{0.0f};
+    std::atomic<float> submerged{0.0f};
     std::atomic<bool> running{false};
 
     std::vector<float> beds[3];
@@ -349,6 +350,8 @@ struct Engine {
 
     float heartTimer = 0.3f;
     float heartSecond = -1.0f;
+    float underwaterL = 0.0f;
+    float underwaterR = 0.0f;
 
     uint32_t rng = 0x51ED270Bu;
     bool assetsBuilt = false;
@@ -523,9 +526,10 @@ struct Engine {
         bedPos = 0;
     }
 
-    void update(float d, bool inWater, bool moving,
+    void update(float d, bool inWater, bool underwater, bool moving,
                 bool sprinting, bool stepped) {
         danger.store(std::clamp(d, 0.0f, 1.0f));
+        submerged.store(underwater ? 1.0f : 0.0f);
 
         if (!stepped || !moving) return;
 
@@ -789,6 +793,15 @@ private:
         const float vol = muted.load()
             ? 0.0f
             : (float)volume.load() / 100.0f;
+        const float wet = submerged.load();
+        const float cutoff = 0.90f + (0.13f - 0.90f) * wet;
+
+        for (int i = 0; i < frames; ++i) {
+            underwaterL += cutoff * (scratch[(size_t)i * 2] - underwaterL);
+            underwaterR += cutoff * (scratch[(size_t)i * 2 + 1] - underwaterR);
+            scratch[(size_t)i * 2] = underwaterL;
+            scratch[(size_t)i * 2 + 1] = underwaterR;
+        }
 
         for (int i = 0; i < frames * CHANNELS; ++i) {
             float s = std::clamp(

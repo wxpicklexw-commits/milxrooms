@@ -400,6 +400,57 @@ inline World buildNeighborhood() {
     add(w, {-4.4f, 2.4f, 145.9f}, {2.4f, 0.7f, 0.10f}, tex::METAL,
         glm::vec3(0.80f, 0.78f, 0.65f), 1.0f, 0.5f, 0.0f, 0.25f, false);
 
+    for (int i = 0; i < 9; ++i) {
+        float z = -126.0f + i * 31.0f;
+        float x = (i % 2 == 0) ? -1.45f : 1.35f;
+        float angle = (i % 3 - 1) * 0.11f;
+        addRot(w, {x, 0.014f, z}, {2.4f + (i % 3) * 0.55f, 0.010f, 0.42f + (i % 2) * 0.22f},
+               tex::METAL, glm::vec3(0.38f, 0.48f, 0.51f), angle, 1.2f, 0.055f, 0.12f, 0.0f, false);
+        addRot(w, {x + 0.35f, 0.016f, z + 0.12f}, {0.72f, 0.008f, 0.20f},
+               tex::METAL, glm::vec3(0.42f, 0.52f, 0.54f), angle - 0.18f, 1.0f, 0.045f, 0.10f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 7; ++i) {
+        float z = -112.0f + i * 36.0f;
+        float x = (i % 2 == 0) ? -2.5f : 2.4f;
+        addRot(w, {x, 0.014f, z}, {3.0f, 0.012f, 0.06f}, tex::ASPHALT,
+               glm::vec3(0.52f, 0.52f, 0.50f), (i % 2 == 0) ? 0.025f : -0.035f,
+               1.0f / 2.0f, 0.98f, 0.0f, 0.0f, false);
+        addRot(w, {x + 0.8f, 0.016f, z + 0.05f}, {1.25f, 0.010f, 0.035f}, tex::ASPHALT,
+               glm::vec3(0.46f, 0.46f, 0.44f), 0.08f, 1.0f / 2.0f, 0.98f, 0.0f, 0.0f, false);
+    }
+
+    for (int side = -1; side <= 1; side += 2) {
+        for (int i = 0; i < 6; ++i) {
+            float z = -120.0f + i * 48.0f;
+            float x = side * 5.0f;
+            add(w, {x, 0.052f, z}, {0.72f, 0.018f, 0.42f}, tex::RUBBER,
+                glm::vec3(0.88f), 1.2f, 0.92f, 0.0f, 0.0f, false);
+            for (int bar = 0; bar < 5; ++bar) {
+                add(w, {x - 0.28f + bar * 0.14f, 0.064f, z}, {0.025f, 0.012f, 0.36f},
+                    tex::METAL, glm::vec3(0.24f), 2.4f, 0.62f, 0.72f, 0.0f, false);
+            }
+        }
+    }
+
+    for (int i = 0; i < 14; ++i) {
+        float z = -132.0f + i * 19.2f;
+        float x = (i % 2 == 0) ? -6.0f : 6.0f;
+        float spread = 0.18f + (i % 3) * 0.12f;
+        addRot(w, {x, 0.012f, z}, {0.24f, 0.008f, 0.12f + spread}, tex::GRASS,
+               glm::vec3(0.42f, 0.34f, 0.16f), (i % 2) ? 0.55f : -0.42f,
+               2.2f, 0.94f, 0.0f, 0.0f, false);
+        addRot(w, {x + 0.28f, 0.014f, z + 0.16f}, {0.18f, 0.008f, 0.10f}, tex::GRASS,
+               glm::vec3(0.34f, 0.31f, 0.15f), -0.35f, 2.4f, 0.94f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 10; ++i) {
+        float z = -124.0f + i * 27.0f;
+        float x = (i % 2 == 0) ? -15.2f : 15.2f;
+        add(w, {x, 0.028f, z}, {1.05f, 0.018f, 1.25f}, tex::MOLD,
+            glm::vec3(0.52f, 0.61f, 0.42f), 0.9f, 0.98f, 0.0f, 0.0f, false);
+    }
+
     // ---- sky --------------------------------------------------------------
     for (int i = 0; i < 120; ++i) {
         const float x = (frand(rng) * 2.0f - 1.0f) * 150.0f;

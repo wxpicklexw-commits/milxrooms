@@ -23,6 +23,18 @@ struct Box {
     float rotY = 0.0f;
 };
 
+struct Cylinder {
+    glm::vec3 pos{0.0f};
+    glm::vec3 scale{0.1f, 1.0f, 0.1f};
+    glm::vec3 rotation{0.0f};
+    glm::vec3 color{1.0f};
+    int mat = tex::METAL;
+    float uv = 1.0f;
+    float rough = 0.7f;
+    float metal = 0.0f;
+    float emissive = 0.0f;
+};
+
 struct Lamp {
     glm::vec3 pos{0.0f};
     glm::vec3 color{1.0f};
@@ -40,6 +52,7 @@ struct World {
     int map = MAP_BACKROOMS;
     std::string name = MAP_INFO[MAP_BACKROOMS].name;
     std::vector<Box> boxes;
+    std::vector<Cylinder> cylinders;
     std::vector<Lamp> lamps;
     std::vector<glm::vec3> stars;
     glm::vec3 spawn{-22.0f, 1.70f, 0.0f};
@@ -90,6 +103,22 @@ inline void addRot(World& w, glm::vec3 pos, glm::vec3 scale, int mat, glm::vec3 
                    float emissive = 0.0f, bool collide = false) {
     add(w, pos, scale, mat, color, uv, rough, metal, emissive, collide);
     w.boxes.back().rotY = rotY;
+}
+
+inline void addCylinder(World& w, glm::vec3 pos, glm::vec3 scale, glm::vec3 rotation,
+                        int mat, glm::vec3 color, float uv = 1.0f, float rough = 0.7f,
+                        float metal = 0.0f, float emissive = 0.0f) {
+    Cylinder c;
+    c.pos = pos;
+    c.scale = scale;
+    c.rotation = rotation;
+    c.mat = mat;
+    c.color = color;
+    c.uv = uv;
+    c.rough = rough;
+    c.metal = metal;
+    c.emissive = emissive;
+    w.cylinders.push_back(c);
 }
 
 // A wall panel between two points; thickness goes into the perpendicular axis.
@@ -538,12 +567,15 @@ inline World buildCombinedWorld() {
         float x = side == 0 ? 7.05f : 31.95f;
         for (int pipe = 0; pipe < 3; ++pipe) {
             float y = 2.25f - pipe * 0.30f;
-            add(w, {x + (pipe - 1) * 0.24f, y, 60.0f}, {0.13f, 0.13f, 29.0f},
-                tex::METAL, glm::vec3(0.48f, 0.54f, 0.56f), 2.4f, 0.56f, 0.66f, 0.0f, false);
+            float px = x + (pipe - 1) * 0.24f;
+            level::addCylinder(w, {px, y, 60.0f}, {0.065f, 29.0f, 0.065f},
+                               {1.5707963f, 0.0f, 0.0f}, tex::METAL,
+                               glm::vec3(0.48f, 0.54f, 0.56f), 2.4f, 0.56f, 0.66f);
             for (int joint = 0; joint < 5; ++joint) {
                 float z = 47.0f + joint * 6.0f;
-                add(w, {x + (pipe - 1) * 0.24f, y, z}, {0.18f, 0.18f, 0.08f},
-                    tex::METAL, glm::vec3(0.30f, 0.34f, 0.35f), 2.6f, 0.62f, 0.7f, 0.0f, false);
+                level::addCylinder(w, {px, y, z}, {0.09f, 0.10f, 0.09f},
+                                   {1.5707963f, 0.0f, 0.0f}, tex::METAL,
+                                   glm::vec3(0.30f, 0.34f, 0.35f), 2.6f, 0.62f, 0.7f);
             }
         }
     }
@@ -614,8 +646,8 @@ inline World buildCombinedWorld() {
     // Columns.
     const glm::vec2 cols[4] = {{13.5f, -12.0f}, {24.5f, -12.0f}, {13.5f, 12.0f}, {24.5f, 12.0f}};
     for (auto& c : cols) {
-        add(w, {c.x, PCEIL * 0.5f, c.y}, {0.75f, PCEIL, 0.75f}, tex::TILE,
-            glm::vec3(0.96f, 0.99f, 0.99f), 1.0f / 2.4f, 0.4f);
+        addCylinder(w, {c.x, PCEIL * 0.5f, c.y}, {0.31f, PCEIL, 0.31f}, {0.0f},
+                    tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f / 2.4f, 0.4f);
         add(w, {c.x, 0.06f, c.y}, {0.92f, 0.12f, 0.92f}, tex::TILE,
             glm::vec3(0.9f, 0.95f, 0.95f), 1.0f / 2.4f, 0.35f);
     }

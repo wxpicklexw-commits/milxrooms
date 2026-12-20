@@ -35,6 +35,8 @@ Section "MILXROOMS" SecMain
   SetOutPath "$INSTDIR"
   File "..\MILXROOMS.exe"
   File "..\README.md"
+  SetOutPath "$INSTDIR\assets"
+  File "..\assets\wailer_face.pgm"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\MILXROOMS"
@@ -55,6 +57,8 @@ SectionEnd
 Section "Uninstall"
   Delete "$INSTDIR\MILXROOMS.exe"
   Delete "$INSTDIR\README.md"
+  Delete "$INSTDIR\assets\wailer_face.pgm"
+  RMDir "$INSTDIR\assets"
   Delete "$INSTDIR\milxrooms.ini"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

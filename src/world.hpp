@@ -979,8 +979,9 @@ inline World buildCombinedWorld() {
     // Lifeguard chair.
     for (int dx = -1; dx <= 1; dx += 2) {
         for (int dz = -1; dz <= 1; dz += 2) {
-            add(w, {7.6f + dx * 0.48f, 1.10f, -13.6f + dz * 0.42f}, {0.08f, 2.20f, 0.08f},
-                tex::METAL, glm::vec3(0.80f), 2.6f, 0.35f, 0.8f, 0.0f, true);
+            addCylinder(w, {7.6f + dx * 0.48f, 1.10f, -13.6f + dz * 0.42f},
+                        {0.08f, 2.20f, 0.08f}, {0.0f},
+                        tex::METAL, glm::vec3(0.80f), 2.6f, 0.35f, 0.8f, 0.0f, true);
         }
     }
     add(w, {7.6f, 2.20f, -13.6f}, {1.20f, 0.10f, 1.05f}, tex::WOOD,

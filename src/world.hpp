@@ -191,7 +191,9 @@ inline World buildCombinedWorld() {
             0.0f, 0.0f, false);
     };
     poolFloor(6.0f, 12.0f, -15.0f, 15.0f);
-    poolFloor(26.0f, 28.0f, -15.0f, 15.0f);
+    poolFloor(26.0f, 26.4f, -15.0f, 15.0f);
+    poolFloor(26.4f, 28.0f, -15.0f, -0.9f);
+    poolFloor(26.4f, 28.0f, 0.9f, 15.0f);
     poolFloor(28.0f, 33.0f, -15.0f, -5.0f);
     poolFloor(28.0f, 33.0f, 5.0f, 15.0f);
     poolFloor(31.5f, 33.0f, -5.0f, 5.0f);

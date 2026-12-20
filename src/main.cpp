@@ -2146,6 +2146,8 @@ int main(int argc, char** argv) {
     destroyRT(gShadow);
     glDeleteBuffers(1, &gCubeVBO);
     glDeleteVertexArrays(1, &gCubeVAO);
+    glDeleteBuffers(1, &gCylinderVBO);
+    glDeleteVertexArrays(1, &gCylinderVAO);
     glDeleteBuffers(1, &gQuadVBO);
     glDeleteVertexArrays(1, &gQuadVAO);
     for (int i = 0; i < P_COUNT; ++i) glDeleteProgram(gProg[i]);

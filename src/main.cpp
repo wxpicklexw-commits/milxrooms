@@ -57,8 +57,8 @@ static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
 static GLuint gProg[P_COUNT] = {};
 static std::unordered_map<std::string, GLint> gUni[P_COUNT];
-static GLuint gCubeVAO = 0, gCubeVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
-static GLsizei gCylinderVertexCount = 0;
+static GLuint gCubeVAO = 0, gCubeVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLsizei gCylinderVertexCount = 0, gSphereVertexCount = 0;
 static GLuint gSpriteVAO = 0, gSpriteVBO = 0;
 static GLuint gFontTex = 0, gGlowTex = 0;
 static RT gScene, gBloomA, gBloomB, gShadow;
@@ -336,6 +336,56 @@ static glm::mat4 cylinderModel(const Cylinder& cylinder) {
     model = glm::rotate(model, cylinder.rotation.x, glm::vec3(1.0f, 0.0f, 0.0f));
     model = glm::rotate(model, cylinder.rotation.z, glm::vec3(0.0f, 0.0f, 1.0f));
     return glm::scale(model, cylinder.scale);
+}
+
+static glm::mat4 sphereModel(const Sphere& sphere) {
+    return glm::scale(glm::translate(glm::mat4(1.0f), sphere.pos), sphere.scale);
+}
+
+static void makeSphereMesh() {
+    std::vector<Vertex> verts;
+    const int segments = 24;
+    const int rings = 16;
+    auto point = [](int iy, int ix, glm::vec3& p, glm::vec3& n, glm::vec2& uv) {
+        float v = (float)iy / (float)rings;
+        float u = (float)ix / (float)segments;
+        float phi = v * 3.14159265f;
+        float theta = u * 6.2831853f;
+        n = glm::vec3(std::sin(phi) * std::cos(theta),
+                      std::cos(phi),
+                      std::sin(phi) * std::sin(theta));
+        p = n * 0.5f;
+        uv = {u, v};
+    };
+    for (int iy = 0; iy < rings; ++iy) {
+        for (int ix = 0; ix < segments; ++ix) {
+            glm::vec3 p00, n00, p10, n10, p01, n01, p11, n11;
+            glm::vec2 uv00, uv10, uv01, uv11;
+            point(iy, ix, p00, n00, uv00);
+            point(iy + 1, ix, p10, n10, uv10);
+            point(iy, ix + 1, p01, n01, uv01);
+            point(iy + 1, ix + 1, p11, n11, uv11);
+            verts.push_back({p00, n00, uv00});
+            verts.push_back({p10, n10, uv10});
+            verts.push_back({p01, n01, uv01});
+            verts.push_back({p01, n01, uv01});
+            verts.push_back({p10, n10, uv10});
+            verts.push_back({p11, n11, uv11});
+        }
+    }
+    gSphereVertexCount = (GLsizei)verts.size();
+    glGenVertexArrays(1, &gSphereVAO);
+    glGenBuffers(1, &gSphereVBO);
+    glBindVertexArray(gSphereVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, gSphereVBO);
+    glBufferData(GL_ARRAY_BUFFER, verts.size() * sizeof(Vertex), verts.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, p));
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, n));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+    glEnableVertexAttribArray(2);
+    glBindVertexArray(0);
 }
 
 static void makeCube() {
@@ -1736,6 +1786,7 @@ int main(int argc, char** argv) {
 
     makeCube();
     makeCylinderMesh();
+    makeSphereMesh();
     makeSpriteAssets();
     gMonsters.init();
     makeViewmodel();

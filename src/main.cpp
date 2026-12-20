@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -36,6 +37,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #endif
 
 static constexpr int START_W = 1600;
@@ -1530,6 +1533,25 @@ static void loadMap(int m) {
 }
 
 int main(int argc, char** argv) {
+    std::error_code pathError;
+    std::filesystem::path executablePath;
+#ifdef _WIN32
+    std::vector<char> executableBuffer(32768);
+    DWORD executableLength = GetModuleFileNameA(nullptr, executableBuffer.data(),
+                                                (DWORD)executableBuffer.size());
+    if (executableLength > 0 && executableLength < executableBuffer.size())
+        executablePath = std::string(executableBuffer.data(), executableLength);
+#elif defined(__APPLE__)
+    uint32_t executableLength = 0;
+    _NSGetExecutablePath(nullptr, &executableLength);
+    std::vector<char> executableBuffer((size_t)executableLength + 1);
+    if (_NSGetExecutablePath(executableBuffer.data(), &executableLength) == 0)
+        executablePath = std::filesystem::weakly_canonical(executableBuffer.data(), pathError);
+#endif
+    if (!executablePath.empty()) {
+        std::filesystem::current_path(executablePath.parent_path(), pathError);
+    }
+
     gSelfTest = (argc > 1 && std::string(argv[1]) == "--selftest");
     std::printf("%s | Prototype %s\n", MILX_TITLE, MILX_VERSION);
 

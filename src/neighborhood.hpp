@@ -251,6 +251,17 @@ inline World buildNeighborhood() {
             glm::vec3(0.44f, 0.32f, 0.20f), 1.0f, 0.9f);
         add(w, {9.4f, 6.9f, z}, {0.10f, 0.70f, 0.10f}, tex::METAL,
             glm::vec3(0.40f), 2.4f, 0.6f, 0.4f, 0.0f, false);
+        addCylinder(w, {10.05f, 7.55f, z}, {0.46f, 0.78f, 0.46f}, {0.0f},
+                    tex::METAL, glm::vec3(0.28f, 0.30f, 0.29f), 2.2f, 0.72f, 0.58f);
+        for (int fin = 0; fin < 3; ++fin) {
+            float fx = 9.74f + fin * 0.30f;
+            addCylinder(w, {fx, 7.55f, z}, {0.045f, 0.68f, 0.045f}, {0.0f},
+                        tex::METAL, glm::vec3(0.22f, 0.24f, 0.23f), 2.2f, 0.72f, 0.52f);
+        }
+        for (int insulator = -1; insulator <= 1; ++insulator) {
+            addCylinder(w, {9.4f + insulator * 0.75f, 8.54f, z}, {0.15f, 0.30f, 0.15f}, {0.0f},
+                        tex::GLASS, glm::vec3(0.72f, 0.77f, 0.74f), 2.0f, 0.38f, 0.22f);
+        }
     }
     for (int span = 0; span < 4; ++span) {
         float z0 = -118.0f + span * 66.0f;

@@ -378,7 +378,7 @@ inline World buildCombinedWorld() {
     std::vector<float> none;
 
     // Outer shell.
-    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, {0.0f}, 3.4f, 2.40f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, glm::vec3(0.0f), 3.4f, 2.40f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, -15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, 15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
 
@@ -421,9 +421,9 @@ inline World buildCombinedWorld() {
     // ---- Pool rooms walls -------------------------------------------------
     const float PCEIL = w.poolCeiling;
     // Divider between the two zones, with one wide doorway.
-    wallAlongZ(w, 6.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.6f, 2.55f,
+    wallAlongZ(w, 6.0f, -15.0f, 15.0f, PCEIL, glm::vec3(0.0f), 3.6f, 2.55f,
                tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, glm::vec3(0.0f), 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, -15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, {19.5f}, 4.0f, 2.55f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongZ(w, 6.0f, 15.0f, 75.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
@@ -688,7 +688,7 @@ inline World buildCombinedWorld() {
     // Columns.
     const glm::vec2 cols[4] = {{13.5f, -12.0f}, {24.5f, -12.0f}, {13.5f, 12.0f}, {24.5f, 12.0f}};
     for (auto& c : cols) {
-        addCylinder(w, {c.x, PCEIL * 0.5f, c.y}, {0.75f, PCEIL, 0.75f}, {0.0f},
+        addCylinder(w, {c.x, PCEIL * 0.5f, c.y}, {0.75f, PCEIL, 0.75f}, glm::vec3(0.0f),
                     tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f / 2.4f, 0.4f, 0.0f, 0.0f, true);
         add(w, {c.x, 0.06f, c.y}, {0.92f, 0.12f, 0.92f}, tex::TILE,
             glm::vec3(0.9f, 0.95f, 0.95f), 1.0f / 2.4f, 0.35f);
@@ -697,7 +697,7 @@ inline World buildCombinedWorld() {
     for (int i = 0; i <= 4; ++i) {
         if (i == 2) continue;
         float z = -4.6f + i * 2.3f;
-        addCylinder(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, {0.0f},
+        addCylinder(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, glm::vec3(0.0f),
                     tex::METAL, glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
     }
     addCylinder(w, {27.55f, 1.06f, -2.9f}, {0.07f, 3.7f, 0.07f}, {1.5707963f, 0.0f, 0.0f},
@@ -707,7 +707,7 @@ inline World buildCombinedWorld() {
 
     for (int i = 0; i < 2; ++i) {
         float z = -3.4f + i * 0.62f;
-        addCylinder(w, {11.55f, 0.30f, z}, {0.06f, 1.20f, 0.06f}, {0.0f},
+        addCylinder(w, {11.55f, 0.30f, z}, {0.06f, 1.20f, 0.06f}, glm::vec3(0.0f),
                     tex::METAL, glm::vec3(0.9f), 3.0f, 0.22f, 0.9f, 0.0f, true);
     }
     for (int i = 0; i < 4; ++i) {
@@ -989,7 +989,7 @@ inline World buildCombinedWorld() {
     for (int dx = -1; dx <= 1; dx += 2) {
         for (int dz = -1; dz <= 1; dz += 2) {
             addCylinder(w, {7.6f + dx * 0.48f, 1.10f, -13.6f + dz * 0.42f},
-                        {0.08f, 2.20f, 0.08f}, {0.0f},
+                        {0.08f, 2.20f, 0.08f}, glm::vec3(0.0f),
                         tex::METAL, glm::vec3(0.80f), 2.6f, 0.35f, 0.8f, 0.0f, true);
         }
     }
@@ -1158,12 +1158,12 @@ inline World buildBackrooms() {
         for (int clamp = 0; clamp < 6; ++clamp) {
             float x = -52.0f + clamp * 5.2f;
             level::addCylinder(w, {x, w.roomsCeiling - 0.11f, z},
-                               {0.13f, 0.09f, 0.13f}, {0.0f},
+                               {0.13f, 0.09f, 0.13f}, glm::vec3(0.0f),
                                tex::METAL, glm::vec3(0.22f, 0.23f, 0.21f), 2.4f, 0.70f, 0.55f);
         }
     }
 
-    level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, {0.0f}, 3.2f, 2.45f,
+    level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, glm::vec3(0.0f), 3.2f, 2.45f,
                       tex::WALLPAPER, glm::vec3(1.0f, 0.99f, 0.94f), 1.0f / 2.2f);
     level::add(w, {6.0f, 1.22f, -1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,
                glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
@@ -1309,7 +1309,7 @@ inline World buildBackrooms() {
                glm::vec3(0.18f, 0.17f, 0.15f), 1.8f, 0.96f);
     level::add(w, {-31.0f, 1.08f, 9.20f}, {0.72f, 0.92f, 0.10f}, tex::CARPET,
                glm::vec3(0.15f, 0.14f, 0.12f), 1.8f, 0.96f);
-    level::addCylinder(w, {-31.0f, 0.30f, 8.9f}, {0.09f, 0.46f, 0.09f}, {0.0f},
+    level::addCylinder(w, {-31.0f, 0.30f, 8.9f}, {0.09f, 0.46f, 0.09f}, glm::vec3(0.0f),
                        tex::METAL, glm::vec3(0.16f, 0.17f, 0.16f), 2.0f, 0.48f, 0.58f);
     for (int leg = 0; leg < 4; ++leg) {
         float sx = (leg % 2 == 0) ? -0.27f : 0.27f;
@@ -1319,7 +1319,7 @@ inline World buildBackrooms() {
     }
     level::add(w, {-30.45f, 0.91f, 8.12f}, {0.64f, 0.035f, 0.28f}, tex::CARDBOARD,
                glm::vec3(0.60f, 0.50f, 0.34f), 1.8f, 0.94f);
-    level::addCylinder(w, {-28.20f, 0.94f, 8.35f}, {0.075f, 0.18f, 0.075f}, {0.0f},
+    level::addCylinder(w, {-28.20f, 0.94f, 8.35f}, {0.075f, 0.18f, 0.075f}, glm::vec3(0.0f),
                        tex::METAL, glm::vec3(0.08f, 0.10f, 0.11f), 2.0f, 0.30f, 0.35f);
     level::addSphere(w, {-28.20f, 1.08f, 8.35f}, {0.10f, 0.11f, 0.10f}, tex::GLASS,
                      glm::vec3(0.92f, 0.78f, 0.54f), 2.0f, 0.18f, 0.05f, 0.65f);

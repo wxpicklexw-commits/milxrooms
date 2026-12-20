@@ -339,8 +339,8 @@ inline World buildNeighborhood() {
         const float x = carSpots[ci].x, z = carSpots[ci].y;
         const glm::vec3 paint = paintCols[(int)(frand(rng) * 5.0f) % 5];
         add(w, {x, 0.62f, z}, {1.85f, 0.62f, 4.4f}, tex::METAL, paint, 1.6f, 0.45f, 0.50f, 0.0f, true);
-        add(w, {x, 1.14f, z - 0.1f}, {1.64f, 0.56f, 2.1f}, tex::METAL,
-            glm::vec3(0.05f, 0.08f, 0.10f), 1.6f, 0.12f, 0.30f);
+        add(w, {x, 1.14f, z - 0.1f}, {1.64f, 0.56f, 2.1f}, tex::GLASS,
+            glm::vec3(0.48f, 0.60f, 0.66f), 1.6f, 0.10f, 0.28f);
         add(w, {x, 1.42f, z - 0.12f}, {1.55f, 0.08f, 1.85f}, tex::METAL, paint, 1.6f, 0.45f, 0.50f);
         for (int dx = -1; dx <= 1; dx += 2) {
             for (int dz = -1; dz <= 1; dz += 2) {
@@ -348,8 +348,8 @@ inline World buildNeighborhood() {
                     glm::vec3(0.06f), 2.0f, 0.95f);
             }
             for (int dz = -1; dz <= 1; dz += 2) {
-                add(w, {x + dx * 0.925f, 1.17f, z + dz * 0.55f}, {0.03f, 0.26f, 0.86f}, tex::METAL,
-                    glm::vec3(0.03f, 0.05f, 0.07f), 1.6f, 0.08f, 0.35f, 0.0f, false);
+                add(w, {x + dx * 0.925f, 1.17f, z + dz * 0.55f}, {0.03f, 0.26f, 0.86f}, tex::GLASS,
+                    glm::vec3(0.28f, 0.38f, 0.42f), 1.6f, 0.08f, 0.35f, 0.0f, false);
             }
             add(w, {x + dx * 1.02f, 1.02f, z + 0.72f}, {0.16f, 0.10f, 0.14f}, tex::METAL,
                 paint, 2.0f, 0.4f, 0.5f, 0.0f, false);

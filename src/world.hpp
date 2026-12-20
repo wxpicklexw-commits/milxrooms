@@ -464,9 +464,13 @@ inline World buildCombinedWorld() {
             float gx = x - 0.42f + gauge * 0.84f;
             level::add(w, {gx, 1.48f, z - 0.42f}, {0.18f, 0.18f, 0.035f}, tex::METAL,
                        glm::vec3(0.76f, 0.80f, 0.80f), 2.0f, 0.35f, 0.12f, 0.0f, false);
+            glm::vec3 indicator = gauge == 0 ? glm::vec3(0.20f, 0.82f, 0.46f)
+                                                   : glm::vec3(0.95f, 0.54f, 0.14f);
+            level::addSphere(w, {gx, 1.50f, z - 0.48f}, {0.11f, 0.11f, 0.07f},
+                             tex::METAL, indicator, 2.0f, 0.18f, 0.12f, 0.95f);
             Lamp status;
             status.pos = {gx, 1.50f, z - 0.56f};
-            status.color = gauge == 0 ? glm::vec3(0.20f, 0.82f, 0.46f) : glm::vec3(0.95f, 0.54f, 0.14f);
+            status.color = indicator;
             status.power = 0.48f;
             status.seed = z + gauge;
             status.flicker = gauge == 1 && i == 2;

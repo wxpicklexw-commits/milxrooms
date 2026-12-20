@@ -588,7 +588,7 @@ static void drawMonsters(const glm::mat4& view, const glm::mat4& proj, const glm
         glUniformMatrix4fv(U(P_MONSTER, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         glUniformMatrix4fv(U(P_MONSTER, "uPart[0]"), monsters::MAX_NODES, GL_FALSE,
                            glm::value_ptr(rig.part[0]));
-        glm::vec3 tint = rig.kind == 0 ? glm::vec3(0.72f, 0.72f, 0.69f) : glm::vec3(0.25f, 0.22f, 0.20f);
+        glm::vec3 tint = rig.kind == 0 ? glm::vec3(0.96f, 0.96f, 0.96f) : glm::vec3(0.48f, 0.42f, 0.38f);
         glm::vec3 eyeCol = rig.kind == 0 ? glm::vec3(1.0f, 0.20f, 0.10f) : glm::vec3(1.0f, 0.34f, 0.08f);
         glUniform3fv(U(P_MONSTER, "uTint"), 1, glm::value_ptr(tint));
         glUniform3fv(U(P_MONSTER, "uEyeColor"), 1, glm::value_ptr(eyeCol));

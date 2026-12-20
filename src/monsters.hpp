@@ -471,19 +471,25 @@ inline void buildMesh(int kind, MeshBuilder& b) {
     b.tube({0.0f, 0.0f, 0.0f}, {0.0f, chestLen, 0.0f}, chestW * 1.05f, chestW * 1.18f, N_CHEST, 8, 3);
     b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.14f, 0.0f}, 0.045f, 0.042f, N_NECK, 6, 2);
     b.ellipsoid({0.0f, 0.0f, 0.0f}, {headR * 0.86f, headR * 1.28f, headR * 0.92f}, N_HEAD, 12, 8);
-    b.ellipsoid({0.0f, -headR * 0.28f, headR * 0.58f}, {headR * 0.50f, headR * 0.34f, headR * 0.46f}, N_HEAD, 8, 5, 2.0f);
-    for (int i = 0; i < 6; ++i) {
-        float x = -0.075f + i * 0.030f;
-        b.cone({x, -headR * 0.28f, headR * 0.86f}, {x, -headR * 0.28f - 0.05f, headR * 0.86f}, 0.014f, N_HEAD, 5);
-    }
+    b.ellipsoid({0.0f, -headR * 0.24f, headR * 0.61f},
+                {headR * 0.62f, headR * 0.44f, headR * 0.48f}, N_HEAD, 12, 7, 2.0f);
+    b.ellipsoid({0.0f, -headR * 0.23f, headR * 0.88f},
+                {headR * 0.34f, headR * 0.055f, headR * 0.035f}, N_HEAD, 12, 5, 2.0f);
     for (int side = 0; side < 2; ++side) {
         float s = side == 0 ? -1.0f : 1.0f;
-        b.ellipsoid({s * headR * 0.34f, headR * 0.22f, headR * 0.84f}, glm::vec3(headR * 0.20f), N_HEAD, 8, 5, 1.0f);
+        b.ellipsoid({s * headR * 0.36f, headR * 0.27f, headR * 0.80f},
+                    {headR * 0.27f, headR * 0.24f, headR * 0.12f}, N_HEAD, 10, 6, 2.0f);
+        b.ellipsoid({s * headR * 0.36f, headR * 0.27f, headR * 0.91f},
+                    {headR * 0.105f, headR * 0.10f, headR * 0.055f}, N_HEAD, 9, 6, 1.0f);
     }
     b.ellipsoid({0.0f, -0.02f, 0.0f}, {headR * 0.66f, headR * 0.46f, headR * 0.78f}, N_JAW, 9, 6);
-    for (int i = 0; i < 4; ++i) {
-        float x = -0.05f + i * 0.033f;
-        b.cone({x, -headR * 0.18f, headR * 0.80f}, {x, -headR * 0.18f + 0.045f, headR * 0.80f}, 0.012f, N_JAW, 5);
+    for (int i = 0; i < 8; ++i) {
+        float x = -0.095f + i * 0.027f;
+        float width = (i == 0 || i == 7) ? 0.014f : 0.018f;
+        b.ellipsoid({x, -headR * 0.15f, headR * 0.91f},
+                    {width, 0.040f + (i % 3) * 0.008f, 0.018f}, N_HEAD, 7, 5, 3.0f);
+        b.ellipsoid({x, -headR * 0.46f, headR * 0.91f},
+                    {width, 0.030f + (i % 2) * 0.010f, 0.018f}, N_HEAD, 7, 5, 3.0f);
     }
     for (int i = 0; i < 3; ++i) {
         b.ellipsoid({0.0f, chestLen * (0.30f + i * 0.17f), 0.0f}, {chestW * 1.22f, 0.012f, chestW * 1.05f}, N_CHEST, 10, 3);

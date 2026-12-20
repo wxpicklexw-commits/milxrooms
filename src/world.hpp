@@ -257,7 +257,13 @@ inline World buildCombinedWorld() {
     poolFloor(31.5f, 33.0f, -5.0f, 5.0f);
     poolFloor(12.0f, 26.0f, -15.0f, -7.0f);
     poolFloor(12.0f, 26.0f, 7.0f, 15.0f);
-    poolFloor(6.0f, 33.0f, 15.0f, 75.0f);
+    poolFloor(6.0f, 13.0f, 15.0f, 45.0f);
+    poolFloor(26.0f, 33.0f, 15.0f, 45.0f);
+    poolFloor(13.0f, 14.6f, 15.0f, 45.0f);
+    poolFloor(24.4f, 26.0f, 15.0f, 45.0f);
+    poolFloor(14.6f, 24.4f, 15.0f, 24.0f);
+    poolFloor(14.6f, 24.4f, 39.0f, 45.0f);
+    poolFloor(6.0f, 33.0f, 45.0f, 75.0f);
 
     add(w, {13.5f, -0.60f, 0.0f}, {3.0f, 0.20f, 14.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);

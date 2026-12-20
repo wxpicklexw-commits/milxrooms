@@ -321,6 +321,17 @@ inline std::vector<float> splashShot() {
     return b;
 }
 
+inline std::vector<float> pumpCycleShot() {
+    std::vector<float> b((size_t)(2.20f * RATE), 0.0f);
+    addTone(b, 0.0f, 48.0f, 2.1f, 2, 0.055f, 0.28f);
+    addTone(b, 0.18f, 92.0f, 1.8f, 1, 0.032f, 0.20f);
+    addTone(b, 0.55f, 56.0f, 1.4f, 2, 0.026f, 0.15f);
+    addNoise(b, 0.0f, 1.9f, 340.0f, 0.095f, 28.0f);
+    addNoise(b, 1.16f, 0.24f, 820.0f, 0.055f, 210.0f);
+    addNoise(b, 1.42f, 0.18f, 540.0f, 0.045f, 150.0f);
+    return b;
+}
+
 inline std::vector<float> deathShot() {
     std::vector<float> b((size_t)(2.30f * RATE), 0.0f);
     addTone(b, 0.0f, 180.0f, 2.2f, 2, 0.16f, 0.22f);
@@ -356,7 +367,7 @@ struct Engine {
     std::atomic<bool> running{false};
 
     std::vector<float> beds[3];
-    std::vector<float> shots[11];
+    std::vector<float> shots[12];
     std::vector<float> thump;
     std::vector<float> underwaterBed;
     size_t underwaterPos = 0;
@@ -597,6 +608,7 @@ struct Engine {
         else if (name == "growl") idx = 8;
         else if (name == "houndstep") idx = 9;
         else if (name == "splash") idx = 10;
+        else if (name == "pump") idx = 11;
 
         if (idx < 0 || shots[idx].empty()) return;
 
@@ -696,6 +708,7 @@ private:
         shots[8] = houndGrowlShot();
         shots[9] = houndStepShot();
         shots[10] = splashShot();
+        shots[11] = pumpCycleShot();
 
         assetsBuilt = true;
     }

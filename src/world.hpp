@@ -199,7 +199,7 @@ inline World buildCombinedWorld() {
     poolFloor(31.5f, 33.0f, -5.0f, 5.0f);
     poolFloor(12.0f, 26.0f, -15.0f, -7.0f);
     poolFloor(12.0f, 26.0f, 7.0f, 15.0f);
-    poolFloor(6.0f, 33.0f, 15.0f, 45.0f);
+    poolFloor(6.0f, 33.0f, 15.0f, 75.0f);
 
     add(w, {13.5f, -0.60f, 0.0f}, {3.0f, 0.20f, 14.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
@@ -306,6 +306,8 @@ inline World buildCombinedWorld() {
         glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
     add(w, {19.5f, w.poolCeiling + 0.10f, 30.0f}, {27.0f, 0.20f, 30.0f}, tex::TILE,
         glm::vec3(0.94f, 0.97f, 0.97f), 1.0f / 0.60f, 0.55f, 0.0f, 0.0f, false);
+    add(w, {19.5f, w.poolCeiling + 0.10f, 60.0f}, {27.0f, 0.20f, 30.0f}, tex::TILE,
+        glm::vec3(0.87f, 0.92f, 0.93f), 1.0f / 0.60f, 0.66f, 0.0f, 0.0f, false);
 
     // ---- Rooms zone walls -------------------------------------------------
     const float CEIL = w.roomsCeiling;
@@ -360,9 +362,10 @@ inline World buildCombinedWorld() {
     wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, {0.0f}, 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, -15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, {19.5f}, 4.0f, 2.55f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongZ(w, 6.0f, 15.0f, 45.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongZ(w, 33.0f, 15.0f, 45.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongX(w, 45.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 6.0f, 15.0f, 75.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 33.0f, 15.0f, 75.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, 45.0f, 6.0f, 33.0f, PCEIL, {19.5f}, 4.4f, 2.55f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongX(w, 75.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
 
     add(w, {19.5f, -1.10f, 31.0f}, {13.0f, 0.20f, 12.0f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
@@ -501,6 +504,95 @@ inline World buildCombinedWorld() {
         add(w, {x, 0.014f, 22.0f + (i % 2) * 1.0f}, {1.20f, 0.008f, 0.42f}, tex::TILE,
             glm::vec3(0.30f, 0.38f, 0.40f), 0.5f, 0.05f, 0.0f, 0.0f, false);
     }
+
+    for (int i = 0; i < 4; ++i) {
+        float z = 49.0f + i * 7.8f;
+        float x = (i % 2 == 0) ? 10.0f : 29.0f;
+        add(w, {x, 2.42f, z}, {0.42f, 0.34f, 0.42f}, tex::METAL,
+            glm::vec3(0.40f, 0.46f, 0.48f), 1.8f, 0.62f, 0.52f, 0.0f, false);
+        add(w, {x, 2.20f, z}, {0.12f, 0.13f, 4.8f}, tex::METAL,
+            glm::vec3(0.35f, 0.40f, 0.42f), 2.0f, 0.6f, 0.65f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = 9.0f + i * 5.25f;
+        ceilingPanel(w, {x, PCEIL - 0.12f, 51.0f}, {1.55f, 1.55f},
+                     glm::vec3(0.78f, 0.87f, 0.90f), 0.62f);
+        Lamp l;
+        l.pos = {x, PCEIL - 0.28f, 51.0f};
+        l.color = {0.56f, 0.73f, 0.82f};
+        l.power = 2.1f;
+        l.seed = 70.0f + i * 1.9f;
+        l.flicker = i == 1 || i == 4;
+        w.lamps.push_back(l);
+        ceilingPanel(w, {x, PCEIL - 0.12f, 68.0f}, {1.55f, 1.55f},
+                     glm::vec3(0.78f, 0.87f, 0.90f), 0.48f);
+        l.pos.z = 68.0f;
+        l.power = 1.7f;
+        l.seed += 8.0f;
+        l.flicker = i == 2;
+        w.lamps.push_back(l);
+    }
+
+    for (int side = 0; side < 2; ++side) {
+        float x = side == 0 ? 7.05f : 31.95f;
+        for (int pipe = 0; pipe < 3; ++pipe) {
+            float y = 2.25f - pipe * 0.30f;
+            add(w, {x + (pipe - 1) * 0.24f, y, 60.0f}, {0.13f, 0.13f, 29.0f},
+                tex::METAL, glm::vec3(0.48f, 0.54f, 0.56f), 2.4f, 0.56f, 0.66f, 0.0f, false);
+            for (int joint = 0; joint < 5; ++joint) {
+                float z = 47.0f + joint * 6.0f;
+                add(w, {x + (pipe - 1) * 0.24f, y, z}, {0.18f, 0.18f, 0.08f},
+                    tex::METAL, glm::vec3(0.30f, 0.34f, 0.35f), 2.6f, 0.62f, 0.7f, 0.0f, false);
+            }
+        }
+    }
+
+    for (int i = 0; i < 3; ++i) {
+        float z = 53.0f + i * 8.0f;
+        float x = (i % 2 == 0) ? 7.20f : 32.80f;
+        add(w, {x, 1.20f, z}, {0.12f, 2.10f, 0.12f}, tex::METAL,
+            glm::vec3(0.34f, 0.40f, 0.42f), 2.2f, 0.62f, 0.58f, 0.0f, false);
+        add(w, {x + (i % 2 == 0 ? 0.10f : -0.10f), 1.10f, z},
+            {0.06f, 1.45f, 1.05f}, tex::METAL,
+            glm::vec3(0.43f, 0.48f, 0.49f), 2.4f, 0.48f, 0.42f, 0.0f, false);
+        for (int vent = 0; vent < 5; ++vent) {
+            add(w, {x + (i % 2 == 0 ? 0.15f : -0.15f), 0.62f + vent * 0.22f, z},
+                {0.045f, 0.035f, 0.80f}, tex::METAL,
+                glm::vec3(0.18f, 0.21f, 0.22f), 2.6f, 0.55f, 0.35f, 0.0f, false);
+        }
+    }
+
+    for (int i = 0; i < 8; ++i) {
+        float x = 10.0f + (i % 4) * 6.3f;
+        float z = 47.6f + (i / 4) * 21.0f;
+        addRot(w, {x, 0.014f, z}, {2.0f, 0.010f, 0.72f}, tex::RUBBER,
+               glm::vec3(0.90f), 0.0f, 1.2f, 0.92f, 0.0f, 0.0f, false);
+        add(w, {x + 1.0f, 0.018f, z + 0.42f}, {0.56f, 0.012f, 0.20f}, tex::MOLD,
+            glm::vec3(0.78f, 0.88f, 0.78f), 0.8f, 0.98f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 4; ++i) {
+        float x = 10.0f + i * 6.3f;
+        add(w, {x, 0.014f, 74.35f}, {0.88f, 0.010f, 0.16f}, tex::METAL,
+            glm::vec3(0.32f, 0.36f, 0.36f), 2.4f, 0.55f, 0.7f, 0.0f, false);
+    }
+
+    w.partSpots = {
+        {8.6f, 0.30f, -12.4f}, {10.2f, 0.30f, 12.6f}, {14.0f, 0.30f, -12.8f},
+        {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},
+        {19.5f, 0.30f, 21.5f}, {23.5f, -0.70f, 34.5f}
+    };
+    w.batterySpots = {
+        {8.4f, 0.28f, -9.2f}, {27.2f, 0.28f, 9.4f}, {13.2f, 0.0f, 0.0f},
+        {10.0f, 0.28f, 40.0f}
+    };
+    w.monsterSpots = {
+        {0, {10.0f, 0.0f, -10.0f}}, {1, {24.0f, 0.0f, 10.0f}},
+        {0, {30.0f, 0.0f, -12.0f}}, {1, {9.0f, 0.0f, 12.0f}},
+        {1, {22.0f, -1.0f, 33.0f}},
+        {0, {15.0f, 0.0f, 63.0f}}
+    };
 
     // Exit vestibule beyond the east wall; the way out.
     add(w, {34.4f, -0.12f, 0.0f}, {2.8f, 0.24f, 3.8f}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f, 0.0f, 0.0f, false);

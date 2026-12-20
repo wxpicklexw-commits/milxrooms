@@ -645,8 +645,16 @@ static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
 
 // ------------------------------------------------------------------ render --
 static glm::vec3 ambientFor(const glm::vec3& eye) {
-    if (gWorld.map == MAP_NEIGHBORHOOD) return glm::vec3(0.24f, 0.28f, 0.38f);
-    if (gWorld.inPool(eye.x)) return glm::vec3(0.18f, 0.23f, 0.255f);
+    if (gWorld.map == MAP_NEIGHBORHOOD) {
+        float wetStreet = std::clamp((std::fabs(eye.x) - 3.5f) * 0.06f, 0.0f, 0.12f);
+        return glm::vec3(0.22f, 0.255f, 0.34f) + glm::vec3(wetStreet * 0.28f, wetStreet * 0.42f, wetStreet * 0.55f);
+    }
+    if (gWorld.map == MAP_POOL) {
+        if (eye.y < gWorld.waterLevel) return glm::vec3(0.038f, 0.105f, 0.145f);
+        if (eye.z > 20.0f) return glm::vec3(0.105f, 0.16f, 0.205f);
+        return glm::vec3(0.18f, 0.23f, 0.255f);
+    }
+    if (eye.x < -24.0f) return glm::vec3(0.074f, 0.074f, 0.058f);
     return glm::vec3(0.105f, 0.095f, 0.066f);
 }
 
@@ -655,6 +663,18 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     bool underwater = gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel;
     glm::vec3 fogColor = gWorld.fogColorAt(eye.x);
     float fogDensity = gWorld.fogDensityAt(eye.x);
+    if (gWorld.map == MAP_BACKROOMS && eye.x < -24.0f) {
+        fogColor = glm::vec3(0.27f, 0.27f, 0.22f);
+        fogDensity = 0.037f;
+    }
+    if (gWorld.map == MAP_POOL && eye.z > 20.0f) {
+        fogColor = glm::vec3(0.35f, 0.52f, 0.58f);
+        fogDensity = 0.026f;
+    }
+    if (underwater) {
+        fogColor = glm::vec3(0.018f, 0.105f, 0.145f);
+        fogDensity = 0.092f;
+    }
 
     float aspect = (float)gScene.w / (float)std::max(gScene.h, 1);
     glm::mat4 proj = glm::perspective(glm::radians(gFov), aspect, 0.05f, gWorld.farPlane);

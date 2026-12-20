@@ -216,15 +216,21 @@ inline World buildCombinedWorld() {
     // Deep basin behind the railing (visual only, not reachable).
     add(w, {29.75f, -2.00f, 0.0f}, {3.7f, 0.20f, 10.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
-    add(w, {27.92f, -0.95f, 0.0f}, {0.22f, 1.90f, 10.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {27.92f, -0.95f, -3.0f}, {0.22f, 1.90f, 4.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {27.92f, -0.95f, 3.0f}, {0.22f, 1.90f, 4.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     add(w, {31.58f, -0.95f, 0.0f}, {0.22f, 1.90f, 10.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     add(w, {29.75f, -0.95f, -5.08f}, {3.6f, 1.90f, 0.22f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     add(w, {29.75f, -0.95f, 5.08f}, {3.6f, 1.90f, 0.22f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
     // Raised coping keeps the deep basin out of reach; it is scenery, not a wade pool.
     add(w, {29.75f, 0.35f, -5.24f}, {4.1f, 0.70f, 0.30f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
     add(w, {29.75f, 0.35f, 5.24f}, {4.1f, 0.70f, 0.30f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
-    add(w, {27.80f, 0.35f, 0.0f}, {0.30f, 0.70f, 10.5f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+    add(w, {27.80f, 0.35f, -3.0f}, {0.30f, 0.70f, 4.0f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+    add(w, {27.80f, 0.35f, 3.0f}, {0.30f, 0.70f, 4.0f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
     add(w, {31.70f, 0.35f, 0.0f}, {0.30f, 0.70f, 10.5f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.35f, 0.34f);
+
+    add(w, {26.75f, -0.375f, 0.0f}, {0.70f, 0.25f, 1.80f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f, 0.34f);
+    add(w, {27.25f, -0.875f, 0.0f}, {0.60f, 0.25f, 1.80f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f, 0.34f);
+    add(w, {27.75f, -1.375f, 0.0f}, {0.60f, 0.25f, 1.80f}, tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f, 0.34f);
 
     // Water surfaces.
     Box water;
@@ -330,11 +336,14 @@ inline World buildCombinedWorld() {
 
     // Railing around the deep basin.
     for (int i = 0; i <= 4; ++i) {
+        if (i == 2) continue;
         float z = -4.6f + i * 2.3f;
         add(w, {27.55f, 0.55f, z}, {0.07f, 1.10f, 0.07f}, tex::METAL,
             glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
     }
-    add(w, {27.55f, 1.06f, 0.0f}, {0.07f, 0.07f, 9.5f}, tex::METAL,
+    add(w, {27.55f, 1.06f, -2.9f}, {0.07f, 0.07f, 3.7f}, tex::METAL,
+        glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
+    add(w, {27.55f, 1.06f, 2.9f}, {0.07f, 0.07f, 3.7f}, tex::METAL,
         glm::vec3(0.92f, 0.94f, 0.95f), 3.0f, 0.25f, 0.85f, 0.0f, true);
 
     // Pool ladder.
@@ -894,7 +903,9 @@ inline float World::floorAt(float x, float z) const {
 
 inline bool World::waterAt(float x, float z) const {
     if (map != MAP_POOL || !hasWater) return false;
-    return x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
+    bool mainBasin = x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
+    bool deepBasin = x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f;
+    return mainBasin || deepBasin;
 }
 
 inline bool World::inPool(float x) const {

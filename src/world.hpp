@@ -1102,6 +1102,19 @@ inline World buildBackrooms() {
     }
     w.cylinders.swap(cylinders);
 
+    for (int side = 0; side < 2; ++side) {
+        float z = side == 0 ? -12.8f : 12.8f;
+        level::addCylinder(w, {-39.0f, w.roomsCeiling - 0.11f, z},
+                           {0.085f, 29.0f, 0.085f}, {0.0f, 0.0f, 1.5707963f},
+                           tex::METAL, glm::vec3(0.34f, 0.35f, 0.31f), 2.2f, 0.62f, 0.52f);
+        for (int clamp = 0; clamp < 6; ++clamp) {
+            float x = -52.0f + clamp * 5.2f;
+            level::addCylinder(w, {x, w.roomsCeiling - 0.11f, z},
+                               {0.13f, 0.09f, 0.13f}, {0.0f},
+                               tex::METAL, glm::vec3(0.22f, 0.23f, 0.21f), 2.4f, 0.70f, 0.55f);
+        }
+    }
+
     level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, {0.0f}, 3.2f, 2.45f,
                       tex::WALLPAPER, glm::vec3(1.0f, 0.99f, 0.94f), 1.0f / 2.2f);
     level::add(w, {6.0f, 1.22f, -1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,

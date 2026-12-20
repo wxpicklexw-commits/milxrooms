@@ -204,7 +204,7 @@ struct Game {
             e.aggro = dist < 17.0f;
             e.yaw = std::atan2(dir.x, dir.z);
             e.speedNow = 0.0f;
-            if (dist < 2.9f) e.attack = std::min(1.0f, e.attack + dt * 3.2f);
+            if (dist < (e.kind == 1 ? 4.6f : 2.9f)) e.attack = std::min(1.0f, e.attack + dt * 3.2f);
             else e.attack = std::max(0.0f, e.attack - dt * 2.4f);
             e.screamTimer = std::max(0.0f, e.screamTimer - dt);
             bool screamNow = watched && dist < 16.0f && e.frozen > 0.55f && e.screamTimer <= 0.0f;
@@ -242,7 +242,7 @@ struct Game {
             }
             if (e.frozen > 0.85f) continue; // held still by the player's gaze
 
-            float speed = (e.kind == 0 ? 1.55f : 2.05f) * (e.aggro ? (e.kind == 0 ? 1.25f : 1.38f) : 0.6f) * speedMul;
+            float speed = (e.kind == 0 ? 1.55f : 2.65f) * (e.aggro ? (e.kind == 0 ? 1.25f : 1.38f) : 0.6f) * speedMul;
             e.speedNow = speed;
             glm::vec3 step(0.0f);
             if (dist < 24.0f) {

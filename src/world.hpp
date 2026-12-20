@@ -648,7 +648,7 @@ inline World buildCombinedWorld() {
     // Columns.
     const glm::vec2 cols[4] = {{13.5f, -12.0f}, {24.5f, -12.0f}, {13.5f, 12.0f}, {24.5f, 12.0f}};
     for (auto& c : cols) {
-        addCylinder(w, {c.x, PCEIL * 0.5f, c.y}, {0.31f, PCEIL, 0.31f}, {0.0f},
+        addCylinder(w, {c.x, PCEIL * 0.5f, c.y}, {0.75f, PCEIL, 0.75f}, {0.0f},
                     tex::TILE, glm::vec3(0.96f, 0.99f, 0.99f), 1.0f / 2.4f, 0.4f, 0.0f, 0.0f, true);
         add(w, {c.x, 0.06f, c.y}, {0.92f, 0.12f, 0.92f}, tex::TILE,
             glm::vec3(0.9f, 0.95f, 0.95f), 1.0f / 2.4f, 0.35f);

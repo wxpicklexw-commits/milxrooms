@@ -592,6 +592,7 @@ static void drawMonsters(const glm::mat4& view, const glm::mat4& proj, const glm
         glm::vec3 eyeCol = rig.kind == 0 ? glm::vec3(1.0f, 0.20f, 0.10f) : glm::vec3(1.0f, 0.34f, 0.08f);
         glUniform3fv(U(P_MONSTER, "uTint"), 1, glm::value_ptr(tint));
         glUniform3fv(U(P_MONSTER, "uEyeColor"), 1, glm::value_ptr(eyeCol));
+        glBindTexture(GL_TEXTURE_2D, rig.kind == 0 ? gMonsters.skin : gMonsters.houndSkin);
         glBindVertexArray(gMonsters.mesh[rig.kind].vao);
         glDrawArrays(GL_TRIANGLES, 0, gMonsters.mesh[rig.kind].count);
     }

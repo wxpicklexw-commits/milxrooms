@@ -378,7 +378,7 @@ inline World buildCombinedWorld() {
     std::vector<float> none;
 
     // Outer shell.
-    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, glm::vec3(0.0f), 3.4f, 2.40f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, {}, 3.4f, 2.40f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, -15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, 15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
 
@@ -421,9 +421,9 @@ inline World buildCombinedWorld() {
     // ---- Pool rooms walls -------------------------------------------------
     const float PCEIL = w.poolCeiling;
     // Divider between the two zones, with one wide doorway.
-    wallAlongZ(w, 6.0f, -15.0f, 15.0f, PCEIL, glm::vec3(0.0f), 3.6f, 2.55f,
+    wallAlongZ(w, 6.0f, -15.0f, 15.0f, PCEIL, {}, 3.6f, 2.55f,
                tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
-    wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, glm::vec3(0.0f), 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
+    wallAlongZ(w, 33.0f, -15.0f, 15.0f, PCEIL, {}, 3.0f, 2.45f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, -15.0f, 6.0f, 33.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongX(w, 15.0f, 6.0f, 33.0f, PCEIL, {19.5f}, 4.0f, 2.55f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
     wallAlongZ(w, 6.0f, 15.0f, 75.0f, PCEIL, none, 0.0f, 0.0f, tex::TILE, poolWallCol, 1.0f / 2.4f, 0.42f);
@@ -1163,7 +1163,7 @@ inline World buildBackrooms() {
         }
     }
 
-    level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, glm::vec3(0.0f), 3.2f, 2.45f,
+    level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, {}, 3.2f, 2.45f,
                       tex::WALLPAPER, glm::vec3(1.0f, 0.99f, 0.94f), 1.0f / 2.2f);
     level::add(w, {6.0f, 1.22f, -1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,
                glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
@@ -1315,7 +1315,7 @@ inline World buildBackrooms() {
         float sx = (leg % 2 == 0) ? -0.27f : 0.27f;
         float sz = (leg < 2) ? -0.27f : 0.27f;
         level::addCylinder(w, {-31.0f + sx, 0.26f, 8.9f + sz}, {0.055f, 0.48f, 0.055f},
-                           {0.0f}, tex::METAL, glm::vec3(0.15f, 0.16f, 0.15f), 2.0f, 0.48f, 0.58f);
+                           glm::vec3(0.0f), tex::METAL, glm::vec3(0.15f, 0.16f, 0.15f), 2.0f, 0.48f, 0.58f);
     }
     level::add(w, {-30.45f, 0.91f, 8.12f}, {0.64f, 0.035f, 0.28f}, tex::CARDBOARD,
                glm::vec3(0.60f, 0.50f, 0.34f), 1.8f, 0.94f);

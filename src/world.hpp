@@ -420,6 +420,13 @@ inline World buildCombinedWorld() {
             glm::vec3(0.94f, 0.98f, 0.99f), 0.85f, 0.28f);
     }
 
+    for (int i = 0; i < 4; ++i) {
+        float z = 37.25f + i * 0.50f;
+        float top = -0.75f + i * 0.25f;
+        add(w, {19.5f, top - 0.125f, z}, {9.8f, 0.25f, 0.50f}, tex::TILE,
+            glm::vec3(0.94f, 0.98f, 0.99f), 0.85f, 0.28f);
+    }
+
     for (int side = 0; side < 2; ++side) {
         float x = side == 0 ? 12.2f : 26.8f;
         add(w, {x, 1.52f, 31.0f}, {0.12f, 0.20f, 1.40f}, tex::METAL,
@@ -1146,6 +1153,10 @@ inline float World::floorAt(float x, float z) const {
     if (x >= 14.6f && x <= 24.4f && z >= 24.5f && z < 25.0f) return -0.50f;
     if (x >= 14.6f && x <= 24.4f && z >= 25.0f && z < 25.5f) return -0.75f;
     if (x >= 13.0f && x <= 26.0f && z >= 25.5f && z <= 37.0f) return -1.00f;
+    if (x >= 14.6f && x <= 24.4f && z > 37.0f && z <= 37.5f) return -0.75f;
+    if (x >= 14.6f && x <= 24.4f && z > 37.5f && z <= 38.0f) return -0.50f;
+    if (x >= 14.6f && x <= 24.4f && z > 38.0f && z <= 38.5f) return -0.25f;
+    if (x >= 14.6f && x <= 24.4f && z > 38.5f && z <= 39.0f) return 0.0f;
     if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
     if (x >= 15.0f && x < 25.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
     if (x >= 25.0f && x < 25.5f && std::fabs(z) < 0.90f) return -0.50f;

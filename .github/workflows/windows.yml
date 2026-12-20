@@ -32,6 +32,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-glfw
             mingw-w64-ucrt-x86_64-glew
+            mingw-w64-ucrt-x86_64-glm
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-nsis
 
@@ -44,9 +45,9 @@ jobs:
       - name: Verify release files
         run: |
           test -s MILXROOMS.exe
-          test -s dist/MILXROOMS_Setup_1.0.0.exe
+          test -n "$(find dist -maxdepth 1 -type f -name 'MILXROOMS_Setup_*.exe' -print -quit)"
           file MILXROOMS.exe
-          file dist/MILXROOMS_Setup_1.0.0.exe
+          file dist/MILXROOMS_Setup_*.exe
 
       - name: Upload Windows builds
         uses: actions/upload-artifact@v4
@@ -54,6 +55,6 @@ jobs:
           name: MILXROOMS-Windows-x64
           path: |
             MILXROOMS.exe
-            dist/MILXROOMS_Setup_1.0.0.exe
+            dist/MILXROOMS_Setup_*.exe
           if-no-files-found: error
           retention-days: 30

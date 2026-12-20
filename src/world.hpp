@@ -1305,6 +1305,25 @@ inline World buildBackrooms() {
     level::add(w, {-29.1f, 0.92f, 8.2f}, {0.12f, 0.18f, 0.12f}, tex::METAL,
                glm::vec3(0.20f, 0.21f, 0.20f), 2.0f, 0.46f, 0.64f, 0.0f, false);
 
+    level::add(w, {-31.0f, 0.54f, 8.9f}, {0.72f, 0.12f, 0.72f}, tex::CARPET,
+               glm::vec3(0.18f, 0.17f, 0.15f), 1.8f, 0.96f);
+    level::add(w, {-31.0f, 1.08f, 9.20f}, {0.72f, 0.92f, 0.10f}, tex::CARPET,
+               glm::vec3(0.15f, 0.14f, 0.12f), 1.8f, 0.96f);
+    level::addCylinder(w, {-31.0f, 0.30f, 8.9f}, {0.09f, 0.46f, 0.09f}, {0.0f},
+                       tex::METAL, glm::vec3(0.16f, 0.17f, 0.16f), 2.0f, 0.48f, 0.58f);
+    for (int leg = 0; leg < 4; ++leg) {
+        float sx = (leg % 2 == 0) ? -0.27f : 0.27f;
+        float sz = (leg < 2) ? -0.27f : 0.27f;
+        level::addCylinder(w, {-31.0f + sx, 0.26f, 8.9f + sz}, {0.055f, 0.48f, 0.055f},
+                           {0.0f}, tex::METAL, glm::vec3(0.15f, 0.16f, 0.15f), 2.0f, 0.48f, 0.58f);
+    }
+    level::add(w, {-30.45f, 0.91f, 8.12f}, {0.64f, 0.035f, 0.28f}, tex::CARDBOARD,
+               glm::vec3(0.60f, 0.50f, 0.34f), 1.8f, 0.94f);
+    level::addCylinder(w, {-28.20f, 0.94f, 8.35f}, {0.075f, 0.18f, 0.075f}, {0.0f},
+                       tex::METAL, glm::vec3(0.08f, 0.10f, 0.11f), 2.0f, 0.30f, 0.35f);
+    level::addSphere(w, {-28.20f, 1.08f, 8.35f}, {0.10f, 0.11f, 0.10f}, tex::GLASS,
+                     glm::vec3(0.92f, 0.78f, 0.54f), 2.0f, 0.18f, 0.05f, 0.65f);
+
     for (int cabinet = 0; cabinet < 2; ++cabinet) {
         float x = -25.7f;
         float z = 4.3f + cabinet * 3.0f;

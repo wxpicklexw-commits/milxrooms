@@ -1404,7 +1404,7 @@ static void updatePlayer(float dt) {
     for (const auto& e : gGame.entities) nearest = std::min(nearest, glm::length(e.pos - gEye));
     gDanger = nearest;
     float danger = std::clamp(1.0f - (nearest - 2.0f) / 22.0f, 0.0f, 1.0f);
-    gAudio.update(danger, wading, moving, sprinting, gStep);
+    gAudio.update(danger, wading, underwater, moving, sprinting, gStep);
 }
 
 static void saveScreenshot(const char* path, int w, int h) {

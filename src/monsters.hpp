@@ -401,7 +401,7 @@ inline void buildMesh(int kind, MeshBuilder& b) {
         b.ellipsoid({0.0f, 0.0f, 0.06f}, {0.25f, 0.23f, 0.29f}, N_HEAD, 16, 10);
         b.ellipsoid({0.0f, -0.075f, 0.31f}, {0.17f, 0.13f, 0.28f}, N_HEAD, 12, 8);
         b.ellipsoid({0.0f, -0.025f, 0.55f}, {0.105f, 0.075f, 0.095f}, N_HEAD, 10, 6, 0.0f);
-        b.ellipsoid({0.0f, -0.13f, 0.19f}, {0.18f, 0.085f, 0.28f}, N_JAW, 12, 7);
+        b.ellipsoid({0.0f, -0.13f, 0.19f}, {0.18f, 0.085f, 0.28f}, N_JAW, 12, 7, 2.0f);
         b.ellipsoid({0.0f, -0.085f, 0.625f}, {0.065f, 0.048f, 0.052f}, N_HEAD, 10, 6);
         for (int side = 0; side < 2; ++side) {
             float s = side == 0 ? -1.0f : 1.0f;
@@ -540,9 +540,9 @@ struct Library {
                     px[i + 2] = (uint8_t)std::clamp(66.0f * k, 0.0f, 255.0f);
                 } else {
                     float k = (0.82f + 0.26f * m) * (0.96f + 0.06f * pore) * (1.0f - 0.34f * vein) * (1.0f - 0.22f * blotch);
-                    px[i + 0] = (uint8_t)std::clamp(170.0f * k, 0.0f, 255.0f);
-                    px[i + 1] = (uint8_t)std::clamp(164.0f * k, 0.0f, 255.0f);
-                    px[i + 2] = (uint8_t)std::clamp(146.0f * k, 0.0f, 255.0f);
+                    px[i + 0] = (uint8_t)std::clamp(174.0f * k, 0.0f, 255.0f);
+                    px[i + 1] = (uint8_t)std::clamp(174.0f * k, 0.0f, 255.0f);
+                    px[i + 2] = (uint8_t)std::clamp(174.0f * k, 0.0f, 255.0f);
                 }
                 px[i + 3] = 255;
             }

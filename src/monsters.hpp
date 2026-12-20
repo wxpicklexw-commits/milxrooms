@@ -225,9 +225,9 @@ struct Rig {
             headR = 0.23f; shoulderW = 0.22f; armUpper = 0.62f; armLower = 0.68f; armR = 0.050f;
             thighLen = 0.52f; shinLen = 0.50f; legR = 0.068f; tendrils = 7;
         } else {
-            hipY = 0.86f; torsoLen = 0.42f; chestLen = 0.36f; chestW = 0.34f;
-            headR = 0.22f; shoulderW = 0.36f; armUpper = 0.52f; armLower = 0.58f; armR = 0.10f;
-            thighLen = 0.42f; shinLen = 0.44f; legR = 0.10f; tendrils = 0;
+            hipY = 0.80f; torsoLen = 0.30f; chestLen = 0.32f; chestW = 0.36f;
+            headR = 0.24f; shoulderW = 0.31f; armUpper = 0.30f; armLower = 0.27f; armR = 0.11f;
+            thighLen = 0.30f; shinLen = 0.27f; legR = 0.12f; tendrils = 1;
         }
         nodes.assign((size_t)(N_TENDRIL0 + tendrils), Node{});
         nodes[N_HIPS].parent = -1;
@@ -248,7 +248,7 @@ struct Rig {
         nodes[N_THIGH_R].parent = N_HIPS;
         nodes[N_KNEE_R].parent = N_THIGH_R;
         nodes[N_FOOT_R].parent = N_KNEE_R;
-        for (int i = 0; i < tendrils; ++i) nodes[N_TENDRIL0 + i].parent = N_CHEST;
+        for (int i = 0; i < tendrils; ++i) nodes[N_TENDRIL0 + i].parent = type == 0 ? N_CHEST : N_TORSO;
         phase = 0.0f;
         walk = frozen = attack = scream = headYaw = 0.0f;
         compute();
@@ -282,63 +282,96 @@ struct Rig {
         auto RY = [](float a) { return glm::rotate(glm::mat4(1.0f), a, glm::vec3(0.0f, 1.0f, 0.0f)); };
         auto RZ = [](float a) { return glm::rotate(glm::mat4(1.0f), a, glm::vec3(0.0f, 0.0f, 1.0f)); };
 
-        float hipsBob = std::fabs(swing) * 0.035f * walk + breath * 0.012f;
-        float hipsRoll = swing * 0.055f * walk;
-        float torsoY = -swing * 0.09f * walk;
-        float torsoZ = swing * 0.03f * walk;
-        float torsoX = heavy ? 0.28f : 0.10f;
-        float chestY = swing * 0.12f * walk;
-        float chestX = heavy ? 0.12f : 0.0f;
-        float chestScale = 1.0f + breath * 0.012f + scream * 0.04f;
-        float neckX = (heavy ? -0.25f : -0.12f) - 0.08f - scream * 0.20f;
-        float headX = (heavy ? -0.12f : 0.0f) + (scream > 0.1f ? -0.42f * scream : -0.05f) +
-                      std::sin(phase * 0.41f) * 0.06f * frozen;
-        float headZ = frozen > 0.05f ? (0.30f + std::sin(phase * 0.29f) * 0.05f) * frozen : swing * 0.06f * walk;
-        float jawX = 0.12f + scream * 0.70f + std::sin(phase * 0.70f) * 0.04f * frozen;
+        if (heavy) {
+            float bob = std::fabs(swing) * 0.025f * walk + breath * 0.010f;
+            float stride = swing * 0.72f * walk;
+            nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + bob, 0.0f)) * RZ(swing * 0.018f * walk);
+            nodes[N_TORSO].local = RX(std::sin(phase * 0.5f) * 0.025f * walk);
+            nodes[N_CHEST].local = T(glm::vec3(0.0f, 0.0f, 0.30f)) *
+                                   RY(std::sin(phase * 0.7f) * 0.035f + attack * 0.06f);
+            nodes[N_NECK].local = T(glm::vec3(0.0f, 0.02f, 0.32f)) * RX(-0.08f - attack * 0.18f - scream * 0.10f);
+            nodes[N_HEAD].local = T(glm::vec3(0.0f, 0.02f, 0.27f)) *
+                                  RY(headYaw * 0.78f) * RX(std::sin(phase * 0.42f) * 0.035f - attack * 0.10f);
+            nodes[N_JAW].local = T(glm::vec3(0.0f, -0.12f, 0.18f)) *
+                                 RX(0.10f + attack * 0.30f + scream * 0.42f);
 
-        nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + hipsBob, 0.0f)) * RZ(hipsRoll);
-        nodes[N_TORSO].local = RX(torsoX) * RY(torsoY) * RZ(torsoZ);
-        nodes[N_CHEST].local = T(glm::vec3(0.0f, torsoLen, 0.0f)) * RX(chestX) * RY(chestY) *
-                               glm::scale(glm::mat4(1.0f), glm::vec3(chestScale));
-        nodes[N_NECK].local = T(glm::vec3(0.0f, chestLen, 0.0f)) * RX(neckX);
-        nodes[N_HEAD].local = T(glm::vec3(0.0f, 0.17f, 0.0f)) * RY(headYaw) * RX(headX) * RZ(headZ);
-        nodes[N_JAW].local = T(glm::vec3(0.0f, -headR * 0.45f, headR * 0.22f)) * RX(jawX);
+            for (int side = 0; side < 2; ++side) {
+                float s = side == 0 ? -1.0f : 1.0f;
+                float phaseOffset = s < 0.0f ? 3.14159265f : 0.0f;
+                int sh = side == 0 ? N_SHOULDER_L : N_SHOULDER_R;
+                int el = side == 0 ? N_ELBOW_L : N_ELBOW_R;
+                int hd = side == 0 ? N_HAND_L : N_HAND_R;
+                int th = side == 0 ? N_THIGH_L : N_THIGH_R;
+                int kn = side == 0 ? N_KNEE_L : N_KNEE_R;
+                int ft = side == 0 ? N_FOOT_L : N_FOOT_R;
+                float fore = std::sin(phase + phaseOffset) * 0.72f * walk;
+                float hind = std::sin(phase + phaseOffset + 3.14159265f) * 0.72f * walk;
+                nodes[sh].local = T(glm::vec3(s * shoulderW, -0.13f, 0.16f)) * RX(fore);
+                nodes[el].local = T(glm::vec3(0.0f, -armUpper, 0.0f)) * RX(std::max(0.0f, -fore) * 0.55f);
+                nodes[hd].local = T(glm::vec3(0.0f, -armLower, 0.04f));
+                nodes[th].local = T(glm::vec3(s * 0.27f, -0.10f, -0.44f)) * RX(hind);
+                nodes[kn].local = T(glm::vec3(0.0f, -thighLen, 0.0f)) * RX(std::max(0.0f, hind) * 0.66f);
+                nodes[ft].local = T(glm::vec3(0.0f, -shinLen, 0.0f));
+            }
+            nodes[N_TENDRIL0].local = T(glm::vec3(0.0f, 0.04f, -0.67f)) *
+                                      RX(std::sin(phase * 0.8f) * 0.34f + attack * 0.18f) *
+                                      RZ(std::sin(phase * 0.55f) * 0.16f);
+        } else {
+            float hipsBob = std::fabs(swing) * 0.035f * walk + breath * 0.012f;
+            float hipsRoll = swing * 0.055f * walk;
+            float torsoY = -swing * 0.09f * walk;
+            float torsoZ = swing * 0.03f * walk;
+            float chestY = swing * 0.12f * walk;
+            float chestScale = 1.0f + breath * 0.012f + scream * 0.04f;
+            float neckX = -0.20f - scream * 0.20f;
+            float headX = (scream > 0.1f ? -0.42f * scream : -0.05f) +
+                          std::sin(phase * 0.41f) * 0.06f * frozen;
+            float headZ = frozen > 0.05f ? (0.30f + std::sin(phase * 0.29f) * 0.05f) * frozen : swing * 0.06f * walk;
+            float jawX = 0.12f + scream * 0.70f + std::sin(phase * 0.70f) * 0.04f * frozen;
 
-        for (int side = 0; side < 2; ++side) {
-            float s = side == 0 ? -1.0f : 1.0f;
-            int sh = side == 0 ? N_SHOULDER_L : N_SHOULDER_R;
-            int el = side == 0 ? N_ELBOW_L : N_ELBOW_R;
-            int hd = side == 0 ? N_HAND_L : N_HAND_R;
-            float swingAmp = 0.45f * walk;
-            float shX = -swing * swingAmp * s + attack * -1.15f + scream * -0.5f;
-            float shZ = s * ((heavy ? 0.28f : 0.08f) + 0.22f * attack + 0.34f * scream) - swing * 0.2f * walk * s;
-            float elX = (heavy ? 0.35f : 0.25f) + std::max(0.0f, swing * s) * 0.5f * walk +
-                        attack * 0.9f + scream * 0.6f;
-            nodes[sh].local = T(glm::vec3(s * shoulderW, chestLen * 0.92f, 0.0f)) * RZ(shZ) * RX(shX);
-            nodes[el].local = T(glm::vec3(0.0f, -armUpper, 0.0f)) * RX(elX);
-            nodes[hd].local = T(glm::vec3(0.0f, -armLower, 0.0f)) *
-                              RX(-0.2f + std::sin(phase * 0.55f + s) * 0.08f) *
-                              RZ(std::sin(phase * 0.44f + s * 2.0f) * 0.12f);
-        }
+            nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + hipsBob, 0.0f)) * RZ(hipsRoll);
+            nodes[N_TORSO].local = RX(0.10f) * RY(torsoY) * RZ(torsoZ);
+            nodes[N_CHEST].local = T(glm::vec3(0.0f, torsoLen, 0.0f)) * RY(chestY) *
+                                   glm::scale(glm::mat4(1.0f), glm::vec3(chestScale));
+            nodes[N_NECK].local = T(glm::vec3(0.0f, chestLen, 0.0f)) * RX(neckX);
+            nodes[N_HEAD].local = T(glm::vec3(0.0f, 0.17f, 0.0f)) * RY(headYaw) * RX(headX) * RZ(headZ);
+            nodes[N_JAW].local = T(glm::vec3(0.0f, -headR * 0.45f, headR * 0.22f)) * RX(jawX);
 
-        for (int side = 0; side < 2; ++side) {
-            float s = side == 0 ? -1.0f : 1.0f;
-            int th = side == 0 ? N_THIGH_L : N_THIGH_R;
-            int kn = side == 0 ? N_KNEE_L : N_KNEE_R;
-            int ft = side == 0 ? N_FOOT_L : N_FOOT_R;
-            float ph = phase + (s > 0.0f ? 0.0f : 3.14159265f);
-            nodes[th].local = T(glm::vec3(s * 0.11f, -0.06f, 0.0f)) * RX(std::sin(ph) * 0.62f * walk);
-            nodes[kn].local = T(glm::vec3(0.0f, -thighLen, 0.0f)) *
-                              RX(std::max(0.0f, std::sin(ph + 1.2f)) * 0.85f * walk);
-            nodes[ft].local = T(glm::vec3(0.0f, -shinLen, 0.0f)) * RX(-std::sin(ph) * 0.25f * walk);
-        }
+            for (int side = 0; side < 2; ++side) {
+                float s = side == 0 ? -1.0f : 1.0f;
+                int sh = side == 0 ? N_SHOULDER_L : N_SHOULDER_R;
+                int el = side == 0 ? N_ELBOW_L : N_ELBOW_R;
+                int hd = side == 0 ? N_HAND_L : N_HAND_R;
+                float swingAmp = 0.45f * walk;
+                float shX = -swing * swingAmp * s + attack * -1.15f + scream * -0.5f;
+                float shZ = s * (0.08f + 0.34f * scream) - swing * 0.2f * walk * s;
+                float elX = 0.25f + std::max(0.0f, swing * s) * 0.5f * walk + attack * 0.9f + scream * 0.6f;
+                nodes[sh].local = T(glm::vec3(s * shoulderW, chestLen * 0.92f, 0.0f)) * RZ(shZ) * RX(shX);
+                nodes[el].local = T(glm::vec3(0.0f, -armUpper, 0.0f)) * RX(elX);
+                nodes[hd].local = T(glm::vec3(0.0f, -armLower, 0.0f)) *
+                                  RX(-0.2f + std::sin(phase * 0.55f + s) * 0.08f) *
+                                  RZ(std::sin(phase * 0.44f + s * 2.0f) * 0.12f);
+            }
 
-        for (int i = 0; i < tendrils; ++i) {
-            float ph = phase * 0.5f + i * 1.3f;
-            nodes[N_TENDRIL0 + i].local =
-                T(glm::vec3((i - 3) * 0.065f, chestLen * 0.70f, -chestW * 0.85f)) *
-                RX(0.35f + std::sin(ph) * 0.22f + scream * 0.5f) *
-                RZ(std::sin(ph * 0.7f) * 0.25f);
+            for (int side = 0; side < 2; ++side) {
+                float s = side == 0 ? -1.0f : 1.0f;
+                int th = side == 0 ? N_THIGH_L : N_THIGH_R;
+                int kn = side == 0 ? N_KNEE_L : N_KNEE_R;
+                int ft = side == 0 ? N_FOOT_L : N_FOOT_R;
+                float ph = phase + (s > 0.0f ? 0.0f : 3.14159265f);
+                nodes[th].local = T(glm::vec3(s * 0.11f, -0.06f, 0.0f)) * RX(std::sin(ph) * 0.62f * walk);
+                nodes[kn].local = T(glm::vec3(0.0f, -thighLen, 0.0f)) *
+                                  RX(std::max(0.0f, std::sin(ph + 1.2f)) * 0.85f * walk);
+                nodes[ft].local = T(glm::vec3(0.0f, -shinLen, 0.0f)) * RX(-std::sin(ph) * 0.25f * walk);
+            }
+
+            for (int i = 0; i < tendrils; ++i) {
+                float ph = phase * 0.5f + i * 1.3f;
+                nodes[N_TENDRIL0 + i].local =
+                    T(glm::vec3((i - 3) * 0.065f, chestLen * 0.70f, -chestW * 0.85f)) *
+                    RX(0.35f + std::sin(ph) * 0.22f + scream * 0.5f) *
+                    RZ(std::sin(ph * 0.7f) * 0.25f);
+            }
         }
 
         for (size_t i = 0; i < nodes.size(); ++i) {
@@ -360,74 +393,85 @@ struct Rig {
 
 // Geometry is shared between instances of the same kind.
 inline void buildMesh(int kind, MeshBuilder& b) {
-    const bool heavy = kind == 1;
-    const float torsoLen = heavy ? 0.42f : 0.52f;
-    const float chestLen = heavy ? 0.36f : 0.44f;
-    const float chestW = heavy ? 0.34f : 0.17f;
-    const float shoulderW = heavy ? 0.40f : 0.20f;
-    const float headR = heavy ? 0.22f : 0.23f;
-    const float armUpper = heavy ? 0.52f : 0.62f;
-    const float armLower = heavy ? 0.58f : 0.68f;
-    const float armR = heavy ? 0.10f : 0.050f;
-    const float thighLen = heavy ? 0.42f : 0.52f;
-    const float shinLen = heavy ? 0.44f : 0.50f;
-    const float legR = heavy ? 0.10f : 0.068f;
+    if (kind == 1) {
+        b.ellipsoid({0.0f, 0.0f, 0.0f}, {0.42f, 0.30f, 0.76f}, N_TORSO, 18, 12);
+        b.ellipsoid({0.0f, 0.015f, 0.34f}, {0.39f, 0.31f, 0.40f}, N_CHEST, 16, 10);
+        b.ellipsoid({0.0f, 0.025f, 0.05f}, {0.25f, 0.24f, 0.34f}, N_NECK, 14, 9);
+        b.ellipsoid({0.0f, 0.0f, 0.06f}, {0.25f, 0.23f, 0.29f}, N_HEAD, 16, 10);
+        b.ellipsoid({0.0f, -0.075f, 0.31f}, {0.17f, 0.13f, 0.28f}, N_HEAD, 12, 8);
+        b.ellipsoid({0.0f, -0.025f, 0.55f}, {0.105f, 0.075f, 0.095f}, N_HEAD, 10, 6, 0.0f);
+        b.ellipsoid({0.0f, -0.13f, 0.19f}, {0.18f, 0.085f, 0.28f}, N_JAW, 12, 7);
+        b.ellipsoid({0.0f, -0.085f, 0.625f}, {0.065f, 0.048f, 0.052f}, N_HEAD, 10, 6);
+        for (int side = 0; side < 2; ++side) {
+            float s = side == 0 ? -1.0f : 1.0f;
+            b.ellipsoid({s * 0.175f, 0.13f, 0.22f}, {0.052f, 0.055f, 0.045f}, N_HEAD, 10, 7, 1.0f);
+            b.cone({s * 0.17f, 0.18f, -0.035f}, {s * 0.21f, 0.49f, -0.08f}, 0.115f, N_HEAD, 8);
+            b.ellipsoid({s * 0.30f, -0.02f, -0.42f}, {0.17f, 0.19f, 0.21f}, N_TORSO, 10, 7);
+        }
+        for (int rib = 0; rib < 4; ++rib) {
+            float z = -0.36f + rib * 0.20f;
+            b.ellipsoid({0.0f, -0.08f, z}, {0.39f, 0.035f, 0.055f}, N_TORSO, 12, 4);
+        }
+        for (int side = 0; side < 2; ++side) {
+            float s = side == 0 ? -1.0f : 1.0f;
+            int sh = side == 0 ? N_SHOULDER_L : N_SHOULDER_R;
+            int el = side == 0 ? N_ELBOW_L : N_ELBOW_R;
+            int hd = side == 0 ? N_HAND_L : N_HAND_R;
+            int th = side == 0 ? N_THIGH_L : N_THIGH_R;
+            int kn = side == 0 ? N_KNEE_L : N_KNEE_R;
+            int ft = side == 0 ? N_FOOT_L : N_FOOT_R;
+            b.ellipsoid({0.0f, -0.03f, 0.0f}, {0.125f, 0.14f, 0.13f}, sh, 10, 7);
+            b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.30f, 0.02f}, 0.105f, 0.082f, sh, 9, 4);
+            b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.27f, 0.0f}, 0.082f, 0.070f, el, 9, 4);
+            b.ellipsoid({0.0f, -0.035f, 0.075f}, {0.105f, 0.075f, 0.15f}, hd, 10, 7);
+            b.ellipsoid({0.0f, -0.02f, 0.0f}, {0.15f, 0.15f, 0.18f}, th, 10, 7);
+            b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.30f, -0.04f}, 0.135f, 0.095f, th, 9, 4);
+            b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -0.27f, 0.0f}, 0.095f, 0.075f, kn, 9, 4);
+            b.ellipsoid({0.0f, -0.02f, 0.06f}, {0.125f, 0.075f, 0.16f}, ft, 10, 7);
+        }
+        b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.05f, -0.48f}, 0.095f, 0.025f, N_TENDRIL0, 9, 5);
+        b.ellipsoid({0.0f, 0.05f, -0.49f}, {0.04f, 0.04f, 0.07f}, N_TENDRIL0, 8, 5);
+        return;
+    }
 
-    // spine
+    const float torsoLen = 0.52f;
+    const float chestLen = 0.44f;
+    const float chestW = 0.17f;
+    const float shoulderW = 0.20f;
+    const float headR = 0.23f;
+    const float armUpper = 0.62f;
+    const float armLower = 0.68f;
+    const float armR = 0.050f;
+    const float thighLen = 0.52f;
+    const float shinLen = 0.50f;
+    const float legR = 0.068f;
+
     b.tube({0.0f, 0.0f, 0.0f}, {0.0f, torsoLen, 0.0f}, chestW * 0.92f, chestW, N_TORSO, 8, 3);
     b.tube({0.0f, 0.0f, 0.0f}, {0.0f, chestLen, 0.0f}, chestW * 1.05f, chestW * 1.18f, N_CHEST, 8, 3);
     b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.14f, 0.0f}, 0.045f, 0.042f, N_NECK, 6, 2);
-
-    // head, maw, teeth, eyes
     b.ellipsoid({0.0f, 0.0f, 0.0f}, {headR * 0.86f, headR * 1.28f, headR * 0.92f}, N_HEAD, 12, 8);
-    b.ellipsoid({0.0f, -headR * 0.28f, headR * 0.58f}, {headR * 0.50f, headR * 0.34f, headR * 0.46f},
-                N_HEAD, 8, 5, 2.0f);
+    b.ellipsoid({0.0f, -headR * 0.28f, headR * 0.58f}, {headR * 0.50f, headR * 0.34f, headR * 0.46f}, N_HEAD, 8, 5, 2.0f);
     for (int i = 0; i < 6; ++i) {
         float x = -0.075f + i * 0.030f;
-        b.cone({x, -headR * 0.28f, headR * 0.86f}, {x, -headR * 0.28f - 0.05f, headR * 0.86f},
-               0.014f, N_HEAD, 5);
+        b.cone({x, -headR * 0.28f, headR * 0.86f}, {x, -headR * 0.28f - 0.05f, headR * 0.86f}, 0.014f, N_HEAD, 5);
     }
     for (int side = 0; side < 2; ++side) {
         float s = side == 0 ? -1.0f : 1.0f;
-        b.ellipsoid({s * headR * 0.34f, headR * 0.22f, headR * 0.84f},
-                    glm::vec3(headR * 0.20f), N_HEAD, 8, 5, 1.0f);
+        b.ellipsoid({s * headR * 0.34f, headR * 0.22f, headR * 0.84f}, glm::vec3(headR * 0.20f), N_HEAD, 8, 5, 1.0f);
     }
     b.ellipsoid({0.0f, -0.02f, 0.0f}, {headR * 0.66f, headR * 0.46f, headR * 0.78f}, N_JAW, 9, 6);
     for (int i = 0; i < 4; ++i) {
         float x = -0.05f + i * 0.033f;
-        b.cone({x, -headR * 0.18f, headR * 0.80f}, {x, -headR * 0.18f + 0.045f, headR * 0.80f},
-               0.012f, N_JAW, 5);
+        b.cone({x, -headR * 0.18f, headR * 0.80f}, {x, -headR * 0.18f + 0.045f, headR * 0.80f}, 0.012f, N_JAW, 5);
     }
-
-    // ribs and silhouette extras
     for (int i = 0; i < 3; ++i) {
-        b.ellipsoid({0.0f, chestLen * (0.30f + i * 0.17f), 0.0f},
-                    {chestW * 1.22f, 0.012f, chestW * 1.05f}, N_CHEST, 10, 3);
+        b.ellipsoid({0.0f, chestLen * (0.30f + i * 0.17f), 0.0f}, {chestW * 1.22f, 0.012f, chestW * 1.05f}, N_CHEST, 10, 3);
     }
-    // Back spines.
     for (int i = 0; i < 5; ++i) {
         float t = (float)i / 4.0f;
         b.cone({0.0f, chestLen * (0.18f + t * 0.72f), -chestW * 0.92f},
-               {0.0f, chestLen * (0.18f + t * 0.72f) + 0.10f, -chestW * 1.45f},
-               0.024f, N_CHEST, 5);
+               {0.0f, chestLen * (0.18f + t * 0.72f) + 0.10f, -chestW * 1.45f}, 0.024f, N_CHEST, 5);
     }
-    if (heavy) {
-        b.ellipsoid({0.0f, chestLen * 0.55f, -chestW * 0.72f}, {0.30f, 0.24f, 0.22f}, N_CHEST, 10, 6);
-        for (int side = 0; side < 2; ++side) {
-            float s = side == 0 ? -1.0f : 1.0f;
-            b.cone({s * shoulderW, chestLen * 0.92f, 0.0f},
-                   {s * (shoulderW + 0.20f), chestLen * 1.08f, -0.06f},
-                   0.055f, N_CHEST, 5);
-        }
-    } else {
-        for (int side = 0; side < 2; ++side) {
-            float s = side == 0 ? -1.0f : 1.0f;
-            b.cone({s * chestW * 1.35f, chestLen * 0.82f, 0.0f},
-                   {s * chestW * 1.95f, chestLen * 0.95f, -0.05f}, 0.045f, N_CHEST, 5);
-        }
-    }
-
-    // arms
     for (int side = 0; side < 2; ++side) {
         int sh = side == 0 ? N_SHOULDER_L : N_SHOULDER_R;
         int el = side == 0 ? N_ELBOW_L : N_ELBOW_R;
@@ -435,7 +479,7 @@ inline void buildMesh(int kind, MeshBuilder& b) {
         b.ellipsoid({0.0f, 0.0f, 0.0f}, glm::vec3(armR * 1.3f), sh, 8, 5);
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -armUpper, 0.0f}, armR, armR * 0.9f, sh, 7, 3);
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -armLower, 0.0f}, armR * 0.9f, armR * 0.75f, el, 7, 3);
-        b.ellipsoid({0.0f, -0.03f, 0.0f}, {armR * 1.5f, armR * 1.9f, armR * 1.0f}, hd, 8, 5);
+        b.ellipsoid({0.0f, -0.03f, 0.0f}, {armR * 1.5f, armR * 1.9f, armR}, hd, 8, 5);
         for (int f = 0; f < 4; ++f) {
             float x = -0.045f + f * 0.030f;
             b.tube({x, -0.10f, 0.012f}, {x, -0.24f, 0.030f}, 0.011f, 0.007f, hd, 5, 2);
@@ -445,8 +489,6 @@ inline void buildMesh(int kind, MeshBuilder& b) {
             b.cone({x, -0.10f, 0.02f}, {x, -0.23f, 0.07f}, 0.012f, hd, 5);
         }
     }
-
-    // legs
     for (int side = 0; side < 2; ++side) {
         int th = side == 0 ? N_THIGH_L : N_THIGH_R;
         int kn = side == 0 ? N_KNEE_L : N_KNEE_R;
@@ -455,17 +497,12 @@ inline void buildMesh(int kind, MeshBuilder& b) {
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, -shinLen, 0.0f}, legR * 0.85f, legR * 0.7f, kn, 7, 3);
         b.box({0.0f, -0.02f, 0.05f}, {0.06f, 0.03f, 0.13f}, ft);
     }
-
-    // tendrils
-    if (!heavy) {
-        for (int i = 0; i < 7; ++i) {
-            float x = (i - 3) * 0.065f;
-            b.tube({x, 0.0f, 0.0f}, {x * 1.5f, -0.55f - (i % 3) * 0.14f, -0.28f},
-                   0.016f, 0.004f, N_TENDRIL0 + i, 5, 3);
-        }
+    for (int i = 0; i < 7; ++i) {
+        float x = (i - 3) * 0.065f;
+        b.tube({x, 0.0f, 0.0f}, {x * 1.5f, -0.55f - (i % 3) * 0.14f, -0.28f},
+               0.016f, 0.004f, N_TENDRIL0 + i, 5, 3);
     }
 }
-
 struct Library {
     Mesh mesh[2];
     GLuint skin = 0;

@@ -227,8 +227,8 @@ inline World buildNeighborhood() {
         for (int sx = -1; sx <= 1; sx += 2) {
             const float x = sx * (ROAD * 0.5f + 2.1f);
             const float zz = z + (sx > 0 ? 22.0f : 0.0f);
-            add(w, {x, 3.6f, zz}, {0.20f, 7.2f, 0.20f}, tex::METAL,
-                glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
+            addCylinder(w, {x, 3.6f, zz}, {0.20f, 7.2f, 0.20f}, {0.0f},
+                        tex::METAL, glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
             add(w, {x - sx * 1.0f, 7.15f, zz}, {2.2f, 0.16f, 0.16f}, tex::METAL,
                 glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, false);
             add(w, {x - sx * 2.0f, 7.0f, zz}, {0.8f, 0.22f, 0.44f}, tex::TILE,
@@ -245,8 +245,8 @@ inline World buildNeighborhood() {
 
     // ---- power line -------------------------------------------------------
     for (float z = -118.0f; z <= 146.0f; z += 66.0f) {
-        add(w, {9.4f, 4.7f, z}, {0.30f, 9.4f, 0.30f}, tex::WOOD,
-            glm::vec3(0.44f, 0.32f, 0.20f), 1.0f / 1.2f, 0.92f);
+        addCylinder(w, {9.4f, 4.7f, z}, {0.30f, 9.4f, 0.30f}, {0.0f},
+                    tex::WOOD, glm::vec3(0.44f, 0.32f, 0.20f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
         add(w, {9.4f, 8.30f, z}, {2.4f, 0.16f, 0.16f}, tex::WOOD,
             glm::vec3(0.44f, 0.32f, 0.20f), 1.0f, 0.9f);
         add(w, {9.4f, 6.9f, z}, {0.10f, 0.70f, 0.10f}, tex::METAL,
@@ -262,8 +262,8 @@ inline World buildNeighborhood() {
         }
     }
     // One extra streetlight frames the spawn and the crosswalk.
-    add(w, {6.6f, 3.6f, -136.0f}, {0.20f, 7.2f, 0.20f}, tex::METAL,
-        glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
+    addCylinder(w, {6.6f, 3.6f, -136.0f}, {0.20f, 7.2f, 0.20f}, {0.0f},
+                tex::METAL, glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, true);
     add(w, {5.6f, 7.15f, -136.0f}, {2.2f, 0.16f, 0.16f}, tex::METAL,
         glm::vec3(0.55f), 2.0f, 0.45f, 0.55f, 0.0f, false);
     add(w, {4.6f, 7.0f, -136.0f}, {0.8f, 0.22f, 0.44f}, tex::TILE,
@@ -367,8 +367,8 @@ inline World buildNeighborhood() {
         const int sx = (i % 2) ? 1 : -1;
         const float x = sx * (ROAD * 0.5f + 3.6f + frand(rng) * 1.4f);
         const float z = -138.0f + i * 24.0f + frand(rng) * 8.0f;
-        add(w, {x, 1.7f, z}, {0.42f, 3.4f, 0.42f}, tex::WOOD,
-            glm::vec3(0.8f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
+        addCylinder(w, {x, 1.7f, z}, {0.42f, 3.4f, 0.42f}, {0.0f},
+                    tex::WOOD, glm::vec3(0.8f), 1.0f / 1.2f, 0.92f, 0.0f, 0.0f, true);
         for (int k = 0; k < 3; ++k) {
             const float s = 4.2f - k * 0.84f;
             add(w, {x + (frand(rng) - 0.5f) * 0.5f, 3.3f + k * 1.2f, z + (frand(rng) - 0.5f) * 0.5f},

@@ -103,10 +103,10 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
 - **Screens:** a full-screen pause with a run-status card, a death screen with a
   run report, and a victory screen with location, difficulty and stats. Every
   screen uses the field-monitor frame and corner brackets.
-- **Map detail:** door casings and skirting on every wall, ceiling cable trays and
-  ducts, vents, exit and emergency signs, office chairs, tables, cabinets, water
-  coolers, plants, wet-floor signs, pool lane floats, lockers, showers, a lifeguard
-  chair and wet deck patches. The street adds a crosswalk, bus shelter, power
+- **Map detail:** separate Backrooms and Poolrooms layouts, a second Backrooms
+  wing, a filter annex and service corridor, ceiling cable trays, ducts, vents,
+  lockers, service cabinets, pool ladders, drains, mold bloom, rubber flooring,
+  stained glass and wet surfaces. The street adds a crosswalk, bus shelter, power
   poles and wires, hydrant, stop and street signs, porches, garages, shutters,
   chimneys, hedges, walkways, mailboxes, garden lamps and car glass, mirrors and
   lights.

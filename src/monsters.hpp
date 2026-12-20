@@ -287,7 +287,6 @@ struct Rig {
 
         if (heavy) {
             float bob = std::fabs(swing) * 0.025f * walk + breath * 0.010f;
-            float stride = swing * 0.72f * walk;
             float pounceLift = attack * (0.075f + std::max(0.0f, std::sin(phase * 2.0f)) * 0.035f);
             nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + bob + pounceLift, 0.0f)) * RZ(swing * 0.018f * walk);
             nodes[N_TORSO].local = RX(std::sin(phase * 0.5f) * 0.025f * walk + attack * 0.15f);

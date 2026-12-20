@@ -32,6 +32,7 @@ struct Entity {
     float strikeTimer = 0.0f;
     float screamTimer = 0.0f;
     float growlTimer = 2.5f;
+    float stepTimer = 0.25f;
 };
 
 struct Game {
@@ -109,6 +110,7 @@ struct Game {
             e.pos = m.pos;
             e.phase = (float)i * 1.7f;
             e.growlTimer = 2.0f + (float)i * 1.8f;
+            e.stepTimer = 0.4f + (float)i * 0.16f;
             e.frozen = 1.0f;
             e.wanderDir = glm::vec2(1.0f, 0.0f);
             entities.push_back(e);
@@ -244,6 +246,11 @@ struct Game {
 
             float speed = (e.kind == 0 ? 1.55f : 2.65f) * (e.aggro ? (e.kind == 0 ? 1.25f : 1.38f) : 0.6f) * speedMul;
             e.speedNow = speed;
+            e.stepTimer = std::max(0.0f, e.stepTimer - dt);
+            if (e.kind == 1 && dist < 13.0f && e.stepTimer <= 0.0f) {
+                events.push_back("houndstep");
+                e.stepTimer = e.aggro ? 0.34f : 0.62f;
+            }
             glm::vec3 step(0.0f);
             if (dist < 24.0f) {
                 step = dir * speed * dt;

@@ -1189,6 +1189,48 @@ inline World buildBackrooms() {
 
     const glm::vec3 ceilingDark(0.045f, 0.048f, 0.043f);
 
+    level::addRot(w, {-29.3f, 0.78f, 8.2f}, {2.5f, 0.12f, 1.18f}, tex::WOOD,
+                  glm::vec3(0.34f, 0.29f, 0.21f), 0.08f, 1.6f, 0.78f, 0.0f, 0.0f, true);
+    for (int leg = 0; leg < 4; ++leg) {
+        float sx = (leg % 2 == 0) ? -1.08f : 1.08f;
+        float sz = (leg < 2) ? -0.44f : 0.44f;
+        level::addRot(w, {-29.3f + sx, 0.38f, 8.2f + sz}, {0.075f, 0.72f, 0.075f},
+                      tex::METAL, glm::vec3(0.18f, 0.19f, 0.18f), 0.08f, 2.4f, 0.52f, 0.58f, 0.0f, false);
+    }
+    level::addRot(w, {-29.1f, 1.12f, 7.85f}, {0.78f, 0.62f, 0.10f}, tex::METAL,
+                  glm::vec3(0.11f, 0.15f, 0.16f), 0.08f, 1.0f, 0.18f, 0.18f, 0.0f, false);
+    level::addRot(w, {-29.1f, 1.10f, 7.78f}, {0.67f, 0.49f, 0.018f}, tex::GLASS,
+                  glm::vec3(0.33f, 0.60f, 0.52f), 0.08f, 1.0f, 0.15f, 0.12f, 0.34f, false);
+    level::add(w, {-29.1f, 0.92f, 8.2f}, {0.12f, 0.18f, 0.12f}, tex::METAL,
+               glm::vec3(0.20f, 0.21f, 0.20f), 2.0f, 0.46f, 0.64f, 0.0f, false);
+
+    for (int cabinet = 0; cabinet < 2; ++cabinet) {
+        float x = -25.7f;
+        float z = 4.3f + cabinet * 3.0f;
+        level::add(w, {x, 1.08f, z}, {0.62f, 2.16f, 1.08f}, tex::METAL,
+                   glm::vec3(0.27f, 0.29f, 0.27f), 2.0f, 0.68f, 0.42f, 0.0f, true);
+        for (int shelf = 0; shelf < 4; ++shelf) {
+            level::add(w, {x - 0.33f, 0.32f + shelf * 0.48f, z},
+                       {0.025f, 0.035f, 0.86f}, tex::METAL,
+                       glm::vec3(0.12f, 0.13f, 0.12f), 2.4f, 0.58f, 0.5f, 0.0f, false);
+        }
+        level::add(w, {x - 0.34f, 1.72f, z - 0.30f}, {0.025f, 0.10f, 0.08f},
+                   tex::METAL, glm::vec3(0.72f, 0.58f, 0.36f), 2.0f, 0.36f, 0.0f, 0.0f, false);
+    }
+
+    for (int crate = 0; crate < 3; ++crate) {
+        float x = -33.2f + crate * 1.05f;
+        level::addRot(w, {x, 0.42f, 12.0f - (crate % 2) * 0.85f},
+                      {0.86f, 0.84f, 0.78f}, tex::CARDBOARD,
+                      glm::vec3(0.84f, 0.78f, 0.61f), (crate - 1) * 0.12f, 1.4f, 0.96f, 0.0f, 0.0f, true);
+        level::addRot(w, {x, 0.86f, 12.0f - (crate % 2) * 0.85f},
+                      {0.88f, 0.035f, 0.80f}, tex::CARDBOARD,
+                      glm::vec3(0.74f, 0.66f, 0.49f), (crate - 1) * 0.12f, 1.4f, 0.96f, 0.0f, 0.0f, false);
+    }
+
+    level::add(w, {-39.02f, 1.35f, 10.8f}, {0.035f, 0.88f, 1.20f}, tex::GLASS,
+               glm::vec3(0.24f, 0.34f, 0.36f), 1.0f, 0.28f, 0.18f, 0.0f, false);
+
     const glm::vec3 neutral(1.0f);
     const glm::vec3 dampTint(0.88f, 0.92f, 0.82f);
     for (int i = 0; i < 10; ++i) {

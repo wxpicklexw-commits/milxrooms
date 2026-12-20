@@ -141,6 +141,8 @@ vec4 waterShade(vec3 V) {
     float ring = sin(pd * 15.0 - uTime * 7.0) * exp(-pd * 1.25) * uPlayerSpeed;
     N.xz += normalize(toP + vec2(0.001)) * ring * 0.06;
     N = normalize(N);
+    float underwaterView = uViewPos.y < uWaterLevel ? 1.0 : 0.0;
+    N = mix(N, -N, underwaterView);
 
     float ndv = clamp(dot(N, V), 0.0, 1.0);
     float fres = 0.025 + 0.975 * pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
@@ -148,6 +150,7 @@ vec4 waterShade(vec3 V) {
     // Water body: teal, darker in the deep basin.
     float depthTint = clamp((uWaterLevel - vWorld.y) * 0.35, 0.0, 1.0);
     vec3 body = mix(vec3(0.055, 0.290, 0.310), vec3(0.020, 0.120, 0.155), depthTint);
+    body = mix(body, vec3(0.025, 0.205, 0.285), underwaterView * 0.45);
 
     // Planar reflection of the room, sampled with a ripple offset.
     vec3 refl = vec3(0.30, 0.42, 0.44);
@@ -163,7 +166,7 @@ vec4 waterShade(vec3 V) {
         refl = (r0 * 2.0 + r1 + r2 + r3 + r4) / 6.0;
     }
 
-    float mirrorAmt = clamp(0.18 + fres * 1.60, 0.0, 0.94);
+    float mirrorAmt = mix(clamp(0.18 + fres * 1.60, 0.0, 0.94), 0.055, underwaterView);
     vec3 col = mix(body, refl, mirrorAmt);
 
     for (int i = 0; i < uLampCount; ++i) {

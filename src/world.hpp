@@ -443,6 +443,25 @@ inline World buildCombinedWorld() {
             glm::vec3(0.24f, 0.30f, 0.31f), 2.0f, 0.55f, 0.68f, 0.0f, false);
     }
 
+    for (int side = 0; side < 2; ++side) {
+        float x = side == 0 ? 13.02f : 25.98f;
+        add(w, {x, -0.48f, 31.0f}, {0.08f, 0.48f, 11.2f}, tex::POOLTILE,
+            glm::vec3(0.54f, 0.67f, 0.70f), 1.0f, 0.22f, 0.16f, 0.0f, false);
+        for (int i = 0; i < 3; ++i) {
+            float z = 27.5f + i * 3.5f;
+            add(w, {x + (side == 0 ? 0.07f : -0.07f), -0.34f, z},
+                {0.035f, 0.24f, 0.66f}, tex::METAL,
+                glm::vec3(0.46f, 0.82f, 0.92f), 2.0f, 0.30f, 0.18f, 0.0f, false);
+            Lamp light;
+            light.pos = {x + (side == 0 ? 0.26f : -0.26f), -0.24f, z};
+            light.color = {0.25f, 0.72f, 0.98f};
+            light.power = 1.05f;
+            light.seed = 60.0f + side * 9.0f + i;
+            light.flicker = false;
+            w.lamps.push_back(light);
+        }
+    }
+
     for (int i = 0; i < 8; ++i) {
         float x = 7.8f + i * 3.3f;
         add(w, {x, PCEIL - 0.34f, 30.0f}, {0.12f, 0.22f, 26.0f}, tex::METAL,

@@ -294,7 +294,7 @@ inline World buildCombinedWorld() {
     std::vector<float> none;
 
     // Outer shell.
-    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
+    wallAlongZ(w, -24.0f, -15.0f, 15.0f, CEIL, {0.0f}, 3.4f, 2.40f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, -15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
     wallAlongX(w, 15.0f, -24.0f, 6.0f, CEIL, none, 0.0f, 0.0f, tex::WALLPAPER, wallCol, 1.0f / 2.2f);
 
@@ -880,7 +880,7 @@ inline World buildCombinedWorld() {
 
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
-    w.spawn = {-22.0f, 1.70f, 0.0f};
+    w.spawn = {-49.0f, 1.70f, 0.0f};
     w.spawnYaw = 0.0f;
     w.exitPos = {34.4f, 1.2f, 0.0f};
     w.exitRadius = 1.0f;
@@ -966,6 +966,49 @@ inline World buildBackrooms() {
                    tex::CONCRETE, glm::vec3(0.48f, 0.43f, 0.32f), 1.2f, 0.28f, 0.0f, 0.0f, false);
     }
 
+    level::add(w, {-39.0f, -0.12f, 0.0f}, {30.0f, 0.24f, 30.0f}, tex::CARPET,
+               glm::vec3(0.82f, 0.76f, 0.58f), 1.0f / 2.0f, 0.0f, 0.0f, 0.0f, false);
+    level::add(w, {-39.0f, w.roomsCeiling + 0.10f, 0.0f}, {30.0f, 0.20f, 30.0f}, tex::CEILING,
+               glm::vec3(0.91f, 0.89f, 0.80f), 1.0f / 0.60f, 0.0f, 0.0f, 0.0f, false);
+    level::wallAlongZ(w, -54.0f, -15.0f, 15.0f, w.roomsCeiling, {}, 0.0f, 0.0f,
+                      tex::WALLPAPER, glm::vec3(0.96f, 0.91f, 0.76f), 1.0f / 2.2f);
+    level::wallAlongX(w, -15.0f, -54.0f, -24.0f, w.roomsCeiling, {}, 0.0f, 0.0f,
+                      tex::WALLPAPER, glm::vec3(0.96f, 0.91f, 0.76f), 1.0f / 2.2f);
+    level::wallAlongX(w, 15.0f, -54.0f, -24.0f, w.roomsCeiling, {}, 0.0f, 0.0f,
+                      tex::WALLPAPER, glm::vec3(0.96f, 0.91f, 0.76f), 1.0f / 2.2f);
+    level::wallAlongZ(w, -39.0f, -15.0f, 15.0f, w.roomsCeiling, {-7.5f, 7.5f}, 2.6f, 2.32f,
+                      tex::WALLPAPER, glm::vec3(0.95f, 0.90f, 0.75f), 1.0f / 2.0f);
+    level::wallAlongX(w, 0.0f, -54.0f, -24.0f, w.roomsCeiling, {-46.5f, -31.5f}, 2.6f, 2.32f,
+                      tex::WALLPAPER, glm::vec3(0.95f, 0.90f, 0.75f), 1.0f / 2.0f);
+    level::wallAlongZ(w, -47.0f, -15.0f, -2.2f, w.roomsCeiling, {-9.5f}, 2.0f, 2.25f,
+                      tex::WALLPAPER, glm::vec3(0.96f, 0.91f, 0.76f), 1.0f / 2.0f);
+    level::wallAlongZ(w, -31.0f, 2.2f, 15.0f, w.roomsCeiling, {8.5f}, 2.0f, 2.25f,
+                      tex::WALLPAPER, glm::vec3(0.96f, 0.91f, 0.76f), 1.0f / 2.0f);
+
+    for (int ix = 0; ix < 4; ++ix) {
+        for (int iz = 0; iz < 3; ++iz) {
+            float x = -50.0f + ix * 7.0f;
+            float z = -10.0f + iz * 10.0f;
+            level::add(w, {x, w.roomsCeiling - 0.06f, z}, {1.45f, 0.08f, 1.45f}, tex::CEILING,
+                       glm::vec3(0.82f, 0.78f, 0.66f), 1.0f / 0.60f, 0.0f, 0.18f);
+            Lamp l;
+            l.pos = {x, w.roomsCeiling - 0.18f, z};
+            l.color = {1.0f, 0.86f, 0.62f};
+            l.power = 2.8f + ((ix + iz) % 3) * 0.35f;
+            l.seed = ix * 1.7f + iz * 3.1f;
+            l.flicker = (ix + iz) % 3 == 0;
+            w.lamps.push_back(l);
+        }
+    }
+
+    for (int i = 0; i < 7; ++i) {
+        float x = -51.0f + i * 4.0f;
+        level::add(w, {x, 0.014f, -13.2f}, {2.0f + (i % 2) * 0.7f, 0.008f, 0.72f},
+                   tex::CARPET, glm::vec3(0.36f, 0.31f, 0.22f), 1.0f / 1.8f, 0.0f, 0.0f, 0.0f, false);
+        level::add(w, {x + 1.1f, w.roomsCeiling - 0.28f, 13.2f}, {0.10f, 0.12f, 2.8f},
+                   tex::METAL, glm::vec3(0.40f, 0.38f, 0.31f), 2.2f, 0.45f, 0.0f, 0.0f, false);
+    }
+
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-22.0f, 1.70f, 0.0f};
@@ -980,9 +1023,18 @@ inline World buildBackrooms() {
     w.fogDensity = 0.029f;
     w.farPlane = 90.0f;
     w.hasWater = false;
+    w.partSpots = {
+        {-50.2f, 0.30f, -10.5f}, {-44.0f, 0.30f, -8.8f},
+        {-35.6f, 0.30f, -11.6f}, {-28.5f, 0.30f, 9.8f},
+        {-20.4f, 0.30f, -11.8f}, {-13.1f, 0.30f, -10.4f},
+        {-6.0f, 0.30f, -12.7f}, {2.6f, 0.30f, -12.3f}
+    };
+    w.batterySpots = {
+        {-48.0f, 0.28f, 8.0f}, {-30.5f, 0.28f, -7.0f}, {-13.4f, 0.28f, 2.9f}
+    };
     w.monsterSpots = {
-        {0, {-7.0f, 0.0f, -4.0f}},
-        {1, {2.0f, 0.0f, -11.0f}},
+        {0, {-37.0f, 0.0f, -8.0f}},
+        {1, {-28.0f, 0.0f, 8.0f}},
         {0, {-18.0f, 0.0f, 10.5f}},
         {1, {-2.0f, 0.0f, 9.0f}}
     };

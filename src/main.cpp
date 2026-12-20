@@ -1347,7 +1347,8 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_POST, "uExposure"), exposure);
     glUniform1f(U(P_POST, "uBloomAmount"), gBloomAmount);
     float threat = std::clamp(1.0f - (gDanger - 2.5f) / 18.0f, 0.0f, 1.0f);
-    float cameraStress = threat * threat;
+    float airPanic = underwater ? std::clamp((40.0f - gOxygen) / 40.0f, 0.0f, 1.0f) : 0.0f;
+    float cameraStress = std::max(threat * threat, airPanic * 0.78f);
     glUniform1f(U(P_POST, "uGrain"), gPostGrain + cameraStress * 0.16f);
     glUniform1f(U(P_POST, "uDistort"), gPostDistort + cameraStress * 0.48f + gShake * 0.10f);
     glUniform1f(U(P_POST, "uAberr"), gPostAberr + cameraStress * 0.36f);
@@ -1656,6 +1657,8 @@ static void updatePlayer(float dt) {
     for (const auto& e : gGame.entities) nearest = std::min(nearest, glm::length(e.pos - gEye));
     gDanger = nearest;
     float danger = std::clamp(1.0f - (nearest - 2.0f) / 22.0f, 0.0f, 1.0f);
+    float airPanic = underwater ? std::clamp((40.0f - gOxygen) / 40.0f, 0.0f, 1.0f) : 0.0f;
+    danger = std::max(danger, airPanic * 0.62f);
     if (gWorld.map == MAP_POOL && gEye.z > 45.0f && !gGame.dead && !gGame.won) {
         gPumpTimer -= dt;
         if (gPumpTimer <= 0.0f) {

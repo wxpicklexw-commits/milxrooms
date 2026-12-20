@@ -92,6 +92,8 @@ static float gFov = 74.0f;
 static float gSens = 22.0f;
 static float gPostGrain = 1.0f, gPostDistort = 1.0f, gPostAberr = 1.0f, gPostVignette = 1.0f;
 static float gShake = 0.0f, gWet = 0.0f, gFps = 60.0f;
+static bool gWasWading = false;
+static float gPumpTimer = 4.0f;
 static float gMouseX = 0.0f, gMouseY = 0.0f;
 static bool gClick = false;
 static float gAutoTimer = 0.0f, gFrameAvg = 16.0f;

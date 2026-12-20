@@ -400,8 +400,8 @@ inline World buildCombinedWorld() {
         float x = 29.7f;
         level::add(w, {x, 0.96f, z}, {1.75f, 1.92f, 0.72f}, tex::METAL,
                    glm::vec3(0.42f, 0.49f, 0.51f), 2.4f, 0.55f, 0.0f, 0.0f, true);
-        level::add(w, {x, 0.96f, z - 0.38f}, {1.28f, 1.48f, 0.05f}, tex::METAL,
-                   glm::vec3(0.28f, 0.34f, 0.36f), 2.4f, 0.50f, 0.0f, 0.0f, false);
+        level::add(w, {x, 0.96f, z - 0.38f}, {1.28f, 1.48f, 0.05f}, tex::GLASS,
+                   glm::vec3(0.58f, 0.70f, 0.74f), 2.4f, 0.16f, 0.18f, 0.0f, false);
         for (int gauge = 0; gauge < 2; ++gauge) {
             float gx = x - 0.42f + gauge * 0.84f;
             level::add(w, {gx, 1.48f, z - 0.42f}, {0.18f, 0.18f, 0.035f}, tex::METAL,

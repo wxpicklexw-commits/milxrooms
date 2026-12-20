@@ -172,7 +172,7 @@ inline void ceilingPanel(World& w, glm::vec3 pos, glm::vec2 size, glm::vec3 colo
 } // namespace level
 
 // ------------------------------------------------------------ level build --
-inline World buildBackrooms() {
+inline World buildCombinedWorld() {
     using namespace level;
     World w;
     uint32_t rng = 20261212u;
@@ -743,9 +743,58 @@ inline World buildBackrooms() {
 }
 
 // ------------------------------------------------------------ map builders --
-// The pool map is the pool wing of the hybrid level, on its own.
+
+inline World buildBackrooms() {
+    World w = buildCombinedWorld();
+    std::vector<Box> boxes;
+    boxes.reserve(w.boxes.size());
+    for (const auto& b : w.boxes) {
+        if (b.pos.x <= 5.5f && !b.water) boxes.push_back(b);
+    }
+    w.boxes.swap(boxes);
+
+    std::vector<Lamp> lamps;
+    lamps.reserve(w.lamps.size());
+    for (const auto& l : w.lamps) {
+        if (l.pos.x <= 5.5f) lamps.push_back(l);
+    }
+    w.lamps.swap(lamps);
+
+    level::wallAlongZ(w, 6.0f, -15.0f, 15.0f, w.roomsCeiling, {0.0f}, 3.2f, 2.45f,
+                      tex::WALLPAPER, glm::vec3(1.0f, 0.99f, 0.94f), 1.0f / 2.2f);
+    level::add(w, {6.0f, 1.22f, -1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,
+               glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
+    level::add(w, {6.0f, 1.22f, 1.66f}, {0.16f, 2.44f, 0.12f}, tex::METAL,
+               glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
+    level::add(w, {6.0f, 2.46f, 0.0f}, {0.16f, 0.12f, 3.44f}, tex::METAL,
+               glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
+
+    w.map = MAP_BACKROOMS;
+    w.name = MAP_INFO[MAP_BACKROOMS].name;
+    w.spawn = {-22.0f, 1.70f, 0.0f};
+    w.spawnYaw = 0.0f;
+    w.exitPos = {4.65f, 1.2f, 0.0f};
+    w.exitRadius = 1.25f;
+    w.doorPos = {6.0f, 0.0f, 0.0f};
+    w.doorAxis = 0.0f;
+    w.doorWidth = 3.0f;
+    w.doorHeight = 2.45f;
+    w.fogColor = {0.33f, 0.29f, 0.19f};
+    w.fogDensity = 0.029f;
+    w.farPlane = 90.0f;
+    w.hasWater = false;
+    w.monsterSpots = {
+        {0, {-7.0f, 0.0f, -4.0f}},
+        {1, {2.0f, 0.0f, -11.0f}},
+        {0, {-18.0f, 0.0f, 10.5f}},
+        {1, {-2.0f, 0.0f, 9.0f}}
+    };
+    return w;
+}
+
+// The pool map keeps the pool wing while the backrooms map is maze-only.
 inline World buildPoolrooms() {
-    World w = buildBackrooms();
+    World w = buildCombinedWorld();
     w.map = MAP_POOL;
     w.name = MAP_INFO[MAP_POOL].name;
     w.hasWater = true;
@@ -798,31 +847,29 @@ inline World buildWorld(int map) {
 
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
-    if (map == MAP_NEIGHBORHOOD) return 0.0f;
+    if (map != MAP_POOL) return 0.0f;
     if (x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
     if (x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f) return -1.80f;
     return 0.0f;
 }
 
 inline bool World::waterAt(float x, float z) const {
-    if (!hasWater) return false;
+    if (map != MAP_POOL || !hasWater) return false;
     return x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
 }
 
 inline bool World::inPool(float x) const {
-    if (map == MAP_POOL) return true;
-    if (map == MAP_NEIGHBORHOOD) return false;
-    return x > 6.0f;
+    return map == MAP_POOL;
 }
 
 inline glm::vec3 World::fogColorAt(float x) const {
     if (map == MAP_NEIGHBORHOOD) return fogColor;
-    if (map == MAP_POOL || (map == MAP_BACKROOMS && x > 6.0f)) return {0.46f, 0.62f, 0.65f};
+    if (map == MAP_POOL) return {0.46f, 0.62f, 0.65f};
     return {0.33f, 0.29f, 0.19f};
 }
 
 inline float World::fogDensityAt(float x) const {
     if (map == MAP_NEIGHBORHOOD) return fogDensity;
-    if (map == MAP_POOL || (map == MAP_BACKROOMS && x > 6.0f)) return 0.021f;
+    if (map == MAP_POOL) return 0.021f;
     return 0.029f;
 }

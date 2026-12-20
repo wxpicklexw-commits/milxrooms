@@ -814,6 +814,8 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         fogColor = glm::vec3(0.018f, 0.105f, 0.145f);
         fogDensity = 0.092f;
     }
+    float fogDrift = 0.5f + 0.5f * std::sin(time * 0.19f + eye.x * 0.027f + eye.z * 0.013f);
+    fogDensity *= 0.96f + fogDrift * 0.08f;
 
     float aspect = (float)gScene.w / (float)std::max(gScene.h, 1);
     glm::mat4 proj = glm::perspective(glm::radians(gFov), aspect, 0.05f, gWorld.farPlane);

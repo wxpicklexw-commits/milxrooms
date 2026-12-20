@@ -979,6 +979,9 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
                     {{19.5f, 1.45f, 44.84f}, {1.0f, 0.0f, 0.0f}, 0.22f, "NO DIVING"},
                     {{6.14f, 1.42f, 30.0f}, {0.0f, 0.0f, 1.0f}, 0.19f, "DEPTH 1.0M"},
                     {{32.86f, 1.48f, 30.0f}, {0.0f, 0.0f, 1.0f}, 0.20f, "FILTER HALL"},
+                    {{19.5f, 1.52f, 74.84f}, {-1.0f, 0.0f, 0.0f}, 0.22f, "FILTER ACCESS 02"},
+                    {{6.14f, 1.42f, 60.0f}, {0.0f, 0.0f, 1.0f}, 0.18f, "PUMP LINE"},
+                    {{32.86f, 1.42f, 60.0f}, {0.0f, 0.0f, 1.0f}, 0.18f, "SERVICE ONLY"},
                 };
                 for (const auto& g : poolSigns) {
                     gfx::worldText(gTextWorld, g.origin, g.right, {0.0f, 1.0f, 0.0f}, g.size, g.text,

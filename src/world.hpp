@@ -382,6 +382,29 @@ inline World buildCombinedWorld() {
     add(w, {19.5f, 0.04f, 37.35f}, {13.0f, 0.08f, 0.30f}, tex::TILE,
         glm::vec3(0.91f, 0.96f, 0.97f), 0.9f, 0.30f);
 
+    for (int i = 0; i < 3; ++i) {
+        float z = 24.25f + i * 0.50f;
+        float top = -0.25f - i * 0.25f;
+        add(w, {19.5f, top - 0.125f, z}, {9.8f, 0.25f, 0.50f}, tex::TILE,
+            glm::vec3(0.94f, 0.98f, 0.99f), 0.85f, 0.28f);
+    }
+
+    for (int side = 0; side < 2; ++side) {
+        float x = side == 0 ? 12.2f : 26.8f;
+        add(w, {x, 1.52f, 31.0f}, {0.12f, 0.20f, 1.40f}, tex::METAL,
+            glm::vec3(0.75f, 0.82f, 0.84f), 2.6f, 0.65f, 0.8f, 0.0f, false);
+        for (int rung = 0; rung < 5; ++rung) {
+            add(w, {x, 0.10f + rung * 0.30f, 31.0f}, {0.16f, 0.045f, 0.90f}, tex::METAL,
+                glm::vec3(0.78f, 0.84f, 0.85f), 2.6f, 0.68f, 0.0f, 0.0f, false);
+        }
+    }
+
+    for (int i = 0; i < 4; ++i) {
+        float z = 27.0f + i * 2.5f;
+        add(w, {19.5f, -0.96f, z}, {10.8f, 0.025f, 0.035f}, tex::METAL,
+            glm::vec3(0.24f, 0.30f, 0.31f), 2.0f, 0.55f, 0.68f, 0.0f, false);
+    }
+
     // Exit vestibule beyond the east wall; the way out.
     add(w, {34.4f, -0.12f, 0.0f}, {2.8f, 0.24f, 3.8f}, tex::TILE, glm::vec3(1.0f), 1.35f, 0.34f, 0.0f, 0.0f, false);
     add(w, {34.4f, PCEIL + 0.10f, 0.0f}, {2.8f, 0.20f, 3.8f}, tex::TILE,
@@ -972,7 +995,10 @@ inline World buildWorld(int map) {
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
-    if (x >= 13.0f && x <= 26.0f && z >= 25.0f && z <= 37.0f) return -1.00f;
+    if (x >= 14.6f && x <= 24.4f && z >= 24.0f && z < 24.5f) return -0.25f;
+    if (x >= 14.6f && x <= 24.4f && z >= 24.5f && z < 25.0f) return -0.50f;
+    if (x >= 14.6f && x <= 24.4f && z >= 25.0f && z < 25.5f) return -0.75f;
+    if (x >= 13.0f && x <= 26.0f && z >= 25.5f && z <= 37.0f) return -1.00f;
     if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
     if (x >= 15.0f && x < 25.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
     if (x >= 25.0f && x < 25.5f && std::fabs(z) < 0.90f) return -0.50f;
@@ -988,7 +1014,7 @@ inline bool World::waterAt(float x, float z) const {
     if (map != MAP_POOL || !hasWater) return false;
     bool mainBasin = x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
     bool deepBasin = x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f;
-    bool annexBasin = x >= 13.0f && x <= 26.0f && z >= 25.0f && z <= 37.0f;
+    bool annexBasin = x >= 13.0f && x <= 26.0f && z >= 25.5f && z <= 37.0f;
     return mainBasin || deepBasin || annexBasin;
 }
 

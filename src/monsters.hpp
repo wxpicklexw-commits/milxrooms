@@ -285,8 +285,9 @@ struct Rig {
         if (heavy) {
             float bob = std::fabs(swing) * 0.025f * walk + breath * 0.010f;
             float stride = swing * 0.72f * walk;
-            nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + bob, 0.0f)) * RZ(swing * 0.018f * walk);
-            nodes[N_TORSO].local = RX(std::sin(phase * 0.5f) * 0.025f * walk);
+            float pounceLift = attack * (0.075f + std::max(0.0f, std::sin(phase * 2.0f)) * 0.035f);
+            nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + bob + pounceLift, 0.0f)) * RZ(swing * 0.018f * walk);
+            nodes[N_TORSO].local = RX(std::sin(phase * 0.5f) * 0.025f * walk + attack * 0.15f);
             nodes[N_CHEST].local = T(glm::vec3(0.0f, 0.0f, 0.30f)) *
                                    RY(std::sin(phase * 0.7f) * 0.035f + attack * 0.06f);
             nodes[N_NECK].local = T(glm::vec3(0.0f, 0.02f, 0.32f)) * RX(-0.08f - attack * 0.18f - scream * 0.10f);
@@ -306,11 +307,11 @@ struct Rig {
                 int ft = side == 0 ? N_FOOT_L : N_FOOT_R;
                 float fore = std::sin(phase + phaseOffset) * 0.72f * walk;
                 float hind = std::sin(phase + phaseOffset + 3.14159265f) * 0.72f * walk;
-                nodes[sh].local = T(glm::vec3(s * shoulderW, -0.13f, 0.16f)) * RX(fore);
-                nodes[el].local = T(glm::vec3(0.0f, -armUpper, 0.0f)) * RX(std::max(0.0f, -fore) * 0.55f);
+                nodes[sh].local = T(glm::vec3(s * shoulderW, -0.13f, 0.16f)) * RX(fore - attack * 0.72f);
+                nodes[el].local = T(glm::vec3(0.0f, -armUpper, 0.0f)) * RX(std::max(0.0f, -fore) * 0.55f + attack * 0.34f);
                 nodes[hd].local = T(glm::vec3(0.0f, -armLower, 0.04f));
-                nodes[th].local = T(glm::vec3(s * 0.27f, -0.10f, -0.44f)) * RX(hind);
-                nodes[kn].local = T(glm::vec3(0.0f, -thighLen, 0.0f)) * RX(std::max(0.0f, hind) * 0.66f);
+                nodes[th].local = T(glm::vec3(s * 0.27f, -0.10f, -0.44f)) * RX(hind + attack * 0.28f);
+                nodes[kn].local = T(glm::vec3(0.0f, -thighLen, 0.0f)) * RX(std::max(0.0f, hind) * 0.66f + attack * 0.42f);
                 nodes[ft].local = T(glm::vec3(0.0f, -shinLen, 0.0f));
             }
             nodes[N_TENDRIL0].local = T(glm::vec3(0.0f, 0.04f, -0.67f)) *

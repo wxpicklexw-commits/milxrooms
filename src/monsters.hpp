@@ -289,9 +289,12 @@ struct Rig {
             float pounceLift = attack * (0.075f + std::max(0.0f, std::sin(phase * 2.0f)) * 0.035f);
             nodes[N_HIPS].local = T(glm::vec3(0.0f, hipY + bob + pounceLift, 0.0f)) * RZ(swing * 0.018f * walk);
             nodes[N_TORSO].local = RX(std::sin(phase * 0.5f) * 0.025f * walk + attack * 0.15f);
+            float chestBreath = 1.0f + breath * 0.018f + attack * 0.025f;
             nodes[N_CHEST].local = T(glm::vec3(0.0f, 0.0f, 0.30f)) *
-                                   RY(std::sin(phase * 0.7f) * 0.035f + attack * 0.06f);
-            nodes[N_NECK].local = T(glm::vec3(0.0f, 0.02f, 0.32f)) * RX(-0.08f - attack * 0.18f - scream * 0.10f);
+                                   RY(std::sin(phase * 0.7f) * 0.035f + attack * 0.06f) *
+                                   glm::scale(glm::mat4(1.0f), glm::vec3(chestBreath, chestBreath, chestBreath));
+            nodes[N_NECK].local = T(glm::vec3(0.0f, 0.02f, 0.32f)) *
+                                  RX(-0.08f - attack * 0.18f - scream * 0.10f + std::sin(phase * 0.38f) * 0.025f);
             nodes[N_HEAD].local = T(glm::vec3(0.0f, 0.02f, 0.27f)) *
                                   RY(headYaw * 0.78f) * RX(std::sin(phase * 0.42f) * 0.035f - attack * 0.10f);
             nodes[N_JAW].local = T(glm::vec3(0.0f, -0.12f, 0.18f)) *

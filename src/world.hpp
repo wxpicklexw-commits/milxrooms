@@ -273,6 +273,24 @@ inline World buildCombinedWorld() {
         w.lamps.push_back(light);
     }
 
+    for (int i = 0; i < 12; ++i) {
+        float x = 13.4f + (i % 6) * 2.0f;
+        float z = (i / 6 == 0) ? -6.45f : 6.45f;
+        level::add(w, {x, -0.986f, z}, {1.25f, 0.010f, 0.30f}, tex::MOLD,
+                   glm::vec3(0.76f, 0.91f, 0.88f), 0.85f, 0.34f, 0.0f, 0.0f, false);
+    }
+    for (int i = 0; i < 6; ++i) {
+        float x = 14.0f + i * 1.9f;
+        level::add(w, {x, 0.018f, 20.0f}, {1.35f, 0.012f, 0.72f}, tex::RUBBER,
+                   glm::vec3(0.90f), 1.15f, 0.90f, 0.0f, 0.0f, false);
+    }
+    for (int i = 0; i < 10; ++i) {
+        float x = 13.2f + (i % 5) * 2.55f;
+        float z = (i / 5 == 0) ? 25.18f : 36.82f;
+        level::add(w, {x, -0.70f, z}, {0.95f, 0.018f, 0.28f}, tex::MOLD,
+                   glm::vec3(0.82f, 0.94f, 0.92f), 1.0f, 0.30f, 0.0f, 0.0f, false);
+    }
+
     for (int i = 0; i < 5; ++i) {
         float x = 16.0f + i * 1.9f;
         add(w, {x, -0.985f, -6.35f}, {0.72f, 0.018f, 0.10f}, tex::METAL,
@@ -1078,6 +1096,39 @@ inline World buildBackrooms() {
     }
 
     const glm::vec3 ceilingDark(0.045f, 0.048f, 0.043f);
+
+    const glm::vec3 neutral(1.0f);
+    const glm::vec3 dampTint(0.88f, 0.92f, 0.82f);
+    for (int i = 0; i < 10; ++i) {
+        float x = -52.0f + (i % 5) * 5.4f;
+        float z = (i / 5 == 0) ? -12.2f : 12.2f;
+        float width = 1.2f + (i % 3) * 0.55f;
+        level::add(w, {x, 0.014f, z}, {width, 0.010f, 0.92f + (i % 2) * 0.38f},
+                   tex::MOLD, dampTint, 0.8f, 0.96f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = -49.0f + i * 5.8f;
+        level::add(w, {x, 0.018f, -5.8f + (i % 2) * 11.6f},
+                   {2.8f, 0.012f, 1.65f}, tex::RUBBER,
+                   glm::vec3(0.88f), 1.25f, 0.88f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 8; ++i) {
+        float z = -12.8f + i * 3.6f;
+        float y = 0.46f + (i % 3) * 0.54f;
+        float height = 0.42f + (i % 4) * 0.28f;
+        float x = (i % 2 == 0) ? -53.86f : -24.12f;
+        level::add(w, {x, y, z}, {0.025f, height, 0.75f + (i % 3) * 0.36f},
+                   tex::MOLD, dampTint, 1.0f, 0.98f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 6; ++i) {
+        float x = -50.5f + i * 4.4f;
+        level::add(w, {x, 0.015f, -0.4f + (i % 2) * 1.1f},
+                   {0.82f, 0.009f, 0.12f}, tex::METAL,
+                   glm::vec3(0.30f, 0.31f, 0.28f), 2.2f, 0.62f, 0.62f, 0.0f, false);
+    }
     const glm::vec3 wireDark(0.075f, 0.078f, 0.070f);
     const glm::vec3 holes[3] = {{-44.5f, 3.02f, -7.0f}, {-32.0f, 3.02f, 7.2f}, {-50.5f, 3.02f, 3.2f}};
     for (int i = 0; i < 3; ++i) {
@@ -1094,7 +1145,7 @@ inline World buildBackrooms() {
 
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
-    w.spawn = {-22.0f, 1.70f, 0.0f};
+    w.spawn = {-50.0f, 1.70f, -9.5f};
     w.spawnYaw = 0.0f;
     w.exitPos = {4.65f, 1.2f, 0.0f};
     w.exitRadius = 1.25f;

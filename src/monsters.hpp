@@ -182,7 +182,7 @@ enum {
     N_SHOULDER_R, N_ELBOW_R, N_HAND_R,
     N_THIGH_L, N_KNEE_L, N_FOOT_L,
     N_THIGH_R, N_KNEE_R, N_FOOT_R,
-    N_TENDRIL0
+    N_TENDRIL0, N_TENDRIL1
 };
 
 struct Node {
@@ -227,7 +227,7 @@ struct Rig {
         } else {
             hipY = 0.80f; torsoLen = 0.30f; chestLen = 0.32f; chestW = 0.36f;
             headR = 0.24f; shoulderW = 0.31f; armUpper = 0.30f; armLower = 0.27f; armR = 0.11f;
-            thighLen = 0.30f; shinLen = 0.27f; legR = 0.12f; tendrils = 1;
+            thighLen = 0.30f; shinLen = 0.27f; legR = 0.12f; tendrils = 2;
         }
         nodes.assign((size_t)(N_TENDRIL0 + tendrils), Node{});
         nodes[N_HIPS].parent = -1;
@@ -248,7 +248,8 @@ struct Rig {
         nodes[N_THIGH_R].parent = N_HIPS;
         nodes[N_KNEE_R].parent = N_THIGH_R;
         nodes[N_FOOT_R].parent = N_KNEE_R;
-        for (int i = 0; i < tendrils; ++i) nodes[N_TENDRIL0 + i].parent = type == 0 ? N_CHEST : N_TORSO;
+        for (int i = 0; i < tendrils; ++i) nodes[N_TENDRIL0 + i].parent =
+            type == 0 ? N_CHEST : (i == 0 ? N_TORSO : N_TENDRIL0);
         phase = 0.0f;
         walk = frozen = attack = scream = headYaw = 0.0f;
         compute();
@@ -317,6 +318,9 @@ struct Rig {
             nodes[N_TENDRIL0].local = T(glm::vec3(0.0f, 0.04f, -0.67f)) *
                                       RX(std::sin(phase * 0.8f) * 0.34f + attack * 0.18f) *
                                       RZ(std::sin(phase * 0.55f) * 0.16f);
+            nodes[N_TENDRIL1].local = T(glm::vec3(0.0f, 0.035f, -0.43f)) *
+                                      RX(std::sin(phase * 1.05f + 0.8f) * 0.38f + attack * 0.12f) *
+                                      RZ(std::sin(phase * 0.72f + 0.4f) * 0.18f);
         } else {
             float hipsBob = std::fabs(swing) * 0.035f * walk + breath * 0.012f;
             float hipsRoll = swing * 0.055f * walk;
@@ -443,6 +447,8 @@ inline void buildMesh(int kind, MeshBuilder& b) {
         }
         b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.05f, -0.48f}, 0.095f, 0.025f, N_TENDRIL0, 9, 5);
         b.ellipsoid({0.0f, 0.05f, -0.49f}, {0.04f, 0.04f, 0.07f}, N_TENDRIL0, 8, 5);
+        b.tube({0.0f, 0.0f, 0.0f}, {0.0f, 0.045f, -0.38f}, 0.035f, 0.012f, N_TENDRIL1, 8, 4);
+        b.ellipsoid({0.0f, 0.045f, -0.37f}, {0.028f, 0.028f, 0.055f}, N_TENDRIL1, 8, 5);
         return;
     }
 

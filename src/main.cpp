@@ -1353,6 +1353,10 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_POST, "uAberr"), gPostAberr + cameraStress * 0.36f);
     glUniform1f(U(P_POST, "uVignette"), gPostVignette + cameraStress * 0.22f);
     glUniform1f(U(P_POST, "uUnderwater"), underwater ? 1.0f : 0.0f);
+    float focusDistance = gDanger < 40.0f ? std::clamp(gDanger, 2.0f, 18.0f) : 12.0f;
+    glUniform1f(U(P_POST, "uFocusDistance"), focusDistance);
+    glUniform1f(U(P_POST, "uFocusRange"), 5.5f);
+    glUniform1f(U(P_POST, "uFocusStrength"), underwater ? 0.34f : 0.62f);
     glDrawArrays(GL_TRIANGLES, 0, 6);
     glBindVertexArray(0);
 

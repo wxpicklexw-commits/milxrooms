@@ -221,19 +221,23 @@ inline std::vector<float> nightBuffer() {
 
     uint32_t s = 5150u;
     float lp = 0.0f;
+    float rainLow = 0.0f;
+    float rainMid = 0.0f;
 
     for (size_t i = 0; i < n; ++i) {
         float t = (float)i / RATE;
-
-        lp += 0.02f * (noiseSeed(s) - lp);
+        float noise = noiseSeed(s);
+        lp += 0.02f * (noise - lp);
+        rainLow += 0.0035f * (noise - rainLow);
+        rainMid += 0.16f * (noise - rainMid);
 
         float wind = lp * 0.9f;
-
+        float rain = rainLow * 0.38f + (noise - rainMid) * 0.018f;
         float drone =
             0.10f * std::sin(6.2831853f * 41.0f * t) +
             0.03f * std::sin(6.2831853f * 82.0f * t + 0.7f);
 
-        buf[i] = wind * 0.35f + drone;
+        buf[i] = wind * 0.35f + drone + rain * 0.34f;
     }
 
     for (int k = 0; k < 8; ++k) {

@@ -1200,7 +1200,7 @@ inline World buildBackrooms() {
     level::addRot(w, {-29.1f, 1.12f, 7.85f}, {0.78f, 0.62f, 0.10f}, tex::METAL,
                   glm::vec3(0.11f, 0.15f, 0.16f), 0.08f, 1.0f, 0.18f, 0.18f, 0.0f, false);
     level::addRot(w, {-29.1f, 1.10f, 7.78f}, {0.67f, 0.49f, 0.018f}, tex::GLASS,
-                  glm::vec3(0.33f, 0.60f, 0.52f), 0.08f, 1.0f, 0.15f, 0.12f, 0.34f, false);
+                  glm::vec3(0.33f, 0.60f, 0.52f), 0.08f, 1.0f, 0.15f, 0.12f, 0.62f, false);
     level::add(w, {-29.1f, 0.92f, 8.2f}, {0.12f, 0.18f, 0.12f}, tex::METAL,
                glm::vec3(0.20f, 0.21f, 0.20f), 2.0f, 0.46f, 0.64f, 0.0f, false);
 
@@ -1228,8 +1228,6 @@ inline World buildBackrooms() {
                       glm::vec3(0.74f, 0.66f, 0.49f), (crate - 1) * 0.12f, 1.4f, 0.96f, 0.0f, 0.0f, false);
     }
 
-    level::add(w, {-39.02f, 1.35f, 10.8f}, {0.035f, 0.88f, 1.20f}, tex::GLASS,
-               glm::vec3(0.24f, 0.34f, 0.36f), 1.0f, 0.28f, 0.18f, 0.0f, false);
 
     const glm::vec3 dampTint(0.88f, 0.92f, 0.82f);
     for (int i = 0; i < 10; ++i) {

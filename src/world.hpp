@@ -242,7 +242,7 @@ inline World buildCombinedWorld() {
     w.boxes.push_back(water);
 
     Box deepWater;
-    deepWater.pos = {29.75f, -0.10f, 0.0f};
+    deepWater.pos = {29.75f, w.waterLevel, 0.0f};
     deepWater.scale = {3.5f, 0.03f, 9.8f};
     deepWater.water = true;
     deepWater.collide = false;

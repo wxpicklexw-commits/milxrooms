@@ -198,13 +198,20 @@ inline World buildCombinedWorld() {
     poolFloor(12.0f, 26.0f, -15.0f, -7.0f);
     poolFloor(12.0f, 26.0f, 7.0f, 15.0f);
 
-    // Main shallow basin (0.5 m deep, wadeable).
-    add(w, {19.0f, -0.60f, 0.0f}, {14.2f, 0.20f, 14.2f}, tex::POOLTILE,
+    add(w, {13.5f, -0.60f, 0.0f}, {3.0f, 0.20f, 14.2f}, tex::POOLTILE,
         glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
-    add(w, {11.92f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
-    add(w, {26.08f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
-    add(w, {19.0f, -0.25f, -7.08f}, {14.0f, 0.50f, 0.20f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
-    add(w, {19.0f, -0.25f, 7.08f}, {14.0f, 0.50f, 0.20f}, tex::POOLTILE, glm::vec3(1.0f), 1.35f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {20.5f, -1.10f, 0.0f}, {11.0f, 0.20f, 14.2f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {15.08f, -0.75f, 0.0f}, {0.16f, 0.50f, 14.0f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {11.92f, -0.25f, 0.0f}, {0.20f, 0.50f, 14.0f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {26.08f, -0.50f, 0.0f}, {0.20f, 1.00f, 14.0f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {19.0f, -0.50f, -7.08f}, {14.0f, 1.00f, 0.20f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
+    add(w, {19.0f, -0.50f, 7.08f}, {14.0f, 1.00f, 0.20f}, tex::POOLTILE,
+        glm::vec3(1.0f), 0.65f, 0.28f, 0.0f, 0.0f, false);
 
     // Deep basin behind the railing (visual only, not reachable).
     add(w, {29.75f, -2.00f, 0.0f}, {3.7f, 0.20f, 10.2f}, tex::POOLTILE,
@@ -879,7 +886,8 @@ inline World buildWorld(int map) {
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
-    if (x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
+    if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
+    if (x >= 15.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
     if (x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f) return -1.80f;
     return 0.0f;
 }

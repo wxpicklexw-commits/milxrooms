@@ -36,6 +36,17 @@ struct Cylinder {
     bool collide = false;
 };
 
+struct Sphere {
+    glm::vec3 pos{0.0f};
+    glm::vec3 scale{1.0f};
+    glm::vec3 color{1.0f};
+    int mat = tex::GRASS;
+    float uv = 1.0f;
+    float rough = 0.9f;
+    float metal = 0.0f;
+    float emissive = 0.0f;
+};
+
 struct Lamp {
     glm::vec3 pos{0.0f};
     glm::vec3 color{1.0f};
@@ -54,6 +65,7 @@ struct World {
     std::string name = MAP_INFO[MAP_BACKROOMS].name;
     std::vector<Box> boxes;
     std::vector<Cylinder> cylinders;
+    std::vector<Sphere> spheres;
     std::vector<Lamp> lamps;
     std::vector<glm::vec3> stars;
     glm::vec3 spawn{-22.0f, 1.70f, 0.0f};
@@ -121,6 +133,21 @@ inline void addCylinder(World& w, glm::vec3 pos, glm::vec3 scale, glm::vec3 rota
     c.emissive = emissive;
     c.collide = collide;
     w.cylinders.push_back(c);
+}
+
+inline void addSphere(World& w, glm::vec3 pos, glm::vec3 scale, int mat, glm::vec3 color,
+                      float uv = 1.0f, float rough = 0.9f, float metal = 0.0f,
+                      float emissive = 0.0f) {
+    Sphere s;
+    s.pos = pos;
+    s.scale = scale;
+    s.mat = mat;
+    s.color = color;
+    s.uv = uv;
+    s.rough = rough;
+    s.metal = metal;
+    s.emissive = emissive;
+    w.spheres.push_back(s);
 }
 
 // A wall panel between two points; thickness goes into the perpendicular axis.

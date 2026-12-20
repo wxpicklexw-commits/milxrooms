@@ -214,17 +214,17 @@ struct Game {
                                  : std::max(0.0f, e.scream - dt * 1.3f);
 
             // Contact hurts even when the entity is held still by your gaze.
-            float reach = e.kind == 0 ? 1.5f : 1.6f;
+            float reach = e.kind == 0 ? 1.5f : 1.45f;
             e.strikeTimer = std::max(0.0f, e.strikeTimer - dt);
             if (dist < reach + 0.6f && los(e.pos.x, e.pos.z, eye.x, eye.z) && e.strikeTimer <= 0.0f) {
-                float dmg = (e.kind == 0 ? 18.0f : 26.0f) * dmgMul;
+                float dmg = (e.kind == 0 ? 18.0f : 24.0f) * dmgMul;
                 health = std::max(0.0f, health - dmg);
                 hurtFlash = std::min(1.0f, hurtFlash + 0.7f);
                 shake = std::min(1.0f, shake + 0.55f);
                 sinceDamage = 0.0f;
                 e.strikeTimer = 1.5f + (std::sin(e.phase * 3.7f) * 0.5f + 0.5f) * 0.9f;
                 events.push_back("hurt");
-                cause = e.kind == 0 ? "THE WAILER CAUGHT YOU" : "THE GRAPPLER HELD YOU DOWN";
+                cause = e.kind == 0 ? "THE WAILER CAUGHT YOU" : "THE HOUND TORE INTO YOU";
                 if (health <= 0.0f) {
                     dead = true;
                     events.push_back("death");
@@ -234,7 +234,7 @@ struct Game {
             }
             if (e.frozen > 0.85f) continue; // held still by the player's gaze
 
-            float speed = (e.kind == 0 ? 1.55f : 1.20f) * (e.aggro ? 1.25f : 0.6f) * speedMul;
+            float speed = (e.kind == 0 ? 1.55f : 2.05f) * (e.aggro ? (e.kind == 0 ? 1.25f : 1.38f) : 0.6f) * speedMul;
             e.speedNow = speed;
             glm::vec3 step(0.0f);
             if (dist < 24.0f) {

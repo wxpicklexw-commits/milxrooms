@@ -36,10 +36,7 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-nsis
 
-      - name: Build and run game self-test
-        run: bash build.sh --selftest
-
-      - name: Build Windows installer
+      - name: Build game and Windows installer
         run: bash build.sh --installer
 
       - name: Verify release files

@@ -648,6 +648,70 @@ inline World buildBackrooms() {
             glm::vec3(0.9f, 0.94f, 0.94f), 1.2f, 0.35f);
     }
 
+
+    for (int i = 0; i < 9; ++i) {
+        float x = -21.0f + i * 3.0f;
+        float z = (i % 2 == 0) ? -14.72f : 14.72f;
+        add(w, {x, 1.44f, z}, {0.10f, 2.88f, 0.10f}, tex::WOOD,
+            glm::vec3(0.48f, 0.43f, 0.31f), 2.0f, 0.88f, 0.0f, 0.0f, false);
+        add(w, {x, 0.16f, z}, {0.20f, 0.30f, 0.16f}, tex::WOOD,
+            glm::vec3(0.35f, 0.30f, 0.22f), 2.0f, 0.9f, 0.0f, 0.0f, false);
+    }
+
+    const glm::vec3 dampWall(0.54f, 0.49f, 0.36f);
+    const glm::vec3 darkWall(0.31f, 0.29f, 0.23f);
+    for (int i = 0; i < 12; ++i) {
+        float x = -22.5f + (i % 4) * 7.2f;
+        float z = (i / 4) * 7.0f - 10.0f;
+        float width = 0.45f + frand(rng) * 0.85f;
+        float height = 0.35f + frand(rng) * 0.95f;
+        add(w, {x, 0.18f + height * 0.5f, z}, {width, height, 0.018f},
+            tex::WALLPAPER, (i % 3 == 0) ? darkWall : dampWall, 1.0f, 1.0f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 7; ++i) {
+        float x = -20.0f + i * 4.0f;
+        float z = (i % 2 == 0) ? -6.9f : 6.9f;
+        add(w, {x, CEIL - 0.035f, z}, {0.72f, 0.035f, 0.72f}, tex::CEILING,
+            glm::vec3(0.62f, 0.59f, 0.50f), 1.0f / 0.60f, 1.0f, 0.0f, 0.0f, false);
+        add(w, {x + 0.16f, CEIL - 0.10f, z - 0.10f}, {0.08f, 0.12f, 0.08f}, tex::METAL,
+            glm::vec3(0.22f), 2.0f, 0.9f, 0.45f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 5; ++i) {
+        float x = 8.0f + i * 4.8f;
+        add(w, {x, 0.018f, -7.35f}, {3.8f, 0.012f, 0.34f}, tex::POOLTILE,
+            glm::vec3(0.52f, 0.69f, 0.72f), 1.4f, 0.22f, 0.0f, 0.0f, false);
+        add(w, {x, 0.018f, 7.35f}, {3.8f, 0.012f, 0.34f}, tex::POOLTILE,
+            glm::vec3(0.52f, 0.69f, 0.72f), 1.4f, 0.22f, 0.0f, 0.0f, false);
+    }
+
+    for (int i = 0; i < 6; ++i) {
+        float x = 8.0f + i * 4.5f;
+        float z = (i % 2 == 0) ? -14.45f : 14.45f;
+        add(w, {x, 2.70f, z}, {1.30f, 0.12f, 0.30f}, tex::METAL,
+            glm::vec3(0.64f, 0.70f, 0.71f), 2.2f, 0.48f, 0.62f, 0.0f, false);
+        for (int slat = 0; slat < 5; ++slat) {
+            add(w, {x - 0.48f + slat * 0.24f, 2.70f, z + (z < 0.0f ? 0.17f : -0.17f)},
+                {0.035f, 0.08f, 0.025f}, tex::METAL, glm::vec3(0.20f),
+                2.0f, 0.7f, 0.45f, 0.0f, false);
+        }
+    }
+
+    for (int i = 0; i < 8; ++i) {
+        float x = 8.0f + i * 3.1f;
+        float z = (i % 2 == 0) ? -10.0f : 10.0f;
+        add(w, {x, PCEIL - 0.20f, z}, {0.10f, 0.12f, 1.65f}, tex::METAL,
+            glm::vec3(0.48f, 0.55f, 0.57f), 2.0f, 0.58f, 0.62f, 0.0f, false);
+        Lamp l;
+        l.pos = {x, PCEIL - 0.32f, z};
+        l.color = {0.70f, 0.86f, 0.94f};
+        l.power = 2.2f;
+        l.seed = frand(rng) * 13.0f;
+        l.flicker = i == 2 || i == 6;
+        w.lamps.push_back(l);
+    }
+
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-22.0f, 1.70f, 0.0f};

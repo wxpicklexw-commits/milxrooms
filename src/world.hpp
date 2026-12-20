@@ -374,6 +374,32 @@ inline World buildCombinedWorld() {
         w.lamps.push_back(lamp);
     }
 
+    for (int i = 0; i < 3; ++i) {
+        float z = 17.0f + i * 12.5f;
+        float x = 29.7f;
+        level::add(w, {x, 0.96f, z}, {1.75f, 1.92f, 0.72f}, tex::METAL,
+                   glm::vec3(0.42f, 0.49f, 0.51f), 2.4f, 0.55f, 0.0f, 0.0f, true);
+        level::add(w, {x, 0.96f, z - 0.38f}, {1.28f, 1.48f, 0.05f}, tex::METAL,
+                   glm::vec3(0.28f, 0.34f, 0.36f), 2.4f, 0.50f, 0.0f, 0.0f, false);
+        for (int gauge = 0; gauge < 2; ++gauge) {
+            float gx = x - 0.42f + gauge * 0.84f;
+            level::add(w, {gx, 1.48f, z - 0.42f}, {0.18f, 0.18f, 0.035f}, tex::METAL,
+                       glm::vec3(0.76f, 0.80f, 0.80f), 2.0f, 0.35f, 0.12f, 0.0f, false);
+            Lamp status;
+            status.pos = {gx, 1.50f, z - 0.56f};
+            status.color = gauge == 0 ? glm::vec3(0.20f, 0.82f, 0.46f) : glm::vec3(0.95f, 0.54f, 0.14f);
+            status.power = 0.48f;
+            status.seed = z + gauge;
+            status.flicker = gauge == 1 && i == 2;
+            w.lamps.push_back(status);
+        }
+        for (int pipe = 0; pipe < 2; ++pipe) {
+            float px = x - 0.48f + pipe * 0.96f;
+            level::add(w, {px, 2.28f, z + 0.38f}, {0.12f, 0.16f, 1.65f}, tex::METAL,
+                       glm::vec3(0.58f, 0.64f, 0.66f), 2.6f, 0.62f, 0.0f, 0.0f, false);
+        }
+    }
+
     for (int i = 0; i < 4; ++i) {
         float x = 8.5f + i * 8.0f;
         add(w, {x, PCEIL * 0.5f, 17.2f}, {0.48f, PCEIL, 0.48f}, tex::TILE,

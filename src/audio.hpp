@@ -271,6 +271,15 @@ inline std::vector<float> screamShot() {
     return b;
 }
 
+inline std::vector<float> houndGrowlShot() {
+    std::vector<float> b((size_t)(1.35f * RATE), 0.0f);
+    addTone(b, 0.0f, 74.0f, 1.15f, 2, 0.20f, 0.55f);
+    addTone(b, 0.04f, 39.0f, 1.20f, 0, 0.18f, 0.72f);
+    addNoise(b, 0.0f, 1.05f, 460.0f, 0.22f, 90.0f);
+    addNoise(b, 0.16f, 0.72f, 1100.0f, 0.055f, 250.0f);
+    return b;
+}
+
 inline std::vector<float> deathShot() {
     std::vector<float> b((size_t)(2.30f * RATE), 0.0f);
     addTone(b, 0.0f, 180.0f, 2.2f, 2, 0.16f, 0.22f);
@@ -305,7 +314,7 @@ struct Engine {
     std::atomic<bool> running{false};
 
     std::vector<float> beds[3];
-    std::vector<float> shots[8];
+    std::vector<float> shots[9];
     std::vector<float> thump;
 
 #ifdef _WIN32
@@ -538,6 +547,7 @@ struct Engine {
         else if (name == "scream") idx = 5;
         else if (name == "death") idx = 6;
         else if (name == "win") idx = 7;
+        else if (name == "growl") idx = 8;
 
         if (idx < 0 || shots[idx].empty()) return;
 
@@ -633,6 +643,7 @@ private:
         shots[5] = screamShot();
         shots[6] = deathShot();
         shots[7] = winShot();
+        shots[8] = houndGrowlShot();
 
         assetsBuilt = true;
     }

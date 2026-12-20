@@ -947,6 +947,9 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
                     {{32.86f, 1.55f, -4.6f}, {0.0f, 0.0f, 1.0f}, 0.20f, "SHALLOW"},
                     {{12.6f, 1.28f, -14.84f}, {1.0f, 0.0f, 0.0f}, 0.18f, "LANE 01 / 02"},
                     {{7.0f, 1.34f, 14.84f}, {-1.0f, 0.0f, 0.0f}, 0.20f, "THE WATER REMEMBERS"},
+                    {{19.5f, 1.45f, 44.84f}, {1.0f, 0.0f, 0.0f}, 0.22f, "NO DIVING"},
+                    {{6.14f, 1.42f, 30.0f}, {0.0f, 0.0f, 1.0f}, 0.19f, "DEPTH 1.0M"},
+                    {{32.86f, 1.48f, 30.0f}, {0.0f, 0.0f, 1.0f}, 0.20f, "FILTER HALL"},
                 };
                 for (const auto& g : poolSigns) {
                     gfx::worldText(gTextWorld, g.origin, g.right, {0.0f, 1.0f, 0.0f}, g.size, g.text,

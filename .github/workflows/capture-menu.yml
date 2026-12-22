@@ -38,6 +38,7 @@ jobs:
           cp "$RUNNER_TEMP/milx_menu.png" ./MILXROOMS-menu.png
           cp "$RUNNER_TEMP/milx_settings.png" ./MILXROOMS-settings.png
           cp "$RUNNER_TEMP/milx_controls.png" ./MILXROOMS-controls.png
+          test "$(sha256sum MILXROOMS-menu.png MILXROOMS-settings.png MILXROOMS-controls.png | cut -d ' ' -f 1 | sort -u | wc -l)" -eq 3
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

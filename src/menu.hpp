@@ -652,6 +652,7 @@ struct Menu {
             text(b, W, H, px + 30.0f * k, py + ph - 44.0f * k, 1.8f * k, "NO ONE WILL BELIEVE THE TAPE.", faint);
             footer(b, W, H, k, "R PLAY AGAIN / ESC MAIN MENU");
         }
+        }
 
         if (toastTimer > 0.0f && !toast.empty()) {
             float a = std::min(1.0f, toastTimer * 1.6f);

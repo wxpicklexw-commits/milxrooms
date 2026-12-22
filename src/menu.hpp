@@ -444,7 +444,7 @@ struct Menu {
             wrap(b, W, H, px + 24.0f * k, py + 318.0f * k, pw - 48.0f * k, 1.9f * k, "Locate eight fuse components. Restore power. Find an exit.", white);
             tracked(b, W, H, 60.0f * k, H - 76.0f * k, 1.7f * k, "WASD MOVE   /   MOUSE LOOK   /   E INTERACT", faint, 1.2f * k);
             right(b, W, H, W - 54.0f * k, H - 42.0f * k, 1.7f * k, std::string("BUILD ") + MILX_VERSION + "  /  MILX STUDIO", faint);
-        }        } else if (screen == SCR_SETTINGS) {
+        } else if (screen == SCR_SETTINGS) {
             float px = 220.0f * k, py = 64.0f * k, pw = 1160.0f * k, ph = 780.0f * k;
             panel(b, W, H, px, py, pw, ph, k, true);
             tracked(b, W, H, px + 30.0f * k, py + 22.0f * k, 1.8f * k, "SYSTEM / 02", dim, 1.8f * k);

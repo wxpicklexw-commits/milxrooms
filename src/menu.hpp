@@ -194,8 +194,15 @@ struct Menu {
         const glm::vec4 cream(0.91f, 0.90f, 0.82f, focus ? 1.0f : 0.78f);
         const glm::vec4 amber(0.90f, 0.92f, 0.88f, 1.0f);
         if (focus) {
-            gfx::text(b, x, y + (h - font::GLYPH_H * 3.0f * k) * 0.5f,
-                      3.0f * k, ">", amber, W, H);
+            const glm::vec4 panel(0.012f, 0.020f, 0.016f, 0.72f);
+            const glm::vec4 edge(0.90f, 0.92f, 0.86f, 0.76f);
+            gfx::solidRect(b, x, y, w, h, W, H, panel);
+            gfx::solidRect(b, x, y, w, 1.2f * k, W, H, edge);
+            gfx::solidRect(b, x, y + h - 1.2f * k, w, 1.2f * k, W, H, edge);
+            gfx::solidRect(b, x, y, 1.2f * k, h, W, H, edge);
+            gfx::solidRect(b, x + w - 1.2f * k, y, 1.2f * k, h, W, H, edge);
+            gfx::text(b, x + 12.0f * k, y + (h - font::GLYPH_H * 3.0f * k) * 0.5f,
+                      2.8f * k, ">", amber, W, H);
         }
         gfx::text(b, x + 28.0f * k, y + (h - font::GLYPH_H * 3.0f * k) * 0.5f,
                   3.0f * k, label, cream, W, H);
@@ -409,45 +416,53 @@ struct Menu {
         if (screen != SCR_PLAY) {
             backdrop(b, W, H, k, screen == SCR_MAIN);
             if (screen == SCR_MAIN) {
-            const glm::vec4 white(0.94f, 0.94f, 0.90f, 1.0f);
-            const glm::vec4 muted(0.68f, 0.70f, 0.67f, 0.92f);
-            const glm::vec4 faint(0.40f, 0.43f, 0.42f, 0.86f);
-            const glm::vec4 red(0.76f, 0.20f, 0.17f, 0.90f);
+                const glm::vec4 white(0.95f, 0.95f, 0.90f, 1.0f);
+                const glm::vec4 muted(0.70f, 0.71f, 0.66f, 0.94f);
+                const glm::vec4 faint(0.40f, 0.42f, 0.38f, 0.88f);
+                const glm::vec4 red(0.84f, 0.16f, 0.12f, 0.94f);
 
-            tracked(b, W, H, 64.0f * k, 58.0f * k, 1.8f * k,
-                    "MILX STUDIO  /  FIELD RECORDING 01", muted, 1.6f * k);
-            text(b, W, H, 58.0f * k, 112.0f * k, 7.2f * k, "MILXROOMS", white);
-            text(b, W, H, 66.0f * k, 178.0f * k, 2.6f * k, "ECLIPSE ESCAPE", muted);
-            gfx::solidRect(b, 66.0f * k, 226.0f * k, 440.0f * k, 1.0f * k, W, H,
-                           {0.76f, 0.79f, 0.75f, 0.38f});
-            tracked(b, W, H, 66.0f * k, 252.0f * k, 1.7f * k,
-                    "YOU ARE NOT SUPPOSED TO BE HERE", faint, 1.2f * k);
+                tracked(b, W, H, 64.0f * k, 56.0f * k, 1.8f * k,
+                        "MILX STUDIO  /  ORIGINAL FIELD RECORDING", muted, 1.55f * k);
+                text(b, W, H, 58.0f * k, 92.0f * k, 7.6f * k, "MILXROOMS", white);
+                text(b, W, H, 66.0f * k, 164.0f * k, 2.5f * k, "ECLIPSE ESCAPE", muted);
+                gfx::solidRect(b, 66.0f * k, 210.0f * k, 430.0f * k, 1.0f * k,
+                               W, H, {0.78f, 0.80f, 0.73f, 0.46f});
+                tracked(b, W, H, 66.0f * k, 235.0f * k, 1.65f * k,
+                        "DO NOT LET IT SEE YOU", faint, 1.3f * k);
 
-            float nx = 66.0f * k, ny = 354.0f * k, nw = 430.0f * k, nh = 42.0f * k;
-            navItem(b, W, H, nx, ny, nw, nh, 1, "START", "", ACT_PLAY, true);
-            navItem(b, W, H, nx, ny + 58.0f * k, nw, nh, 2, "SETTINGS", "", ACT_SETTINGS);
-            navItem(b, W, H, nx, ny + 116.0f * k, nw, nh, 3, "FIELD NOTES", "", ACT_CREDITS);
-            navItem(b, W, H, nx, ny + 174.0f * k, nw, nh, 4, "EXIT", "", ACT_QUIT);
+                float nx = 66.0f * k, ny = 315.0f * k, nw = 430.0f * k, nh = 42.0f * k;
+                navItem(b, W, H, nx, ny, nw, nh, 1, "PLAY", "", ACT_PLAY, true);
+                navItem(b, W, H, nx, ny + 54.0f * k, nw, nh, 2, "SETTINGS", "", ACT_SETTINGS);
+                navItem(b, W, H, nx, ny + 108.0f * k, nw, nh, 3, "CONTROLS", "", ACT_CONTROLS);
+                navItem(b, W, H, nx, ny + 162.0f * k, nw, nh, 4, "CREDITS", "", ACT_CREDITS);
+                navItem(b, W, H, nx, ny + 216.0f * k, nw, nh, 5, "QUIT", "", ACT_QUIT);
 
-            float rx = W - 570.0f * k;
-            tracked(b, W, H, rx, 202.0f * k, 1.7f * k, "LOCATION / 01", muted, 1.5f * k);
-            text(b, W, H, rx, 246.0f * k, 3.8f * k, "THE POOLROOMS", white);
-            wrap(b, W, H, rx, 302.0f * k, 470.0f * k, 2.2f * k,
-                 "A tiled complex beneath an unknown structure. Water continues beyond the lit rooms.", muted);
-            gfx::solidRect(b, rx, 408.0f * k, 440.0f * k, 1.0f * k, W, H,
-                           {0.76f, 0.79f, 0.75f, 0.24f});
-            text(b, W, H, rx, 438.0f * k, 1.9f * k, "DEPTH    UNKNOWN", faint);
-            text(b, W, H, rx, 468.0f * k, 1.9f * k, "SIGNAL   UNSTABLE", faint);
-            text(b, W, H, rx, 498.0f * k, 1.9f * k, "EXIT     NOT FOUND", faint);
+                float pulse = 0.56f + 0.44f * std::sin(time * 3.2f);
+                gfx::solidRect(b, W - 248.0f * k, 64.0f * k, 8.0f * k, 8.0f * k,
+                               W, H, {red.r, red.g, red.b, pulse});
+                text(b, W, H, W - 226.0f * k, 58.0f * k, 1.9f * k, "REC", muted);
+                tracked(b, W, H, W - 248.0f * k, 96.0f * k, 1.75f * k,
+                        "00:00:00", muted, 1.1f * k);
+                tracked(b, W, H, W - 248.0f * k, 128.0f * k, 1.45f * k,
+                        "CAM 01 / LIVE", faint, 1.0f * k);
 
-            float recordPulse = 0.52f + 0.48f * std::sin(time * 3.1f);
-            gfx::solidRect(b, W - 148.0f * k, 60.0f * k, 8.0f * k, 8.0f * k,
-                           W, H, {red.r, red.g, red.b, recordPulse});
-            text(b, W, H, W - 126.0f * k, 56.0f * k, 1.8f * k, "REC", muted);
-            tracked(b, W, H, 66.0f * k, H - 78.0f * k, 1.6f * k,
-                    "WASD MOVE  /  MOUSE LOOK  /  E INTERACT", faint, 1.1f * k);
-            right(b, W, H, W - 58.0f * k, H - 44.0f * k, 1.6f * k,
-                  std::string("BUILD ") + MILX_VERSION, faint);
+                const float edge = 28.0f * k, len = 46.0f * k, thick = 1.5f * k;
+                const glm::vec4 frame(0.78f, 0.82f, 0.76f, 0.58f);
+                auto corner = [&](float x, float y, float sx, float sy) {
+                    gfx::solidRect(b, x, y, len, thick, W, H, frame);
+                    gfx::solidRect(b, x, y, thick, len, W, H, frame);
+                    if (sx < 0.0f) gfx::solidRect(b, x + len - thick, y, thick, len, W, H, frame);
+                    if (sy < 0.0f) gfx::solidRect(b, x, y + len - thick, len, thick, W, H, frame);
+                };
+                corner(edge, edge, 1.0f, 1.0f);
+                corner(W - edge - len, edge, -1.0f, 1.0f);
+                corner(edge, H - edge - len, 1.0f, -1.0f);
+                corner(W - edge - len, H - edge - len, -1.0f, -1.0f);
+
+                tracked(b, W, H, 66.0f * k, H - 72.0f * k, 1.7f * k,
+                        std::string("VERSION ") + MILX_VERSION, faint, 1.2f * k);
+                right(b, W, H, W - 60.0f * k, H - 72.0f * k, 1.6f * k,
+                      "SIGNAL UNSTABLE", faint);
         } else if (screen == SCR_SETTINGS) {
             float px = 220.0f * k, py = 64.0f * k, pw = 1160.0f * k, ph = 780.0f * k;
             panel(b, W, H, px, py, pw, ph, k, true);

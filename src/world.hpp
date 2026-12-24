@@ -1091,7 +1091,7 @@ inline World buildCombinedWorld() {
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-50.0f, 1.70f, -9.5f};
-    w.spawnYaw = 0.0f;
+    w.spawnYaw = 1.5707963f;
     w.exitPos = {34.4f, 1.2f, 0.0f};
     w.exitRadius = 1.0f;
     w.doorPos = {33.02f, 0.0f, 0.0f};

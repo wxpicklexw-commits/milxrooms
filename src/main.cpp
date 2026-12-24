@@ -787,6 +787,9 @@ static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
     for (const auto& b : gWorld.boxes) {
         if (boxBlocks(b, x, z, feet, height)) return true;
     }
+    for (const auto& b : gWorld.blockers) {
+        if (boxBlocks(b, x, z, feet, height)) return true;
+    }
     for (const auto& b : gDynamic) {
         if (boxBlocks(b, x, z, feet, height)) return true;
     }
@@ -803,10 +806,9 @@ static glm::vec3 ambientFor(const glm::vec3& eye) {
         return glm::vec3(0.22f, 0.255f, 0.34f) + glm::vec3(wetStreet * 0.28f, wetStreet * 0.42f, wetStreet * 0.55f);
     }
     if (gWorld.map == MAP_POOL) {
-        if (eye.y < gWorld.waterLevel) return glm::vec3(0.038f, 0.105f, 0.145f);
-        if (eye.z > 45.0f) return glm::vec3(0.062f, 0.095f, 0.12f);
-        if (eye.z > 20.0f) return glm::vec3(0.105f, 0.16f, 0.205f);
-        return glm::vec3(0.18f, 0.23f, 0.255f);
+        if (gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel)
+            return glm::vec3(0.025f, 0.052f, 0.050f);
+        return glm::vec3(0.115f, 0.103f, 0.066f);
     }
     if (eye.x < -24.0f) return glm::vec3(0.074f, 0.074f, 0.058f);
     return glm::vec3(0.105f, 0.095f, 0.066f);
@@ -821,12 +823,9 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         fogColor = glm::vec3(0.27f, 0.27f, 0.22f);
         fogDensity = 0.037f;
     }
-    if (gWorld.map == MAP_POOL && eye.z > 45.0f) {
-        fogColor = glm::vec3(0.19f, 0.28f, 0.31f);
-        fogDensity = 0.038f;
-    } else if (gWorld.map == MAP_POOL && eye.z > 20.0f) {
-        fogColor = glm::vec3(0.35f, 0.52f, 0.58f);
-        fogDensity = 0.026f;
+    if (underwater) {
+        fogColor = glm::vec3(0.035f, 0.090f, 0.085f);
+        fogDensity = 0.042f;
     }
     if (underwater) {
         fogColor = glm::vec3(0.018f, 0.105f, 0.145f);
@@ -1365,7 +1364,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniformMatrix4fv(U(P_POST, "uInvProj"), 1, GL_FALSE, glm::value_ptr(invProj));
     glUniform2f(U(P_POST, "uRes"), (float)gWidth, (float)gHeight);
     glUniform1f(U(P_POST, "uTime"), time);
-    float exposure = gWorld.map == MAP_NEIGHBORHOOD ? 1.24f : (poolZone ? 0.96f : 1.08f);
+    float exposure = gWorld.map == MAP_NEIGHBORHOOD ? 1.24f : (poolZone ? 1.10f : 1.08f);
     glUniform1f(U(P_POST, "uExposure"), exposure);
     glUniform1f(U(P_POST, "uBloomAmount"), gBloomAmount);
     float threat = std::clamp(1.0f - (gDanger - 2.5f) / 18.0f, 0.0f, 1.0f);
@@ -2106,12 +2105,17 @@ int main(int argc, char** argv) {
         Box savedDoor = gDoorBox;
         gWorld = poolMap;
         gDoorBox.collide = false;
-        bool poolWestWall = blockedAt(6.0f, 0.0f, 0.0f);
-        bool poolEastWall = blockedAt(33.0f, 0.0f, 0.0f);
-        bool poolNorthWall = blockedAt(8.5f, -15.0f, 0.0f);
-        bool poolSouthWall = blockedAt(8.5f, 15.0f, 0.0f);
-        bool poolRoomOpen = !blockedAt(8.5f, 0.0f, 0.0f);
-        bool poolCollisionOk = poolWestWall && poolEastWall && poolNorthWall && poolSouthWall && poolRoomOpen;
+        bool poolWestWall = blockedAt(-46.0f, 0.0f, 0.0f);
+        bool poolEastWall = blockedAt(80.0f, -12.0f, 0.0f);
+        bool poolNorthWall = blockedAt(0.0f, -26.0f, 0.0f);
+        bool poolSouthWall = blockedAt(0.0f, 26.0f, 0.0f);
+        bool poolNorthEdge = blockedAt(0.0f, -14.0f, 0.0f);
+        bool poolSouthEdge = blockedAt(0.0f, 14.0f, 0.0f);
+        bool poolEastEdge = blockedAt(34.0f, 0.0f, 0.0f);
+        bool poolRoomOpen = !blockedAt(17.0f, 23.8f, 0.0f);
+        bool poolRampOpen = !blockedAt(-35.0f, 0.0f, -0.4f);
+        bool poolCollisionOk = poolWestWall && poolEastWall && poolNorthWall && poolSouthWall &&
+                               poolNorthEdge && poolSouthEdge && poolEastEdge && poolRoomOpen && poolRampOpen;
         gWorld = savedWorld;
         gDoorBox = savedDoor;
         bool mapsOk = poolMap.boxes.size() > 50 && hoodMap.boxes.size() > 200 &&
@@ -2155,9 +2159,10 @@ int main(int argc, char** argv) {
                     (int)exitReachable, (int)slideOk);
         std::printf("[selftest] monsters: mesh=%d rig=%d anim=%d finite=%d\n",
                     (int)meshOk, (int)rigOk, (int)animOk, (int)finiteOk);
-        std::printf("[selftest] pool collision=%d west=%d east=%d north=%d south=%d open=%d\\n",
-                    (int)poolCollisionOk, (int)poolWestWall, (int)poolEastWall,
-                    (int)poolNorthWall, (int)poolSouthWall, (int)poolRoomOpen);
+        std::printf("[selftest] pool collision=%d walls=%d%d%d%d edges=%d%d%d open=%d ramp=%d\\n",
+                    (int)poolCollisionOk, (int)poolWestWall, (int)poolEastWall, (int)poolNorthWall,
+                    (int)poolSouthWall, (int)poolNorthEdge, (int)poolSouthEdge, (int)poolEastEdge,
+                    (int)poolRoomOpen, (int)poolRampOpen);
         std::printf("[selftest] maps=%d menu=%d (pool %d boxes, hood %d boxes, %d stars)\\n",
                     (int)mapsOk, (int)menuOk, (int)poolMap.boxes.size(), (int)hoodMap.boxes.size(),
                     (int)hoodMap.stars.size());

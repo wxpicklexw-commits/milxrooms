@@ -64,6 +64,7 @@ struct World {
     int map = MAP_BACKROOMS;
     std::string name = MAP_INFO[MAP_BACKROOMS].name;
     std::vector<Box> boxes;
+    std::vector<Box> blockers;
     std::vector<Cylinder> cylinders;
     std::vector<Sphere> spheres;
     std::vector<Lamp> lamps;
@@ -1428,64 +1429,162 @@ inline World buildBackrooms() {
 
 // The pool map keeps the pool wing while the backrooms map is maze-only.
 inline World buildPoolrooms() {
-    World w = buildCombinedWorld();
+    World w;
     w.map = MAP_POOL;
     w.name = MAP_INFO[MAP_POOL].name;
     w.hasWater = true;
-    w.spawn = {8.5f, 1.70f, 0.0f};
-    w.spawnYaw = 0.0f;
-    w.exitPos = {34.4f, 1.2f, 0.0f};
-    w.exitRadius = 1.0f;
-    w.doorPos = {33.02f, 0.0f, 0.0f};
-    w.fogColor = {0.46f, 0.62f, 0.65f};
-    w.fogDensity = 0.021f;
-    w.farPlane = 90.0f;
+    w.spawn = {17.0f, 1.70f, 23.8f};
+    w.spawnYaw = -1.5707963f;
+    w.exitPos = {76.5f, 1.2f, 0.0f};
+    w.exitRadius = 1.35f;
+    w.doorPos = {80.0f, 0.0f, 0.0f};
+    w.doorAxis = 0.0f;
+    w.doorWidth = 3.6f;
+    w.doorHeight = 2.65f;
+    w.fogColor = {0.105f, 0.100f, 0.066f};
+    w.fogDensity = 0.0085f;
+    w.farPlane = 150.0f;
+    w.waterLevel = 0.0f;
+    w.waterBounds = {-34.0f, -14.0f, 34.0f, 14.0f};
+    w.roomsCeiling = 11.0f;
+    w.poolCeiling = 11.0f;
 
-    std::vector<Box> boxes;
-    boxes.reserve(w.boxes.size());
-    for (const auto& b : w.boxes) {
-        if (b.pos.x > 5.5f) boxes.push_back(b);
-    }
-    w.boxes.swap(boxes);
-    std::vector<Lamp> lamps;
-    lamps.reserve(w.lamps.size());
-    for (const auto& l : w.lamps) {
-        if (l.pos.x > 5.5f) lamps.push_back(l);
-    }
-    w.lamps.swap(lamps);
+    const glm::vec3 tileTint(0.78f, 0.75f, 0.62f);
+    const glm::vec3 basinTint(0.54f, 0.68f, 0.65f);
+    const glm::vec3 trimTint(0.38f, 0.39f, 0.33f);
+    const float wallUV = 0.40f;
+    const float floorUV = 0.40f;
+    const float ceilUV = 1.666667f;
 
-    std::vector<Cylinder> poolCylinders;
-    poolCylinders.reserve(w.cylinders.size());
-    for (const auto& cylinder : w.cylinders) {
-        if (cylinder.pos.x > 5.5f) poolCylinders.push_back(cylinder);
-    }
-    w.cylinders.swap(poolCylinders);
+    auto slab = [&](float x0, float z0, float x1, float z1, float top,
+                    int material, glm::vec3 tint, float uv, float rough) {
+        if (x1 <= x0 || z1 <= z0) return;
+        level::add(w, {(x0 + x1) * 0.5f, top - 0.12f, (z0 + z1) * 0.5f},
+                   {x1 - x0, 0.24f, z1 - z0}, material, tint, uv, rough, 0.0f, 0.0f, false);
+    };
 
-    std::vector<Sphere> poolSpheres;
-    poolSpheres.reserve(w.spheres.size());
-    for (const auto& sphere : w.spheres) {
-        if (sphere.pos.x > 5.5f) poolSpheres.push_back(sphere);
+    slab(-46.0f, -26.0f, 80.0f, -14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-46.0f, 14.0f, 80.0f, 26.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-46.0f, -14.0f, -36.0f, 14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(34.0f, -14.0f, 80.0f, 14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+
+    for (int i = 0; i < 34; ++i) {
+        float x0 = -34.0f + i * 2.0f;
+        float x1 = x0 + 2.0f;
+        float x = (x0 + x1) * 0.5f;
+        float t = (x + 34.0f) / 68.0f;
+        float floorY = -0.80f - 2.60f * t;
+        level::add(w, {x, floorY - 0.07f, 0.0f}, {2.02f, 0.14f, 28.0f},
+                   tex::POOLTILE, basinTint, floorUV, 0.34f, 0.0f, 0.0f, false);
+
+        float wallHeight = -floorY;
+        level::add(w, {x, floorY * 0.5f, -14.0f}, {2.02f, wallHeight, 0.22f},
+                   tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, false);
+        level::add(w, {x, floorY * 0.5f, 14.0f}, {2.02f, wallHeight, 0.22f},
+                   tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, false);
     }
-    w.spheres.swap(poolSpheres);
+    level::add(w, {34.0f, -1.70f, 0.0f}, {0.22f, 3.40f, 28.0f},
+               tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, false);
+
+    for (int i = 0; i < 8; ++i) {
+        float x0 = -36.0f + i * 0.25f;
+        float x1 = x0 + 0.25f;
+        float y = -0.80f * ((x0 + x1) * 0.5f + 36.0f) / 2.0f;
+        slab(x0, -14.0f, x1, 14.0f, y, tex::POOLTILE, basinTint, floorUV, 0.38f);
+    }
+
+    level::wallAlongX(w, -26.0f, -46.0f, 80.0f, 11.0f, {}, 0.0f, 0.0f,
+                      tex::TILE, tileTint, wallUV, 0.48f);
+    level::wallAlongX(w, 26.0f, -46.0f, 80.0f, 11.0f, {}, 0.0f, 0.0f,
+                      tex::TILE, tileTint, wallUV, 0.48f);
+    level::wallAlongZ(w, -46.0f, -26.0f, 26.0f, 11.0f, {}, 0.0f, 0.0f,
+                      tex::TILE, tileTint, wallUV, 0.48f);
+    level::wallAlongZ(w, 80.0f, -26.0f, 26.0f, 11.0f, {0.0f}, 3.6f, 2.65f,
+                      tex::TILE, tileTint, wallUV, 0.48f);
+
+    level::add(w, {17.0f, 11.12f, 0.0f}, {126.0f, 0.24f, 52.0f},
+               tex::CEILING, glm::vec3(0.88f, 0.84f, 0.70f),
+               ceilUV, 0.94f, 0.0f, 0.0f, false);
+
+    const glm::vec3 columnTint(0.82f, 0.79f, 0.66f);
+    const glm::vec3 columns[3] = {
+        {-40.0f, 5.5f, -19.0f},
+        {-40.0f, 5.5f, 0.0f},
+        {0.0f, 5.5f, -20.0f}
+    };
+    for (const auto& p : columns) {
+        level::add(w, p, {1.2f, 11.0f, 1.2f}, tex::TILE,
+                   columnTint, wallUV, 0.40f, 0.0f, 0.0f, true);
+    }
+
+    for (int ix = 0; ix < 5; ++ix) {
+        float x = -34.0f + ix * 25.5f;
+        for (int iz = 0; iz < 3; ++iz) {
+            float z = -18.0f + iz * 18.0f;
+            level::add(w, {x, 10.88f, z}, {1.70f, 0.12f, 0.56f},
+                       tex::METAL, trimTint, 1.0f, 0.66f, 0.28f, 0.0f, false);
+            level::add(w, {x, 10.77f, z}, {1.34f, 0.035f, 0.12f},
+                       tex::GLASS, glm::vec3(0.98f, 0.88f, 0.67f),
+                       1.0f, 0.16f, 0.0f, 1.15f, false);
+            Lamp lamp;
+            lamp.pos = {x, 10.55f, z};
+            lamp.color = {1.0f, 0.86f, 0.62f};
+            lamp.power = 5.2f;
+            lamp.seed = 21.0f + ix * 3.7f + iz * 8.1f;
+            lamp.flicker = ((ix + iz * 2) % 7) == 4;
+            w.lamps.push_back(lamp);
+        }
+    }
+
+    for (int rung = 0; rung < 5; ++rung) {
+        float y = 0.20f + rung * 0.38f;
+        level::add(w, {25.0f, y, 14.6f}, {2.0f, 0.055f, 0.055f},
+                   tex::METAL, glm::vec3(0.46f, 0.49f, 0.43f), 2.0f, 0.28f, 0.76f, 0.0f, false);
+    }
+    for (float x : {-0.55f, 0.55f}) {
+        level::add(w, {25.0f + x, 0.70f, 14.0f}, {0.055f, 1.60f, 0.055f},
+                   tex::METAL, glm::vec3(0.40f, 0.43f, 0.38f), 2.0f, 0.28f, 0.76f, 0.0f, false);
+    }
+
+    Box water;
+    water.pos = {0.0f, 0.0f, 0.0f};
+    water.scale = {68.0f, 0.03f, 28.0f};
+    water.mat = tex::POOLTILE;
+    water.color = glm::vec3(1.0f);
+    water.uv = 0.40f;
+    water.rough = 0.12f;
+    water.collide = false;
+    water.water = true;
+    w.boxes.push_back(water);
+
+    auto addBlocker = [&](glm::vec3 pos, glm::vec3 size) {
+        Box b;
+        b.pos = pos;
+        b.scale = size;
+        b.collide = true;
+        w.blockers.push_back(b);
+    };
+    addBlocker({0.0f, 0.48f, -14.0f}, {68.0f, 0.96f, 0.48f});
+    addBlocker({0.0f, 0.48f, 14.0f}, {68.0f, 0.96f, 0.48f});
+    addBlocker({34.0f, 0.48f, 0.0f}, {0.48f, 0.96f, 28.0f});
 
     w.partSpots = {
-        {8.6f, 0.30f, -12.4f}, {10.2f, 0.30f, 12.6f}, {14.0f, 0.30f, -12.8f},
-        {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},
-        {19.5f, 0.30f, 21.5f}, {19.0f, 0.30f, 63.0f}
+        {-40.0f, 0.30f, -20.0f}, {-28.0f, 0.30f, 20.0f},
+        {-5.0f, 0.30f, 22.0f}, {20.0f, 0.30f, 22.0f},
+        {42.0f, 0.30f, 20.0f}, {68.0f, 0.30f, -20.0f},
+        {62.0f, 0.30f, 12.0f}, {4.0f, -1.70f, 0.0f}
     };
-
     w.batterySpots = {
-        {8.4f, 0.28f, -9.2f}, {27.2f, 0.28f, 9.4f}, {13.2f, 0.0f, 0.0f},
-        {10.0f, 0.28f, 40.0f}, {26.0f, 0.28f, 70.0f}
+        {-41.0f, 0.28f, 8.0f}, {42.0f, 0.28f, 20.0f},
+        {2.0f, -1.80f, 0.0f}
     };
     w.monsterSpots = {
-        {0, {10.0f, 0.0f, -10.0f}}, {1, {24.0f, 0.0f, 10.0f}},
-        {0, {30.0f, 0.0f, -12.0f}}, {1, {9.0f, 0.0f, 12.0f}},
-        {1, {22.0f, -1.0f, 33.0f}}, {0, {15.0f, 0.0f, 63.0f}}
+        {0, {-23.0f, 0.0f, 3.0f}},
+        {1, {18.0f, -2.2f, 3.0f}},
+        {0, {54.0f, 0.0f, -18.0f}}
     };
     return w;
 }
-
 inline World buildNeighborhood();   // defined in neighborhood.hpp
 
 inline World buildWorld(int map) {
@@ -1499,31 +1598,19 @@ inline World buildWorld(int map) {
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
-    if (x >= 14.6f && x <= 24.4f && z >= 24.0f && z < 24.5f) return -0.25f;
-    if (x >= 14.6f && x <= 24.4f && z >= 24.5f && z < 25.0f) return -0.50f;
-    if (x >= 14.6f && x <= 24.4f && z >= 25.0f && z < 25.5f) return -0.75f;
-    if (x >= 13.0f && x <= 26.0f && z >= 25.5f && z <= 37.0f) return -1.00f;
-    if (x >= 14.6f && x <= 24.4f && z > 37.0f && z <= 37.5f) return -0.75f;
-    if (x >= 14.6f && x <= 24.4f && z > 37.5f && z <= 38.0f) return -0.50f;
-    if (x >= 14.6f && x <= 24.4f && z > 38.0f && z <= 38.5f) return -0.25f;
-    if (x >= 14.6f && x <= 24.4f && z > 38.5f && z <= 39.0f) return 0.0f;
-    if (x >= 12.0f && x < 15.0f && z >= -7.0f && z <= 7.0f) return -0.50f;
-    if (x >= 15.0f && x < 25.0f && z >= -7.0f && z <= 7.0f) return -1.00f;
-    if (x >= 25.0f && x < 25.5f && std::fabs(z) < 0.90f) return -0.50f;
-    if (x >= 25.5f && x <= 26.0f && std::fabs(z) < 0.90f) return 0.0f;
-    if (x >= 26.4f && x < 27.1f && std::fabs(z) < 0.90f) return -0.25f;
-    if (x >= 27.1f && x < 27.6f && std::fabs(z) < 0.90f) return -0.75f;
-    if (x >= 27.6f && x < 28.0f && std::fabs(z) < 0.90f) return -1.25f;
-    if (x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f) return -1.80f;
+    if (x >= -34.0f && x <= 34.0f && z >= -14.0f && z <= 14.0f) {
+        float t = std::clamp((x + 34.0f) / 68.0f, 0.0f, 1.0f);
+        return -0.80f - 2.60f * t;
+    }
+    if (x >= -36.0f && x < -34.0f && z >= -14.0f && z <= 14.0f) {
+        return -0.80f * std::clamp((x + 36.0f) / 2.0f, 0.0f, 1.0f);
+    }
     return 0.0f;
 }
 
 inline bool World::waterAt(float x, float z) const {
-    if (map != MAP_POOL || !hasWater) return false;
-    bool mainBasin = x >= 12.0f && x <= 26.0f && z >= -7.0f && z <= 7.0f;
-    bool deepBasin = x >= 28.0f && x <= 31.5f && z >= -5.0f && z <= 5.0f;
-    bool annexBasin = x >= 13.0f && x <= 26.0f && z >= 25.5f && z <= 37.0f;
-    return mainBasin || deepBasin || annexBasin;
+    return map == MAP_POOL && hasWater &&
+           x >= -34.0f && x <= 34.0f && z >= -14.0f && z <= 14.0f;
 }
 
 inline bool World::inPool(float x) const {
@@ -1532,12 +1619,12 @@ inline bool World::inPool(float x) const {
 
 inline glm::vec3 World::fogColorAt(float x) const {
     if (map == MAP_NEIGHBORHOOD) return fogColor;
-    if (map == MAP_POOL) return {0.46f, 0.62f, 0.65f};
+    if (map == MAP_POOL) return {0.105f, 0.100f, 0.066f};
     return {0.33f, 0.29f, 0.19f};
 }
 
 inline float World::fogDensityAt(float x) const {
     if (map == MAP_NEIGHBORHOOD) return fogDensity;
-    if (map == MAP_POOL) return 0.021f;
+    if (map == MAP_POOL) return 0.0085f;
     return 0.029f;
 }

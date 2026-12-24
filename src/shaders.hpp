@@ -258,9 +258,9 @@ void main() {
     vec3 ambient = uAmbient;
     vec3 lighting = albedo * ambient;
     // Bounced light: ceilings are lit by the room, floors by the fixtures.
-    vec3 bounce = mix(vec3(0.55, 0.50, 0.37), vec3(0.50, 0.59, 0.62), uPoolZone);
+    vec3 bounce = mix(vec3(0.55, 0.50, 0.37), vec3(0.42, 0.39, 0.25), uPoolZone);
     lighting += albedo * bounce * clamp(-N.y, 0.0, 1.0);
-    lighting += albedo * mix(vec3(0.075, 0.070, 0.055), vec3(0.10, 0.125, 0.13), uPoolZone) * clamp(N.y, 0.0, 1.0);
+    lighting += albedo * mix(vec3(0.075, 0.070, 0.055), vec3(0.12, 0.105, 0.065), uPoolZone) * clamp(N.y, 0.0, 1.0);
 
     for (int i = 0; i < uLampCount; ++i) {
         vec3 toL = uLampPos[i] - vWorld;

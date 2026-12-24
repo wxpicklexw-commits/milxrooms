@@ -81,7 +81,7 @@ struct QualityPreset {
 inline QualityPreset qualityPreset(int q) {
     if (q <= 0) return {0, false, false, 4, 0.80f};
     if (q == 1) return {512, true, false, 6, 1.00f};
-    return {1024, true, true, 8, 1.00f};
+    return {1024, true, true, 10, 1.00f};
 }
 
 inline float difficultySpeed(int d) { return d <= 0 ? 0.80f : (d >= 2 ? 1.24f : 1.0f); }

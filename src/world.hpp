@@ -1433,7 +1433,7 @@ inline World buildPoolrooms() {
     w.map = MAP_POOL;
     w.name = MAP_INFO[MAP_POOL].name;
     w.hasWater = true;
-    w.spawn = {17.0f, 1.70f, 23.8f};
+    w.spawn = {17.0f, 1.70f, 19.0f};
     w.spawnYaw = -1.5707963f;
     w.exitPos = {76.5f, 1.2f, 0.0f};
     w.exitRadius = 1.35f;
@@ -1525,11 +1525,11 @@ inline World buildPoolrooms() {
                        tex::METAL, trimTint, 1.0f, 0.66f, 0.28f, 0.0f, false);
             level::add(w, {x, 10.77f, z}, {1.34f, 0.035f, 0.12f},
                        tex::GLASS, glm::vec3(0.98f, 0.88f, 0.67f),
-                       1.0f, 0.16f, 0.0f, 1.15f, false);
+                       1.0f, 0.16f, 0.0f, 3.0f, false);
             Lamp lamp;
             lamp.pos = {x, 10.55f, z};
             lamp.color = {1.0f, 0.86f, 0.62f};
-            lamp.power = 5.2f;
+            lamp.power = 80.0f;
             lamp.seed = 21.0f + ix * 3.7f + iz * 8.1f;
             lamp.flicker = ((ix + iz * 2) % 7) == 4;
             w.lamps.push_back(lamp);

@@ -1445,7 +1445,7 @@ inline World buildPoolrooms() {
     w.fogDensity = 0.0085f;
     w.farPlane = 150.0f;
     w.waterLevel = 0.0f;
-    w.waterBounds = {-34.0f, -14.0f, 34.0f, 14.0f};
+    w.waterBounds = {-36.0f, -14.0f, 36.0f, 22.0f};
     w.roomsCeiling = 11.0f;
     w.poolCeiling = 11.0f;
 
@@ -1464,9 +1464,22 @@ inline World buildPoolrooms() {
     };
 
     slab(-46.0f, -26.0f, 80.0f, -14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
-    slab(-46.0f, 14.0f, 80.0f, 26.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-46.0f, 14.0f, 80.0f, 18.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-46.0f, 22.0f, 80.0f, 26.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-46.0f, 18.0f, -36.0f, 22.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(36.0f, 18.0f, 80.0f, 22.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
     slab(-46.0f, -14.0f, -36.0f, 14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
     slab(34.0f, -14.0f, 80.0f, 14.0f, 0.0f, tex::TILE, tileTint, floorUV, 0.42f);
+    slab(-36.0f, 18.0f, 36.0f, 22.0f, -1.2f, tex::TILE, tileTint, floorUV, 0.42f);
+
+    level::add(w, {0.0f, -0.60f, 18.0f}, {72.0f, 1.20f, 0.30f},
+               tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, true);
+    level::add(w, {0.0f, -0.60f, 22.0f}, {72.0f, 1.20f, 0.30f},
+               tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, true);
+    level::add(w, {-36.0f, -0.60f, 20.0f}, {0.30f, 1.20f, 4.0f},
+               tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, true);
+    level::add(w, {36.0f, -0.60f, 20.0f}, {0.30f, 1.20f, 4.0f},
+               tex::TILE, tileTint, wallUV, 0.46f, 0.0f, 0.0f, true);
 
     for (int i = 0; i < 34; ++i) {
         float x0 = -34.0f + i * 2.0f;
@@ -1561,6 +1574,17 @@ inline World buildPoolrooms() {
     water.water = true;
     w.boxes.push_back(water);
 
+    Box lazyRiver;
+    lazyRiver.pos = {0.0f, 0.0f, 20.0f};
+    lazyRiver.scale = {72.0f, 0.03f, 4.0f};
+    lazyRiver.mat = tex::POOLTILE;
+    lazyRiver.color = glm::vec3(1.0f);
+    lazyRiver.uv = 0.40f;
+    lazyRiver.rough = 0.12f;
+    lazyRiver.collide = false;
+    lazyRiver.water = true;
+    w.boxes.push_back(lazyRiver);
+
     auto addBlocker = [&](glm::vec3 pos, glm::vec3 size) {
         Box b;
         b.pos = pos;
@@ -1602,6 +1626,7 @@ inline World buildWorld(int map) {
 // ------------------------------------------------------------ world queries --
 inline float World::floorAt(float x, float z) const {
     if (map != MAP_POOL) return 0.0f;
+    if (x > -36.0f && x < 36.0f && z > 18.0f && z < 22.0f) return -1.2f;
     if (x >= -34.0f && x <= 34.0f && z >= -14.0f && z <= 14.0f) {
         float t = std::clamp((x + 34.0f) / 68.0f, 0.0f, 1.0f);
         return -0.80f - 2.60f * t;
@@ -1613,8 +1638,10 @@ inline float World::floorAt(float x, float z) const {
 }
 
 inline bool World::waterAt(float x, float z) const {
-    return map == MAP_POOL && hasWater &&
-           x >= -34.0f && x <= 34.0f && z >= -14.0f && z <= 14.0f;
+    if (map != MAP_POOL || !hasWater) return false;
+    bool basin = x >= -34.0f && x <= 34.0f && z >= -14.0f && z <= 14.0f;
+    bool lazyRiver = x > -36.0f && x < 36.0f && z > 18.0f && z < 22.0f;
+    return basin || lazyRiver;
 }
 
 inline bool World::inPool(float x) const {

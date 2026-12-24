@@ -2114,8 +2114,11 @@ int main(int argc, char** argv) {
         bool poolEastEdge = blockedAt(34.0f, 0.0f, 0.0f);
         bool poolRoomOpen = !blockedAt(17.0f, 23.8f, 0.0f);
         bool poolRampOpen = !blockedAt(-35.0f, 0.0f, -0.4f);
+        bool lazyRiverWorks = poolMap.waterAt(0.0f, 20.0f) &&
+                              std::fabs(poolMap.floorAt(0.0f, 20.0f) + 1.2f) < 0.01f;
         bool poolCollisionOk = poolWestWall && poolEastWall && poolNorthWall && poolSouthWall &&
-                               poolNorthEdge && poolSouthEdge && poolEastEdge && poolRoomOpen && poolRampOpen;
+                               poolNorthEdge && poolSouthEdge && poolEastEdge && poolRoomOpen &&
+                               poolRampOpen && lazyRiverWorks;
         gWorld = savedWorld;
         gDoorBox = savedDoor;
         bool mapsOk = poolMap.boxes.size() > 50 && hoodMap.boxes.size() > 200 &&
@@ -2159,10 +2162,10 @@ int main(int argc, char** argv) {
                     (int)exitReachable, (int)slideOk);
         std::printf("[selftest] monsters: mesh=%d rig=%d anim=%d finite=%d\n",
                     (int)meshOk, (int)rigOk, (int)animOk, (int)finiteOk);
-        std::printf("[selftest] pool collision=%d walls=%d%d%d%d edges=%d%d%d open=%d ramp=%d\\n",
+        std::printf("[selftest] pool collision=%d walls=%d%d%d%d edges=%d%d%d open=%d ramp=%d river=%d\\n",
                     (int)poolCollisionOk, (int)poolWestWall, (int)poolEastWall, (int)poolNorthWall,
                     (int)poolSouthWall, (int)poolNorthEdge, (int)poolSouthEdge, (int)poolEastEdge,
-                    (int)poolRoomOpen, (int)poolRampOpen);
+                    (int)poolRoomOpen, (int)poolRampOpen, (int)lazyRiverWorks);
         std::printf("[selftest] maps=%d menu=%d (pool %d boxes, hood %d boxes, %d stars)\\n",
                     (int)mapsOk, (int)menuOk, (int)poolMap.boxes.size(), (int)hoodMap.boxes.size(),
                     (int)hoodMap.stars.size());

@@ -625,7 +625,7 @@ static void updateRigs(float dt) {
 }
 
 static void drawMonsterShadows(const glm::mat4& lightSpace) {
-    if (gRigs.empty()) return;
+    if (gRigs.empty() || gMenu.screen != SCR_PLAY) return;
     glUseProgram(gProg[P_MSHADOW]);
     glUniformMatrix4fv(U(P_MSHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
     for (const auto& rig : gRigs) {
@@ -683,7 +683,7 @@ static void drawMonsters(const glm::mat4& view, const glm::mat4& proj, const glm
                          const glm::vec3& fogColor, float fogDensity,
                          const glm::vec3* lampPos, const glm::vec3* lampCol, const float* lampPower,
                          int lampCount) {
-    if (gRigs.empty()) return;
+    if (gRigs.empty() || gMenu.screen != SCR_PLAY) return;
     glUseProgram(gProg[P_MONSTER]);
     glUniformMatrix4fv(U(P_MONSTER, "uView"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(U(P_MONSTER, "uProjection"), 1, GL_FALSE, glm::value_ptr(proj));
@@ -841,14 +841,16 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     // Nearby entities carry a dull red glow into the room.
     struct Extra { glm::vec3 pos, color; float power; };
     std::vector<Extra> extra;
-    for (const auto& e : gGame.entities) {
-        if (gGame.dead) break;
-        float d = glm::length(e.pos - eye);
-        if (d >= 15.0f) continue;
-        float fade = std::clamp((15.0f - d) / 6.0f, 0.0f, 1.0f);
-        glm::vec3 glow = e.kind == 0 ? glm::vec3(1.0f, 0.16f, 0.10f) : glm::vec3(1.0f, 0.44f, 0.13f);
-        float h = e.kind == 0 ? 1.95f : 1.45f;
-        extra.push_back({e.pos + glm::vec3(0.0f, h, 0.0f), glow, (e.kind == 0 ? 0.34f : 0.28f) * fade});
+    if (gMenu.screen == SCR_PLAY) {
+        for (const auto& e : gGame.entities) {
+            if (gGame.dead) break;
+            float d = glm::length(e.pos - eye);
+            if (d >= 15.0f) continue;
+            float fade = std::clamp((15.0f - d) / 6.0f, 0.0f, 1.0f);
+            glm::vec3 glow = e.kind == 0 ? glm::vec3(1.0f, 0.16f, 0.10f) : glm::vec3(1.0f, 0.44f, 0.13f);
+            float h = e.kind == 0 ? 1.95f : 1.45f;
+            extra.push_back({e.pos + glm::vec3(0.0f, h, 0.0f), glow, (e.kind == 0 ? 0.34f : 0.28f) * fade});
+        }
     }
     int extraCount = std::min((int)extra.size(), 3);
     int lampCount = std::min(std::min(gLampBudget, 12) - extraCount, (int)close.size());
@@ -1207,28 +1209,30 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glm::vec3 camUp = glm::normalize(glm::cross(camRight, front));
     glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
     // Eye glow sprites sit on the animated 3D heads.
-    for (size_t i = 0; i < gGame.entities.size(); ++i) {
-        const Entity& e = gGame.entities[i];
-        float d = glm::length(e.pos - eye);
-        if (d > 13.0f || gGame.dead) continue;
-        glm::vec3 head = i < gRigs.size() ? gRigs[i].headWorld() : e.pos + glm::vec3(0.0f, 1.25f, 0.0f);
-        float a = 0.10f + 0.08f * (1.0f - d / 13.0f);
-        glm::vec4 eyeGlow = e.kind == 0 ? glm::vec4(0.70f, 0.06f, 0.03f, a)
-                                         : glm::vec4(0.95f, 0.28f, 0.055f, a * 0.90f);
-        gfx::billboard(gGlowSprites, head, camRight, worldUp, 1.1f, 1.1f, eyeGlow);
-    }
-    for (size_t i = 0; i < gGame.partPos.size(); ++i) {
-        if (gGame.partTaken[i]) continue;
-        gfx::billboard(gGlowSprites, gGame.partPos[i] + glm::vec3(0.0f, 0.26f, 0.0f), camRight, worldUp,
-                       1.05f, 1.05f, {1.0f, 0.72f, 0.28f, 0.55f});
-    }
-    for (size_t i = 0; i < gGame.batteryPos.size(); ++i) {
-        if (gGame.batteryTaken[i]) continue;
-        gfx::billboard(gGlowSprites, gGame.batteryPos[i] + glm::vec3(0.0f, 0.22f, 0.0f), camRight, worldUp,
-                       0.9f, 0.9f, {0.35f, 0.72f, 1.0f, 0.5f});
+    if (gMenu.screen == SCR_PLAY) {
+        for (size_t i = 0; i < gGame.entities.size(); ++i) {
+            const Entity& e = gGame.entities[i];
+            float d = glm::length(e.pos - eye);
+            if (d > 13.0f || gGame.dead) continue;
+            glm::vec3 head = i < gRigs.size() ? gRigs[i].headWorld() : e.pos + glm::vec3(0.0f, 1.25f, 0.0f);
+            float a = 0.10f + 0.08f * (1.0f - d / 13.0f);
+            glm::vec4 eyeGlow = e.kind == 0 ? glm::vec4(0.70f, 0.06f, 0.03f, a)
+                                             : glm::vec4(0.95f, 0.28f, 0.055f, a * 0.90f);
+            gfx::billboard(gGlowSprites, head, camRight, worldUp, 1.1f, 1.1f, eyeGlow);
+        }
+        for (size_t i = 0; i < gGame.partPos.size(); ++i) {
+            if (gGame.partTaken[i]) continue;
+            gfx::billboard(gGlowSprites, gGame.partPos[i] + glm::vec3(0.0f, 0.26f, 0.0f), camRight, worldUp,
+                           1.05f, 1.05f, {1.0f, 0.72f, 0.28f, 0.55f});
+        }
+        for (size_t i = 0; i < gGame.batteryPos.size(); ++i) {
+            if (gGame.batteryTaken[i]) continue;
+            gfx::billboard(gGlowSprites, gGame.batteryPos[i] + glm::vec3(0.0f, 0.22f, 0.0f), camRight, worldUp,
+                           0.9f, 0.9f, {0.35f, 0.72f, 1.0f, 0.5f});
+        }
     }
 
-    if (underwater) {
+    if (underwater && gMenu.screen == SCR_PLAY) {
         for (int i = 0; i < 18; ++i) {
             float cycle = std::fmod(time * (0.22f + (i % 4) * 0.035f) + i * 0.173f, 1.0f);
             float depth = 0.7f + std::fmod(i * 0.61f + time * 0.13f, 4.2f);
@@ -1240,7 +1244,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             gfx::billboard(gGlowSprites, p, camRight, worldUp, size, size,
                            {0.62f, 0.90f, 1.0f, alpha});
         }
-    } else if (gFlashPower > 0.05f) {
+    } else if (gFlashPower > 0.05f && gMenu.screen == SCR_PLAY) {
         for (int i = 0; i < 26; ++i) {
             float t = time * 0.19f + i * 1.37f;
             float depth = 1.3f + std::fmod(i * 0.73f + time * 0.10f, 4.3f);

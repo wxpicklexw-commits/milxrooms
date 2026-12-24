@@ -346,6 +346,7 @@ struct Menu {
     // ---- shared furniture -------------------------------------------------
     void backdrop(Batch& b, float W, float H, float k, bool main) {
         if (main) {
+            gfx::solidRect(b, 0.0f, 0.0f, W, H, W, H, {0.004f, 0.006f, 0.007f, 0.20f});
             // A wide cinematic shade on the left keeps text readable over the 3D scene.
             const int strips = 22;
             float sw = 680.0f * k / strips;

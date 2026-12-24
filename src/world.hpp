@@ -1468,59 +1468,6 @@ inline World buildPoolrooms() {
     }
     w.spheres.swap(poolSpheres);
 
-    const glm::vec3 pearl(0.92f, 0.97f, 0.98f);
-    const glm::vec3 shadowTile(0.42f, 0.54f, 0.58f);
-    auto tiledPier = [&](float x, float z) {
-        level::add(w, {x, 1.63f, z}, {0.62f, 3.26f, 0.62f}, tex::TILE,
-                   pearl, 2.4f, 0.48f, 0.04f, 0.0f, false);
-        level::add(w, {x, 3.30f, z}, {0.94f, 0.16f, 0.94f}, tex::POOLTILE,
-                   glm::vec3(0.96f, 0.99f, 1.0f), 2.6f, 0.32f, 0.08f, 0.0f, false);
-        level::add(w, {x, 0.10f, z}, {0.82f, 0.14f, 0.82f}, tex::TILE,
-                   shadowTile, 2.8f, 0.42f, 0.04f, 0.0f, false);
-    };
-    for (int i = 0; i < 4; ++i) {
-        float z = -11.0f + i * 7.3f;
-        tiledPier(6.72f, z);
-        tiledPier(32.28f, z);
-    }
-
-    for (int i = 0; i < 4; ++i) {
-        float z = -12.0f + i * 8.0f;
-        level::add(w, {19.5f, 3.33f, z}, {26.4f, 0.18f, 0.28f}, tex::METAL,
-                   glm::vec3(0.38f, 0.46f, 0.49f), 2.8f, 0.58f, 0.52f, 0.0f, false);
-        level::add(w, {19.5f, 3.23f, z}, {25.8f, 0.035f, 0.10f}, tex::POOLTILE,
-                   glm::vec3(0.76f, 0.88f, 0.91f), 3.8f, 0.26f, 0.18f, 0.30f, false);
-    }
-
-    for (int side = 0; side < 2; ++side) {
-        float x = side == 0 ? 6.10f : 32.90f;
-        float lampX = side == 0 ? 6.34f : 32.66f;
-        for (int i = 0; i < 4; ++i) {
-            float z = -9.0f + i * 6.0f;
-            level::add(w, {x, 1.72f, z}, {0.045f, 1.38f, 0.82f}, tex::GLASS,
-                       glm::vec3(0.62f, 0.84f, 0.88f), 2.2f, 0.18f, 0.10f, 0.48f, false);
-            level::add(w, {x, 0.99f, z}, {0.055f, 0.075f, 0.90f}, tex::METAL,
-                       shadowTile, 2.6f, 0.55f, 0.62f, 0.0f, false);
-            level::add(w, {x, 2.45f, z}, {0.055f, 0.075f, 0.90f}, tex::METAL,
-                       shadowTile, 2.6f, 0.55f, 0.62f, 0.0f, false);
-            Lamp slotLight;
-            slotLight.pos = {lampX, 1.82f, z};
-            slotLight.color = {0.58f, 0.84f, 0.96f};
-            slotLight.power = 1.05f;
-            slotLight.seed = 91.0f + side * 13.0f + i * 2.1f;
-            slotLight.flicker = (i == 2 && side == 1);
-            w.lamps.push_back(slotLight);
-        }
-    }
-
-    for (int i = 0; i < 6; ++i) {
-        float x = 14.2f + i * 2.1f;
-        level::add(w, {x, 0.014f, -7.48f}, {1.70f, 0.018f, 0.16f}, tex::METAL,
-                   glm::vec3(0.32f, 0.41f, 0.44f), 3.8f, 0.42f, 0.68f, 0.0f, false);
-        level::add(w, {x, 0.014f, 7.48f}, {1.70f, 0.018f, 0.16f}, tex::METAL,
-                   glm::vec3(0.32f, 0.41f, 0.44f), 3.8f, 0.42f, 0.68f, 0.0f, false);
-    }
-
     w.partSpots = {
         {8.6f, 0.30f, -12.4f}, {10.2f, 0.30f, 12.6f}, {14.0f, 0.30f, -12.8f},
         {24.0f, 0.30f, 12.8f}, {30.6f, 0.30f, -12.6f}, {31.0f, 0.30f, 12.4f},

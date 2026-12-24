@@ -104,6 +104,7 @@ static float gVelX = 0.0f, gVelZ = 0.0f;
 
 // ----------------------------------------------------------------- player --
 static glm::vec3 gEye(-22.0f, 1.70f, 0.0f);
+static glm::vec3 gCameraOffset(0.0f);
 static float gYaw = 0.0f, gPitch = 0.0f, gRoll = 0.0f;
 static float gFeet = 0.0f;
 
@@ -746,11 +747,23 @@ static bool boxBlocks(const Box& b, float x, float z, float feet, float height) 
     if (!b.collide || b.water) return false;
     float top = b.pos.y + b.scale.y * 0.5f;
     float bottom = b.pos.y - b.scale.y * 0.5f;
-    if (top < feet + 0.58f) return false;        // steps and pool rims are walkable
-    if (bottom > feet + height) return false;    // above the head
-    float hx = b.scale.x * 0.5f + 0.30f;
-    float hz = b.scale.z * 0.5f + 0.30f;
-    return std::fabs(x - b.pos.x) < hx && std::fabs(z - b.pos.z) < hz;
+    if (top < feet + 0.54f) return false;
+    if (bottom > feet + height) return false;
+
+    float dx = x - b.pos.x;
+    float dz = z - b.pos.z;
+    float c = std::cos(b.rotY);
+    float s = std::sin(b.rotY);
+    float localX = c * dx - s * dz;
+    float localZ = s * dx + c * dz;
+    float hx = std::max(0.0f, b.scale.x * 0.5f);
+    float hz = std::max(0.0f, b.scale.z * 0.5f);
+    float nearestX = std::clamp(localX, -hx, hx);
+    float nearestZ = std::clamp(localZ, -hz, hz);
+    float qx = localX - nearestX;
+    float qz = localZ - nearestZ;
+    constexpr float PLAYER_RADIUS = 0.34f;
+    return qx * qx + qz * qz < PLAYER_RADIUS * PLAYER_RADIUS;
 }
 
 static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float feet, float height) {
@@ -772,6 +785,9 @@ static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float fee
 
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
     for (const auto& b : gWorld.boxes) {
+        if (boxBlocks(b, x, z, feet, height)) return true;
+    }
+    for (const auto& b : gDynamic) {
         if (boxBlocks(b, x, z, feet, height)) return true;
     }
     for (const auto& cylinder : gWorld.cylinders) {
@@ -1502,7 +1518,7 @@ static void updatePlayer(float dt) {
         }
     }
     gFlashPower = power;
-    if (gMenu.screen != SCR_PLAY) return;
+    if (gMenu.screen != SCR_PLAY) { gCameraOffset = glm::vec3(0.0f); return; }
 
     glm::vec3 front = frontFrom(gYaw, gPitch);
     glm::vec3 flat = glm::normalize(glm::vec3(front.x, 0.0f, front.z));
@@ -1605,7 +1621,7 @@ static void updatePlayer(float dt) {
     float shY = std::sin(gTime * 39.1f + 1.7f) * shakeAmt * 0.06f;
 
     gEye.y = gFeet + gEyeHeight + bobY + shY + gLandDip;
-    gEye.x += side + shX;
+    gCameraOffset = right * (side + shX);
     gRoll += (targetRoll - gRoll) * std::min(1.0f, dt * 6.0f);
 
     bool nowWading = gWorld.waterAt(gEye.x, gEye.z);
@@ -1714,6 +1730,7 @@ static void saveScreenshot(const char* path, int w, int h) {
 
 static void resetPlayer() {
     gEye = gWorld.spawn;
+    gCameraOffset = glm::vec3(0.0f);
     gYaw = gWorld.spawnYaw * 57.2958f;
     gPitch = 0.0f;
     gFeet = gWorld.floorAt(gWorld.spawn.x, gWorld.spawn.z);
@@ -2085,6 +2102,18 @@ int main(int argc, char** argv) {
         // All three maps build with parts, batteries and monsters.
         World poolMap = buildWorld(MAP_POOL);
         World hoodMap = buildWorld(MAP_NEIGHBORHOOD);
+        World savedWorld = gWorld;
+        Box savedDoor = gDoorBox;
+        gWorld = poolMap;
+        gDoorBox.collide = false;
+        bool poolWestWall = blockedAt(6.0f, 0.0f, 0.0f);
+        bool poolEastWall = blockedAt(33.0f, 0.0f, 0.0f);
+        bool poolNorthWall = blockedAt(8.5f, -15.0f, 0.0f);
+        bool poolSouthWall = blockedAt(8.5f, 15.0f, 0.0f);
+        bool poolRoomOpen = !blockedAt(8.5f, 0.0f, 0.0f);
+        bool poolCollisionOk = poolWestWall && poolEastWall && poolNorthWall && poolSouthWall && poolRoomOpen;
+        gWorld = savedWorld;
+        gDoorBox = savedDoor;
         bool mapsOk = poolMap.boxes.size() > 50 && hoodMap.boxes.size() > 200 &&
                       hoodMap.stars.size() > 50 && hoodMap.partSpots.size() == 8 &&
                       hoodMap.monsterSpots.size() == 2 && hoodMap.hasWater == false;
@@ -2126,11 +2155,14 @@ int main(int argc, char** argv) {
                     (int)exitReachable, (int)slideOk);
         std::printf("[selftest] monsters: mesh=%d rig=%d anim=%d finite=%d\n",
                     (int)meshOk, (int)rigOk, (int)animOk, (int)finiteOk);
-        std::printf("[selftest] maps=%d menu=%d (pool %d boxes, hood %d boxes, %d stars)\n",
+        std::printf("[selftest] pool collision=%d west=%d east=%d north=%d south=%d open=%d\\n",
+                    (int)poolCollisionOk, (int)poolWestWall, (int)poolEastWall,
+                    (int)poolNorthWall, (int)poolSouthWall, (int)poolRoomOpen);
+        std::printf("[selftest] maps=%d menu=%d (pool %d boxes, hood %d boxes, %d stars)\\n",
                     (int)mapsOk, (int)menuOk, (int)poolMap.boxes.size(), (int)hoodMap.boxes.size(),
                     (int)hoodMap.stars.size());
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepSealed && exitReachable && slideOk &&
-                       meshOk && rigOk && animOk && finiteOk && mapsOk && menuOk;
+                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);
@@ -2247,7 +2279,7 @@ int main(int argc, char** argv) {
             gRoll = std::sin(gTime * 0.05f) * 0.22f;
             front = frontFrom(gYaw, gPitch);
         }
-        renderFrame(gEye, front, gRoll, gTime);
+        renderFrame(gEye + gCameraOffset, front, gRoll, gTime);
         glfwSwapBuffers(gWindow);
         glfwPollEvents();
     }

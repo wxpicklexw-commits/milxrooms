@@ -1893,6 +1893,7 @@ int main(int argc, char** argv) {
     if (err != GL_NO_ERROR) std::fprintf(stderr, "[gl] error 0x%04X after setup\n", err);
 
     if (gSelfTest) {
+        loadMap(MAP_BACKROOMS);
         struct Shot { const char* name; glm::vec3 eye; float yaw; float pitch; float time; };
         const char* tmp = std::getenv("TEMP");
         std::string dir = tmp ? tmp : ".";
@@ -1968,6 +1969,7 @@ int main(int argc, char** argv) {
                     benchFrames / std::max(t1 - t0, 1e-4f));
 
         // Menu screen and the other two maps.
+        loadMap(MAP_POOL);
         gMenu.screen = SCR_MAIN;
         gMenu.map = MAP_POOL;
         const glm::vec3 menuEye = gWorld.spawn;

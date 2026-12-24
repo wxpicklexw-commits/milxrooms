@@ -1092,7 +1092,7 @@ inline World buildCombinedWorld() {
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-50.0f, 1.70f, -9.5f};
-    w.spawnYaw = 1.5707963f;
+    w.spawnYaw = 0.0f;
     w.exitPos = {34.4f, 1.2f, 0.0f};
     w.exitRadius = 1.0f;
     w.doorPos = {33.02f, 0.0f, 0.0f};
@@ -1398,7 +1398,7 @@ inline World buildBackrooms() {
     w.map = MAP_BACKROOMS;
     w.name = MAP_INFO[MAP_BACKROOMS].name;
     w.spawn = {-50.0f, 1.70f, -9.5f};
-    w.spawnYaw = -1.5707963f;
+    w.spawnYaw = 0.0f;
     w.exitPos = {4.65f, 1.2f, 0.0f};
     w.exitRadius = 1.25f;
     w.doorPos = {6.0f, 0.0f, 0.0f};
@@ -1434,7 +1434,7 @@ inline World buildPoolrooms() {
     w.name = MAP_INFO[MAP_POOL].name;
     w.hasWater = true;
     w.spawn = {17.0f, 1.70f, 23.8f};
-    w.spawnYaw = 0.0f;
+    w.spawnYaw = -1.5707963f;
     w.exitPos = {76.5f, 1.2f, 0.0f};
     w.exitRadius = 1.35f;
     w.doorPos = {80.0f, 0.0f, 0.0f};

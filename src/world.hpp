@@ -1516,6 +1516,10 @@ inline World buildPoolrooms() {
         level::add(w, p, {1.2f, 11.0f, 1.2f}, tex::TILE,
                    columnTint, wallUV, 0.40f, 0.0f, 0.0f, true);
     }
+    float basinSupportFloor = -0.80f - 2.60f * ((30.0f + 34.0f) / 68.0f);
+    level::add(w, {30.0f, (11.0f + basinSupportFloor) * 0.5f, -5.0f},
+               {1.2f, 11.0f - basinSupportFloor, 1.2f}, tex::TILE,
+               columnTint, wallUV, 0.40f, 0.0f, 0.0f, true);
 
     for (int ix = 0; ix < 5; ++ix) {
         float x = -34.0f + ix * 25.5f;
@@ -1529,7 +1533,7 @@ inline World buildPoolrooms() {
             Lamp lamp;
             lamp.pos = {x, 10.55f, z};
             lamp.color = {1.0f, 0.86f, 0.62f};
-            lamp.power = 80.0f;
+            lamp.power = 24.0f;
             lamp.seed = 21.0f + ix * 3.7f + iz * 8.1f;
             lamp.flicker = ((ix + iz * 2) % 7) == 4;
             w.lamps.push_back(lamp);

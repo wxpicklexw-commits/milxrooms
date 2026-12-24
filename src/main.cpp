@@ -808,7 +808,7 @@ static glm::vec3 ambientFor(const glm::vec3& eye) {
     if (gWorld.map == MAP_POOL) {
         if (gWorld.waterAt(eye.x, eye.z) && eye.y < gWorld.waterLevel)
             return glm::vec3(0.025f, 0.052f, 0.050f);
-        return glm::vec3(0.115f, 0.103f, 0.066f);
+        return glm::vec3(0.078f, 0.071f, 0.047f);
     }
     if (eye.x < -24.0f) return glm::vec3(0.074f, 0.074f, 0.058f);
     return glm::vec3(0.105f, 0.095f, 0.066f);
@@ -1364,7 +1364,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniformMatrix4fv(U(P_POST, "uInvProj"), 1, GL_FALSE, glm::value_ptr(invProj));
     glUniform2f(U(P_POST, "uRes"), (float)gWidth, (float)gHeight);
     glUniform1f(U(P_POST, "uTime"), time);
-    float exposure = gWorld.map == MAP_NEIGHBORHOOD ? 1.24f : (poolZone ? 1.10f : 1.08f);
+    float exposure = gWorld.map == MAP_NEIGHBORHOOD ? 1.24f : (poolZone ? 0.98f : 1.08f);
     glUniform1f(U(P_POST, "uExposure"), exposure);
     glUniform1f(U(P_POST, "uBloomAmount"), gBloomAmount);
     float threat = std::clamp(1.0f - (gDanger - 2.5f) / 18.0f, 0.0f, 1.0f);
@@ -1989,7 +1989,7 @@ int main(int argc, char** argv) {
         gMenu.screen = SCR_MAIN;
         gMenu.map = MAP_POOL;
         const glm::vec3 menuEye = gWorld.spawn;
-        const glm::vec3 menuFront = frontFrom(gWorld.spawnYaw * 57.2958f, -1.15f);
+        const glm::vec3 menuFront = frontFrom(gWorld.spawnYaw * 57.2958f - 21.0f, -8.0f);
         renderFrame(menuEye, menuFront, 0.0f, 3.0f);
         glFinish();
         saveScreenshot((dir + "/milx_menu.png").c_str(), gWidth, gHeight);
@@ -2279,8 +2279,8 @@ int main(int argc, char** argv) {
             float dolly = 0.38f + 0.36f * std::sin(gTime * 0.11f);
             gEye = gWorld.spawn + spawnFront * dolly;
             gEye.y = gWorld.spawn.y + std::sin(gTime * 0.37f) * 0.015f;
-            gYaw = gWorld.spawnYaw * 57.2958f + std::sin(gTime * 0.083f) * 40.0f;
-            gPitch = -1.15f + std::sin(gTime * 0.061f) * 0.18f;
+            gYaw = gWorld.spawnYaw * 57.2958f - 21.0f + std::sin(gTime * 0.083f) * 18.0f;
+            gPitch = -8.0f + std::sin(gTime * 0.061f) * 0.45f;
             gRoll = std::sin(gTime * 0.05f) * 0.22f;
             front = frontFrom(gYaw, gPitch);
         }

@@ -812,7 +812,7 @@ void main() {
     // Grain, vignette and a very faint sensor pattern.
     float grain = hash(uv * uRes + vec2(uTime * 137.0, uTime * 91.0)) - 0.5;
     float coarseGrain = hash(floor(uv * uRes / 3.0) + vec2(uTime * 29.0, uTime * 17.0)) - 0.5;
-    float grainAmt = 0.022 * uGrain * (1.0 - luma * 0.45) + 0.0035 * uUnderwater;
+    float grainAmt = 0.030 * uGrain * (1.0 - luma * 0.45) + 0.0035 * uUnderwater;
     float tracking = step(0.9985, hash(vec2(floor(uv.y * uRes.y * 0.25), floor(uTime * 9.0))));
     float scanSignal = sin(uv.y * uRes.y * 0.5 + uTime * 24.0);
     col += grain * grainAmt + coarseGrain * 0.006 * uGrain;

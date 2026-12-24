@@ -1433,8 +1433,8 @@ inline World buildPoolrooms() {
     w.map = MAP_POOL;
     w.name = MAP_INFO[MAP_POOL].name;
     w.hasWater = true;
-    w.spawn = {17.0f, 1.70f, 19.0f};
-    w.spawnYaw = -1.5707963f;
+    w.spawn = {17.0f, 1.70f, 23.8f};
+    w.spawnYaw = 0.0f;
     w.exitPos = {76.5f, 1.2f, 0.0f};
     w.exitRadius = 1.35f;
     w.doorPos = {80.0f, 0.0f, 0.0f};
@@ -1449,9 +1449,9 @@ inline World buildPoolrooms() {
     w.roomsCeiling = 11.0f;
     w.poolCeiling = 11.0f;
 
-    const glm::vec3 tileTint(0.78f, 0.75f, 0.62f);
-    const glm::vec3 basinTint(0.54f, 0.68f, 0.65f);
-    const glm::vec3 trimTint(0.38f, 0.39f, 0.33f);
+    const glm::vec3 tileTint(0.58f, 0.57f, 0.45f);
+    const glm::vec3 basinTint(0.34f, 0.45f, 0.39f);
+    const glm::vec3 trimTint(0.28f, 0.30f, 0.25f);
     const float wallUV = 0.40f;
     const float floorUV = 0.40f;
     const float ceilUV = 1.666667f;
@@ -1506,7 +1506,7 @@ inline World buildPoolrooms() {
                tex::CEILING, glm::vec3(0.88f, 0.84f, 0.70f),
                ceilUV, 0.94f, 0.0f, 0.0f, false);
 
-    const glm::vec3 columnTint(0.82f, 0.79f, 0.66f);
+    const glm::vec3 columnTint(0.62f, 0.60f, 0.47f);
     const glm::vec3 columns[3] = {
         {-40.0f, 5.5f, -19.0f},
         {-40.0f, 5.5f, 0.0f},

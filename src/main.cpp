@@ -1988,8 +1988,8 @@ int main(int argc, char** argv) {
         loadMap(MAP_POOL);
         gMenu.screen = SCR_MAIN;
         gMenu.map = MAP_POOL;
-        const glm::vec3 menuEye = gWorld.spawn + frontFrom(gWorld.spawnYaw * 57.2958f, 0.0f) * 0.55f;
-        const glm::vec3 menuFront = frontFrom(gWorld.spawnYaw * 57.2958f - 15.0f, -6.0f);
+        const glm::vec3 menuEye = gWorld.spawn;
+        const glm::vec3 menuFront = frontFrom(gWorld.spawnYaw * 57.2958f, -1.15f);
         renderFrame(menuEye, menuFront, 0.0f, 3.0f);
         glFinish();
         saveScreenshot((dir + "/milx_menu.png").c_str(), gWidth, gHeight);
@@ -2112,7 +2112,7 @@ int main(int argc, char** argv) {
         bool poolNorthEdge = blockedAt(0.0f, -14.0f, 0.0f);
         bool poolSouthEdge = blockedAt(0.0f, 14.0f, 0.0f);
         bool poolEastEdge = blockedAt(34.0f, 0.0f, 0.0f);
-        bool poolRoomOpen = !blockedAt(17.0f, 19.0f, 0.0f);
+        bool poolRoomOpen = !blockedAt(17.0f, 23.8f, 0.0f);
         bool poolRampOpen = !blockedAt(-35.0f, 0.0f, -0.4f);
         bool poolCollisionOk = poolWestWall && poolEastWall && poolNorthWall && poolSouthWall &&
                                poolNorthEdge && poolSouthEdge && poolEastEdge && poolRoomOpen && poolRampOpen;
@@ -2279,8 +2279,8 @@ int main(int argc, char** argv) {
             float dolly = 0.38f + 0.36f * std::sin(gTime * 0.11f);
             gEye = gWorld.spawn + spawnFront * dolly;
             gEye.y = gWorld.spawn.y + std::sin(gTime * 0.37f) * 0.015f;
-            gYaw = gWorld.spawnYaw * 57.2958f - 15.0f + std::sin(gTime * 0.083f) * 18.0f;
-            gPitch = -6.0f + std::sin(gTime * 0.061f) * 0.65f;
+            gYaw = gWorld.spawnYaw * 57.2958f + std::sin(gTime * 0.083f) * 40.0f;
+            gPitch = -1.15f + std::sin(gTime * 0.061f) * 0.18f;
             gRoll = std::sin(gTime * 0.05f) * 0.22f;
             front = frontFrom(gYaw, gPitch);
         }

@@ -129,11 +129,11 @@ float shadowFactor(vec3 N) {
 
 vec4 waterShade(vec3 V) {
     vec3 N = normalize(vec3(
-        0.210 * sin(vWorld.x * 2.7 + uTime * 1.15) + 0.120 * sin(vWorld.z * 5.1 - uTime * 1.70) +
-        0.070 * sin((vWorld.x + vWorld.z) * 8.3 + uTime * 2.40),
+        0.050 * sin(vWorld.x * 0.95 + uTime * 0.42) + 0.024 * sin(vWorld.z * 1.75 - uTime * 0.64) +
+        0.012 * sin((vWorld.x + vWorld.z) * 3.1 + uTime * 0.85),
         1.0,
-        0.200 * sin(vWorld.z * 2.2 + uTime * 0.95) + 0.110 * sin(vWorld.x * 4.3 + uTime * 1.90) +
-        0.060 * sin((vWorld.x - vWorld.z) * 7.1 - uTime * 2.10)));
+        0.046 * sin(vWorld.z * 0.82 + uTime * 0.38) + 0.022 * sin(vWorld.x * 1.45 + uTime * 0.55) +
+        0.010 * sin((vWorld.x - vWorld.z) * 2.8 - uTime * 0.76)));
 
     // Wading rings around the player, strongest while moving.
     vec2 toP = vWorld.xz - uPlayerPos;
@@ -149,15 +149,15 @@ vec4 waterShade(vec3 V) {
 
     // Water body: teal, darker in the deep basin.
     float depthTint = clamp((uWaterLevel - vWorld.y) * 0.35, 0.0, 1.0);
-    vec3 body = mix(vec3(0.055, 0.290, 0.310), vec3(0.020, 0.120, 0.155), depthTint);
-    body = mix(body, vec3(0.025, 0.205, 0.285), underwaterView * 0.45);
+    vec3 body = mix(vec3(0.018, 0.082, 0.064), vec3(0.007, 0.032, 0.028), depthTint);
+    body = mix(body, vec3(0.014, 0.052, 0.047), underwaterView * 0.45);
 
     // Planar reflection of the room, sampled with a ripple offset.
     vec3 refl = vec3(0.30, 0.42, 0.44);
     if (uHasRefl > 0.5) {
         vec2 suv = gl_FragCoord.xy / max(uScreenSize, vec2(1.0));
         vec2 t = 1.0 / vec2(textureSize(uRefl, 0));
-        vec2 wob = N.xz * 0.011;
+        vec2 wob = N.xz * 0.014;
         vec3 r0 = texture(uRefl, clamp(suv + wob, vec2(0.002), vec2(0.998))).rgb;
         vec3 r1 = texture(uRefl, clamp(suv + wob + vec2(t.x * 2.5, 0.0), vec2(0.002), vec2(0.998))).rgb;
         vec3 r2 = texture(uRefl, clamp(suv + wob + vec2(0.0, t.y * 2.5), vec2(0.002), vec2(0.998))).rgb;
@@ -166,7 +166,7 @@ vec4 waterShade(vec3 V) {
         refl = (r0 * 2.0 + r1 + r2 + r3 + r4) / 6.0;
     }
 
-    float mirrorAmt = mix(clamp(0.18 + fres * 1.60, 0.0, 0.94), 0.055, underwaterView);
+    float mirrorAmt = mix(clamp(0.30 + fres * 1.60, 0.0, 0.96), 0.055, underwaterView);
     vec3 col = mix(body, refl, mirrorAmt);
 
     for (int i = 0; i < uLampCount; ++i) {

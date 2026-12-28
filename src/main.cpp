@@ -2438,8 +2438,23 @@ int main(int argc, char** argv) {
         bool frustumOk = boxInRenderFrustum(cullVisible) && !boxInRenderFrustum(cullHidden) &&
                          sphereInRenderFrustum(glm::vec3(0.0f, 0.0f, -4.0f), 0.5f);
 
+        asset::Scene importTest;
+        std::string importError;
+        bool importLoaded = importTest.load("tests/assets/triangle.glb", importError);
+        bool assetImportOk = importLoaded && importTest.primitives.size() == 1 &&
+                             importTest.materials.size() == 2 &&
+                             importTest.primitives[0].material == 1 &&
+                             std::fabs(importTest.boundsMin.x - 2.0f) < 0.001f &&
+                             std::fabs(importTest.boundsMax.x - 3.0f) < 0.001f &&
+                             std::fabs(importTest.materials[1].baseColor.r - 0.8f) < 0.001f;
+        std::printf("[selftest] glTF import=%d primitives=%zu materials=%zu error=%s\n",
+                    (int)assetImportOk, importTest.primitives.size(), importTest.materials.size(),
+                    importError.c_str());
+        importTest.destroy();
+
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
-                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk && frustumOk;
+                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk &&
+                       frustumOk && assetImportOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);

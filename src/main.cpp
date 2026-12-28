@@ -2217,6 +2217,11 @@ int main(int argc, char** argv) {
 
         // Menu screen and the other two maps.
         loadMap(MAP_POOL);
+        bool poolAssetExpected = std::filesystem::exists("assets/maps/poolrooms.glb");
+        bool poolAssetOk = !poolAssetExpected ||
+                           (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        std::printf("[selftest] imported Poolrooms scene=%d primitives=%zu\n",
+                    (int)poolAssetOk, gAssetScene.primitives.size());
         gMenu.screen = SCR_MAIN;
         gMenu.map = MAP_POOL;
         const glm::vec3 menuEye = gWorld.spawn;
@@ -2267,9 +2272,14 @@ int main(int argc, char** argv) {
                             (n1 - n0) * 1000.0f / 30.0f, 30.0f / std::max(n1 - n0, 1e-4f));
             }
         }
-        // Restore the backrooms for the rule checks.
+        // Restore the Backrooms scene for the rule checks.
         gMenu.screen = SCR_PLAY;
         loadMap(MAP_BACKROOMS);
+        bool backroomsAssetExpected = std::filesystem::exists("assets/maps/backrooms.glb");
+        bool backroomsAssetOk = !backroomsAssetExpected ||
+                                (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        std::printf("[selftest] imported Backrooms scene=%d primitives=%zu\n",
+                    (int)backroomsAssetOk, gAssetScene.primitives.size());
 
         // Game rules that do not need interactive play.
         auto noBlock = [](float, float, float) { return false; };
@@ -2461,7 +2471,7 @@ int main(int argc, char** argv) {
 
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
                        meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk &&
-                       frustumOk && assetImportOk;
+                       frustumOk && assetImportOk && poolAssetOk && backroomsAssetOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);

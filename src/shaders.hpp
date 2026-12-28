@@ -34,8 +34,21 @@ void main() {
     vec4 p = uInvViewProj * vec4(vUV * 2.0 - 1.0, 1.0, 1.0);
     vec3 dir = normalize(p.xyz / p.w - uCamPos);
     float h = clamp(dir.y, -1.0, 1.0);
-    vec3 sky = mix(uHorizon, uZenith, smoothstep(0.0, 0.62, h));
+    float altitude = smoothstep(-0.10, 0.62, h);
+    vec3 sky = mix(uHorizon, uZenith, altitude);
     sky = mix(uGround, sky, smoothstep(-0.10, 0.02, h));
+
+    float horizonPath = exp(-abs(h + 0.025) * 8.5);
+    vec3 atmosphericHaze = vec3(0.070, 0.086, 0.125) * horizonPath;
+    sky = mix(sky, sky + atmosphericHaze, 0.44);
+
+    vec3 moonDir = normalize(vec3(-80.0, 120.0, 150.0) - uCamPos);
+    float moonCos = max(dot(dir, moonDir), 0.0);
+    float moonHalo = pow(moonCos, 8.0);
+    float moonGlow = pow(moonCos, 38.0);
+    sky += vec3(0.034, 0.047, 0.078) * moonHalo;
+    sky += vec3(0.090, 0.105, 0.145) * moonGlow;
+
     float band = sin(dir.x * 3.0 + uTime * 0.01) * sin(dir.z * 2.0 - uTime * 0.008);
     sky += vec3(0.018, 0.022, 0.032) * smoothstep(0.15, 0.7, h) * (0.5 + 0.5 * band);
     float dither = (hash(vUV * 1024.0) - 0.5) / 255.0;

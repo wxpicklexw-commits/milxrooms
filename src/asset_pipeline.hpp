@@ -330,7 +330,7 @@ static bool buildPrimitive(cgltf_data* data, const cgltf_primitive* source,
     if (std::any_of(indices.begin(), indices.end(), [&](uint32_t i) { return i >= vertices.size(); })) return false;
 
     result.center = (result.boundsMin + result.boundsMax) * 0.5f;
-    result.material = source->material ? cgltf_material_index(data, source->material) : 0;
+    result.material = source->material ? cgltf_material_index(data, source->material) + 1 : 0;
     if (result.material >= materialCount) result.material = 0;
 
     glGenVertexArrays(1, &result.vao);

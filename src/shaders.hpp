@@ -62,17 +62,41 @@ inline const char* SCENE_VS = R"GLSL(
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUV;
+layout(location=3) in mat4 aInstanceModel;
+layout(location=7) in vec4 aInstanceColor;
+layout(location=8) in vec4 aInstanceMaterial;
+layout(location=9) in vec4 aInstanceExtra;
 
 uniform mat4 uModel, uView, uProjection;
+uniform vec3 uObjectColor;
+uniform int uLayer;
+uniform float uUVScale;
+uniform float uRoughness;
+uniform float uMetal;
+uniform float uEmissive;
+uniform float uInstanced;
 
 out vec3 vWorld;
 out vec3 vNormal;
+out vec3 vObjectColor;
+flat out int vLayer;
+out float vUVScale;
+out float vRoughness;
+out float vMetal;
+out float vEmissive;
 
 void main() {
-    vec4 world = uModel * vec4(aPos, 1.0);
-    vWorld = world.xyz;
-    vNormal = normalize(mat3(transpose(inverse(uModel))) * aNormal);
-    gl_Position = uProjection * uView * world;
+    bool instanced = uInstanced > 0.5;
+    mat4 model = instanced ? aInstanceModel : uModel;
+    vWorld = (model * vec4(aPos, 1.0)).xyz;
+    vNormal = normalize(mat3(transpose(inverse(model))) * aNormal);
+    vObjectColor = instanced ? aInstanceColor.rgb : uObjectColor;
+    vLayer = instanced ? int(aInstanceMaterial.x + 0.5) : uLayer;
+    vUVScale = instanced ? aInstanceMaterial.y : uUVScale;
+    vRoughness = instanced ? aInstanceMaterial.z : uRoughness;
+    vMetal = instanced ? aInstanceMaterial.w : uMetal;
+    vEmissive = instanced ? aInstanceExtra.x : uEmissive;
+    gl_Position = uProjection * uView * vec4(vWorld, 1.0);
 }
 )GLSL";
 
@@ -80,6 +104,12 @@ inline const char* SCENE_FS = R"GLSL(
 #version 330 core
 in vec3 vWorld;
 in vec3 vNormal;
+in vec3 vObjectColor;
+flat in int vLayer;
+in float vUVScale;
+in float vRoughness;
+in float vMetal;
+in float vEmissive;
 out vec4 FragColor;
 
 uniform sampler2DArray uAlbedo;
@@ -89,12 +119,6 @@ uniform sampler2D uShadowMap;
 uniform mat4 uLightSpace;
 uniform vec3 uViewPos;
 uniform vec3 uCameraDir;
-uniform vec3 uObjectColor;
-uniform int uLayer;
-uniform float uUVScale;
-uniform float uRoughness;
-uniform float uMetal;
-uniform float uEmissive;
 uniform float uTime;
 uniform float uFlashlightOn;
 uniform float uWater;
@@ -261,8 +285,8 @@ void main() {
     if (vWorld.y < uClipY) discard;   // reflection pass: drop everything under the water
 
     // Emissive ceiling diffusers.
-    if (uEmissive > 0.5) {
-        vec3 c = uObjectColor * (1.15 + 1.35 * uEmissive);
+    if (vEmissive > 0.5) {
+        vec3 c = vObjectColor * (1.15 + 1.35 * vEmissive);
         float ripple = 0.965 + 0.035 * sin(vWorld.x * 11.0) * sin(vWorld.z * 9.0);
         FragColor = vec4(c * ripple, 1.0);
         return;
@@ -284,9 +308,9 @@ void main() {
     if (an.y > an.x && an.y > an.z)      uv = vWorld.xz;
     else if (an.x > an.z)                uv = vWorld.zy;
     else                                 uv = vWorld.xy;
-    uv *= uUVScale;
+    uv *= vUVScale;
 
-    vec3 albedo = texture(uAlbedo, vec3(uv, float(uLayer))).rgb * uObjectColor;
+    vec3 albedo = texture(uAlbedo, vec3(uv, float(vLayer))).rgb * vObjectColor;
 
     // Dirt band and a darker skirting board along the bottom of vertical surfaces.
     if (an.y < 0.5) {
@@ -308,12 +332,12 @@ void main() {
     if (dot(T, T) < 1e-8) T = vec3(1.0, 0.0, 0.0);
     T = normalize(T);
     vec3 B = cross(baseN, T);
-    vec3 nTex = texture(uNormalTex, vec3(uv, float(uLayer))).xyz * 2.0 - 1.0;
+    vec3 nTex = texture(uNormalTex, vec3(uv, float(vLayer))).xyz * 2.0 - 1.0;
     vec3 N = normalize(mat3(T, B, baseN) * vec3(nTex.xy * 0.62, nTex.z));
 
-    float rough = clamp(uRoughness, 0.08, 1.0);
+    float rough = clamp(vRoughness, 0.08, 1.0);
     float gloss = pow(clamp(1.0 - rough, 0.0, 1.0), 2.0);
-    float metal = clamp(uMetal, 0.0, 1.0);
+    float metal = clamp(vMetal, 0.0, 1.0);
     vec3 f0 = mix(vec3(0.04), albedo, metal);
     vec3 specTint = mix(vec3(1.0), albedo, metal);
 
@@ -354,11 +378,11 @@ void main() {
     }
 
     if (uHasRefl > 0.5 && uPoolZone > 0.5 && baseN.y > 0.82 &&
-        vWorld.y > uWaterLevel + 0.02 && vWorld.y < 0.08 && uRoughness < 0.48) {
+        vWorld.y > uWaterLevel + 0.02 && vWorld.y < 0.08 && vRoughness < 0.48) {
         vec2 suv = gl_FragCoord.xy / max(uScreenSize, vec2(1.0));
-        vec2 ripple = N.xz * (0.0018 + uRoughness * 0.0025);
+        vec2 ripple = N.xz * (0.0018 + vRoughness * 0.0025);
         vec3 reflectedRoom = texture(uRefl, clamp(suv + ripple, vec2(0.002), vec2(0.998))).rgb;
-        float wetReflect = clamp((0.50 - uRoughness) * 0.62, 0.0, 0.28);
+        float wetReflect = clamp((0.50 - vRoughness) * 0.62, 0.0, 0.28);
         float viewFresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
         lighting = mix(lighting, reflectedRoom, wetReflect * (0.68 + viewFresnel * 0.32));
     }
@@ -566,8 +590,13 @@ void main() { }
 inline const char* SHADOW_VS = R"GLSL(
 #version 330 core
 layout(location=0) in vec3 aPos;
+layout(location=3) in mat4 aInstanceModel;
 uniform mat4 uModel, uLightSpace;
-void main() { gl_Position = uLightSpace * uModel * vec4(aPos, 1.0); }
+uniform float uInstanced;
+void main() {
+    mat4 model = uInstanced > 0.5 ? aInstanceModel : uModel;
+    gl_Position = uLightSpace * model * vec4(aPos, 1.0);
+}
 )GLSL";
 
 inline const char* SHADOW_FS = R"GLSL(

@@ -115,19 +115,19 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
   detailed houses, street lamps, stars and a locked gate.
 - **Real materials:** fourteen procedurally generated, seamless materials with
   albedo and normal maps.
-- **Lighting:** per-fixture point lights with inverse-square falloff, warm panels in
-  the Backrooms and cool panels in the pool halls, failing-tube flicker (reduced by
-  the reduce-flicker setting), bounced light on ceilings and floors, a distance fade
-  on the pooled lights, per-type eye glow lights from nearby monsters, distance fog
-  per area and a per-map ambient tone.
-- **Shadows:** the flashlight has a spot shadow map with a rotated, soft 12-tap
-  filter, so penumbrae fade instead of stepping.
-- **Water:** a true planar reflection pass renders the room mirrored about the
-  water plane, then the water shader samples it with a ripple offset and five soft
-  taps. Monsters appear in the reflection. On top: animated ripple normals, Fresnel
-  mix, lamp glitter, a flashlight glint, depth tint over tiled basin floors, moving
-  caustics below the surface, foam at the edges, wading rings around the player, and
-  wading with reduced speed and lower eye height.
+- **Lighting:** roughness- and metalness-aware GGX direct lighting, material-specific
+  diffuse response, warm panels in the Backrooms and cool panels in the pool halls,
+  failing-tube flicker, bounced light, per-type monster eye glow, height-weighted
+  distance fog and analytical light scattering around nearby fixtures.
+- **Shadows and visibility:** the flashlight uses a rotated 12-tap soft shadow
+  filter. Frustum culling is applied independently to the flashlight shadow pass,
+  planar reflection pass and main scene pass, including conservative bounds for
+  rotated boxes, cylinders and spheres.
+- **Water:** a planar room-reflection pass with ripple distortion, animated layered
+  surface normals, procedural flow detail, Fresnel response, lamp and flashlight
+  glints, depth-based basin color absorption, moving caustics, broken edge foam and
+  player-generated wading rings. Underwater view tint and wading movement remain
+  tied to the map's basin geometry.
 - **Sky:** a gradient sky dome with dithering over the neighborhood, drawn behind
   the stars and the street.
 - **Post-processing:** FXAA, SSAO from the depth buffer, bloom, lens distortion and
@@ -157,7 +157,7 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
   to hold the frame rate, and the HUD shows the current scale.
 
 ### Honest scope note
-This is still a prototype. The current environment and creature meshes are procedural rather than the detailed scanned or authored assets in the visual references. There is no global illumination; the pool reflection is a planar mirror pass, not ray tracing. Collision is axis-aligned boxes, and entity movement does not have long-range navigation. Audio is not positional. The EXE should not be considered a finished visual match until those gaps are addressed and the build is tested.
+This is still a prototype. The current environment and creature meshes are procedural rather than the detailed scanned or authored assets in the visual references. There is no global illumination; the pool reflection is a planar mirror pass, not ray tracing. Fog scattering is an analytical per-light approximation, not a full ray-marched volume. Collision is axis-aligned boxes, and entity movement does not have long-range navigation. Audio is not positional. The EXE should not be considered a finished visual match until those gaps are addressed and the build is tested.
 
 ### Source layout
 - `src/main.cpp` - window, render pipeline, gameplay wiring, input, self-test

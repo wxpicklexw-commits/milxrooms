@@ -122,14 +122,15 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
 - **Shadows and visibility:** the flashlight uses a rotated 12-tap soft shadow
   filter. Frustum culling is applied independently to the flashlight shadow pass,
   planar reflection pass and main scene pass, including conservative bounds for
-  rotated boxes, cylinders and spheres.
+  rotated boxes, cylinders and spheres. Static world boxes are GPU-instanced in all
+  three passes, while dynamic objects keep their per-object path.
 - **Water:** a planar room-reflection pass with ripple distortion, animated layered
   surface normals, procedural flow detail, Fresnel response, lamp and flashlight
   glints, depth-based basin color absorption, moving caustics, broken edge foam and
   player-generated wading rings. Underwater view tint and wading movement remain
   tied to the map's basin geometry.
-- **Sky:** a gradient sky dome with dithering over the neighborhood, drawn behind
-  the stars and the street.
+- **Sky:** a gradient night sky with horizon haze, moonlight halo and dithering
+  over the neighborhood, drawn behind the stars and street.
 - **Post-processing:** FXAA, SSAO from the depth buffer, bloom, lens distortion and
   edge chromatic split, ACES tone mapping, film grain and vignette.
 - **Viewmodel:** a procedural flashlight body, lens and two hands, lit by the room
@@ -150,14 +151,15 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
   part index and the vertex shader applies 32 joint matrices, so the rig animates on
   the GPU. Procedural skin texture, glowing eyes, dark maw and teeth. They cast
   flashlight shadows through a second shadow program.
-- **Entities never jam:** they steer around walls (five angled probes per step) and
-  take a short detour when they stop making progress. A jammed entity that is far
-  and out of view steps to a free spot near you.
+- **Entity navigation:** five angled movement probes, a timed back-off/flank detour
+  when blocked, and a last-resort relocation for a distant unseen entity. The
+  self-test checks that an entity can get around a short divider wall. This is local
+  obstacle avoidance, not long-range pathfinding.
 - **Auto resolution:** the render scale moves between 0.55 and the preset maximum
   to hold the frame rate, and the HUD shows the current scale.
 
 ### Honest scope note
-This is still a prototype. The current environment and creature meshes are procedural rather than the detailed scanned or authored assets in the visual references. There is no global illumination; the pool reflection is a planar mirror pass, not ray tracing. Fog scattering is an analytical per-light approximation, not a full ray-marched volume. Collision is axis-aligned boxes, and entity movement does not have long-range navigation. Audio is not positional. The EXE should not be considered a finished visual match until those gaps are addressed and the build is tested.
+This is still a prototype. The current environment and creature meshes are procedural rather than the detailed scanned or authored assets in the visual references. There is no global illumination; the pool reflection is a planar mirror pass, not ray tracing. Fog scattering is an analytical per-light approximation, not a full ray-marched volume. Creature avoidance is local and does not provide long-range pathfinding. Audio is not positional. Performance has not yet been benchmarked on the target PC, so CI timing on a software renderer is not representative. The EXE should not be considered a finished visual match until those gaps are addressed and the build is tested.
 
 ### Source layout
 - `src/main.cpp` - window, render pipeline, gameplay wiring, input, self-test

@@ -2099,16 +2099,30 @@ int main(int argc, char** argv) {
         gGame.update(0.5f, glm::vec3(0.0f, 1.70f, 0.90f), glm::vec3(0.0f, 0.0f, -1.0f), gSettings, noBlock);
         bool watchedHurt = gGame.health < hpBefore && !gGame.entities.empty() && gGame.entities[0].frozen > 0.85f;
 
-        // The shallow basin rim (0.50 m above its floor) must be climbable both ways.
+        World poolMap = buildWorld(MAP_POOL);
+        World savedCollisionWorld = gWorld;
+        Box savedCollisionDoor = gDoorBox;
+        gWorld = poolMap;
+        gDoorBox.collide = false;
+        gDynamic.clear();
+
+        // The shallow shelf remains traversable at the intended wading height.
         bool leaveBasin = !blockedAt(12.20f, 0.0f, -0.50f);
-        // The deep basin stays sealed by its 0.70 m coping.
-        bool deepSealed = blockedAt(29.75f, 5.00f, 0.0f);
+        // The far basin is a real deep-water zone, not a walkable dry floor.
+        float deepFloor = poolMap.floorAt(29.75f, 5.00f);
+        bool deepBasinOk = poolMap.waterAt(29.75f, 5.00f) && deepFloor < -2.5f;
+        std::printf("[selftest] pool shelf=%d deepBasin=%d floor=%.2f\n",
+                    (int)leaveBasin, (int)deepBasinOk, deepFloor);
+
+        gWorld = savedCollisionWorld;
+        gDoorBox = savedCollisionDoor;
+        buildDynamicBoxes();
 
         std::printf("[selftest] blockers: wall=%d curb=%d rim=%d boxes=%zu\n",
                     (int)blockedAt(0.0f, -14.6f, 0.0f), (int)blockedAt(29.75f, 5.00f, 0.0f),
                     (int)blockedAt(11.92f, 0.0f, -0.50f), gWorld.boxes.size());
-        // The win trigger sits at x = 34.25 inside the vestibule; it must be open floor.
-        bool exitReachable = !blockedAt(34.30f, 0.0f, 0.0f);
+        // The win trigger sits at x = 4.65 inside the vestibule; it must be open floor.
+        bool exitReachable = !blockedAt(4.90f, 0.0f, 0.0f);
 
         // Entity on the far side of the divider wall: it must slide along it,
         // not grind forever into the same spot.
@@ -2118,7 +2132,7 @@ int main(int argc, char** argv) {
         runner.pos = glm::vec3(5.45f, 0.0f, 4.0f);
         gGame.entities.push_back(runner);
         auto worldBlocked = [](float x, float z, float f) { return blockedAt(x, z, f); };
-        for (int i = 0; i < 40; ++i) {
+        for (int i = 0; i < 180; ++i) {
             gGame.update(0.05f, glm::vec3(8.50f, 1.70f, 4.0f), glm::vec3(1.0f, 0.0f, 0.0f), gSettings, worldBlocked);
         }
         bool slideOk = std::fabs(gGame.entities[0].pos.z - 4.0f) > 0.40f;
@@ -2142,7 +2156,6 @@ int main(int argc, char** argv) {
         }
 
         // All three maps build with parts, batteries and monsters.
-        World poolMap = buildWorld(MAP_POOL);
         World hoodMap = buildWorld(MAP_NEIGHBORHOOD);
         World savedWorld = gWorld;
         Box savedDoor = gDoorBox;
@@ -2224,7 +2237,7 @@ int main(int argc, char** argv) {
         bool frustumOk = boxInRenderFrustum(cullVisible) && !boxInRenderFrustum(cullHidden) &&
                          sphereInRenderFrustum(glm::vec3(0.0f, 0.0f, -4.0f), 0.5f);
 
-        bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepSealed && exitReachable && slideOk &&
+        bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
                        meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk && frustumOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);

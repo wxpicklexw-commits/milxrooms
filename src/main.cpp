@@ -48,6 +48,13 @@ static constexpr int START_H = 900;
 // ---------------------------------------------------------------- context --
 struct Vertex { glm::vec3 p, n; glm::vec2 uv; };
 
+struct BoxInstance {
+    glm::mat4 model{1.0f};
+    glm::vec4 color{1.0f};
+    glm::vec4 material{0.0f};
+    glm::vec4 extra{0.0f};
+};
+
 struct RT { GLuint fbo = 0, color = 0, depth = 0; int w = 0, h = 0; };
 
 enum { P_SCENE = 0, P_SHADOW = 1, P_BRIGHT = 2, P_BLUR = 3, P_POST = 4, P_SPRITE = 5,
@@ -57,7 +64,8 @@ static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
 static GLuint gProg[P_COUNT] = {};
 static std::unordered_map<std::string, GLint> gUni[P_COUNT];
-static GLuint gCubeVAO = 0, gCubeVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLuint gCubeVAO = 0, gCubeVBO = 0, gInstanceVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static std::vector<BoxInstance> gBoxInstances;
 static GLsizei gCylinderVertexCount = 0, gSphereVertexCount = 0;
 static GLuint gSpriteVAO = 0, gSpriteVBO = 0;
 static GLuint gFontTex = 0, gGlowTex = 0;
@@ -453,6 +461,27 @@ static void makeCube() {
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
     glEnableVertexAttribArray(2);
 
+    glGenBuffers(1, &gInstanceVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, gInstanceVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(BoxInstance), nullptr, GL_STREAM_DRAW);
+    for (GLuint column = 0; column < 4; ++column) {
+        GLuint location = 3 + column;
+        glEnableVertexAttribArray(location);
+        glVertexAttribPointer(location, 4, GL_FLOAT, GL_FALSE, sizeof(BoxInstance),
+                              (void*)(offsetof(BoxInstance, model) + column * sizeof(glm::vec4)));
+        glVertexAttribDivisor(location, 1);
+    }
+    glEnableVertexAttribArray(7);
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, sizeof(BoxInstance), (void*)offsetof(BoxInstance, color));
+    glVertexAttribDivisor(7, 1);
+    glEnableVertexAttribArray(8);
+    glVertexAttribPointer(8, 4, GL_FLOAT, GL_FALSE, sizeof(BoxInstance), (void*)offsetof(BoxInstance, material));
+    glVertexAttribDivisor(8, 1);
+    glEnableVertexAttribArray(9);
+    glVertexAttribPointer(9, 4, GL_FLOAT, GL_FALSE, sizeof(BoxInstance), (void*)offsetof(BoxInstance, extra));
+    glVertexAttribDivisor(9, 1);
+    gBoxInstances.reserve(2048);
+
     const float quad[] = {-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1};
     glGenVertexArrays(1, &gQuadVAO);
     glGenBuffers(1, &gQuadVBO);
@@ -819,6 +848,30 @@ static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float fee
     return dx * dx + dz * dz < radius * radius;
 }
 
+static void drawWorldBoxInstances(int program, const std::vector<Box>& boxes, bool shadowPass) {
+    gBoxInstances.clear();
+    for (const auto& b : boxes) {
+        if (b.water || (shadowPass && b.emissive > 0.0f) || !boxInRenderFrustum(b)) continue;
+        glm::mat4 model = glm::translate(glm::mat4(1.0f), b.pos);
+        if (b.rotY != 0.0f) model = glm::rotate(model, b.rotY, glm::vec3(0.0f, 1.0f, 0.0f));
+        model = glm::scale(model, b.scale);
+        BoxInstance instance;
+        instance.model = model;
+        instance.color = glm::vec4(b.color, 1.0f);
+        instance.material = glm::vec4((float)b.mat, b.uv, b.rough, b.metal);
+        instance.extra = glm::vec4(b.emissive, 0.0f, 0.0f, 0.0f);
+        gBoxInstances.push_back(instance);
+    }
+    if (gBoxInstances.empty()) return;
+    glBindBuffer(GL_ARRAY_BUFFER, gInstanceVBO);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(gBoxInstances.size() * sizeof(BoxInstance)),
+                 gBoxInstances.data(), GL_STREAM_DRAW);
+    glUniform1f(U(program, "uInstanced"), 1.0f);
+    glBindVertexArray(gCubeVAO);
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 36, (GLsizei)gBoxInstances.size());
+    glUniform1f(U(program, "uInstanced"), 0.0f);
+}
+
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
     for (const auto& b : gWorld.boxes) {
         if (boxBlocks(b, x, z, feet, height)) return true;
@@ -957,7 +1010,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
             glDrawArrays(GL_TRIANGLES, 0, 36);
         };
-        for (const auto& b : gWorld.boxes) shadowBox(b);
+        drawWorldBoxInstances(P_SHADOW, gWorld.boxes, true);
         for (const auto& b : gDynamic) shadowBox(b);
         auto shadowCylinder = [&](const Cylinder& cylinder) {
             if (cylinder.emissive > 0.0f || !sphereInRenderFrustum(cylinder.pos, glm::length(cylinder.scale) * 0.5f)) return;
@@ -1079,11 +1132,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glBindTexture(GL_TEXTURE_2D, gShadow.depth);
         glUniform1i(U(P_SCENE, "uShadowMap"), 2);
 
-        glBindVertexArray(gCubeVAO);
-        for (const auto& b : gWorld.boxes) {
-            if (b.water) continue;
-            drawBox(b);
-        }
+        drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
         for (const auto& b : gDynamic) drawBox(b);
         for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
         for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
@@ -1163,12 +1212,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_SCENE, "uHasRefl"), haveRefl ? 1.0f : 0.0f);
     glUniform2f(U(P_SCENE, "uScreenSize"), (float)gScene.w, (float)gScene.h);
 
-    glBindVertexArray(gCubeVAO);
-
-    for (const auto& b : gWorld.boxes) {
-        if (b.water) continue;
-        drawBox(b);
-    }
+    drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
     for (const auto& b : gDynamic) drawBox(b);
     for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
     for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
@@ -2374,6 +2418,7 @@ int main(int argc, char** argv) {
     destroyRT(gBloomA);
     destroyRT(gBloomB);
     destroyRT(gShadow);
+    glDeleteBuffers(1, &gInstanceVBO);
     glDeleteBuffers(1, &gCubeVBO);
     glDeleteVertexArrays(1, &gCubeVAO);
     glDeleteBuffers(1, &gCylinderVBO);

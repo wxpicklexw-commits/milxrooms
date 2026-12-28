@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: |
           brew update
-          brew install glfw glew glm pkg-config
+          brew install glfw glew glm webp pkg-config
 
       - name: Compile MILXROOMS
         run: |
@@ -54,7 +54,7 @@ jobs:
             $(pkg-config --cflags glfw3 glew) \
             src/main.cpp \
             -o build/MILXROOMS \
-            $(pkg-config --libs glfw3 glew) \
+            $(pkg-config --libs glfw3 glew libwebp) \
             -framework OpenGL \
             -framework Cocoa \
             -framework IOKit \

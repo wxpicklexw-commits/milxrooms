@@ -877,34 +877,38 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glm::mat4 lightView = glm::lookAt(lightEye, lightEye + front, glm::vec3(0.0f, 1.0f, 0.0f));
     glm::mat4 lightSpace = lightProj * lightView;
 
-    // Pick the 12 closest ceiling fixtures.
     struct Close { float d2; int index; };
-    std::vector<Close> close;
-    close.reserve(gWorld.lamps.size());
-    for (int i = 0; i < (int)gWorld.lamps.size(); ++i) {
-        close.push_back({glm::dot(gWorld.lamps[i].pos - eye, gWorld.lamps[i].pos - eye), i});
-    }
-
-    // Nearby entities carry a dull red glow into the room.
     struct Extra { glm::vec3 pos, color; float power; };
-    std::vector<Extra> extra;
-    if (gMenu.screen == SCR_PLAY) {
+    Extra extra[3]{};
+    int extraCount = 0;
+    if (gMenu.screen == SCR_PLAY && !gGame.dead) {
         for (const auto& e : gGame.entities) {
-            if (gGame.dead) break;
+            if (extraCount >= 3) break;
             float d = glm::length(e.pos - eye);
             if (d >= 15.0f) continue;
             float fade = std::clamp((15.0f - d) / 6.0f, 0.0f, 1.0f);
             glm::vec3 glow = e.kind == 0 ? glm::vec3(1.0f, 0.16f, 0.10f) : glm::vec3(1.0f, 0.44f, 0.13f);
             float h = e.kind == 0 ? 1.95f : 1.45f;
-            extra.push_back({e.pos + glm::vec3(0.0f, h, 0.0f), glow, (e.kind == 0 ? 0.34f : 0.28f) * fade});
+            extra[extraCount++] = {e.pos + glm::vec3(0.0f, h, 0.0f), glow,
+                                   (e.kind == 0 ? 0.34f : 0.28f) * fade};
         }
     }
-    int extraCount = std::min((int)extra.size(), 3);
-    int lampCount = std::min(std::min(gLampBudget, 12) - extraCount, (int)close.size());
-    if (lampCount < 0) lampCount = 0;
-    if (lampCount > 0) {
-        std::partial_sort(close.begin(), close.begin() + lampCount, close.end(),
-                          [](const Close& a, const Close& b) { return a.d2 < b.d2; });
+
+    // Keep only the nearest lights in a fixed-size buffer; this avoids a heap
+    // allocation and a full sort on every rendered frame.
+    Close close[12]{};
+    int lampTarget = std::max(0, std::min(gLampBudget, 12) - extraCount);
+    int lampCount = 0;
+    for (int i = 0; i < (int)gWorld.lamps.size() && lampTarget > 0; ++i) {
+        float d2 = glm::dot(gWorld.lamps[i].pos - eye, gWorld.lamps[i].pos - eye);
+        if (lampCount >= lampTarget && d2 >= close[lampCount - 1].d2) continue;
+        int pos = std::min(lampCount, lampTarget - 1);
+        if (lampCount < lampTarget) ++lampCount;
+        while (pos > 0 && close[pos - 1].d2 > d2) {
+            if (pos < lampTarget) close[pos] = close[pos - 1];
+            --pos;
+        }
+        close[pos] = {d2, i};
     }
     glm::vec3 lampPos[12]{}, lampCol[12]{};
     float lampPower[12]{};
@@ -1355,33 +1359,34 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glDisable(GL_DEPTH_TEST);
     glBindVertexArray(gQuadVAO);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, gBloomA.fbo);
-    glViewport(0, 0, gBloomA.w, gBloomA.h);
-    glUseProgram(gProg[P_BRIGHT]);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, gScene.color);
-    glUniform1i(U(P_BRIGHT, "uScene"), 0);
-    glUniform2f(U(P_BRIGHT, "uTexel"), 1.0f / gScene.w, 1.0f / gScene.h);
-    glUniform1f(U(P_BRIGHT, "uThreshold"), 0.90f);
-    glDrawArrays(GL_TRIANGLES, 0, 6);
-
-    for (int pass = 0; pass < 2; ++pass) {
-        glBindFramebuffer(GL_FRAMEBUFFER, gBloomB.fbo);
-        glViewport(0, 0, gBloomB.w, gBloomB.h);
-        glUseProgram(gProg[P_BLUR]);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, gBloomA.color);
-        glUniform1i(U(P_BLUR, "uScene"), 0);
-        glUniform2f(U(P_BLUR, "uDir"), 1.0f, 0.0f);
-        glUniform2f(U(P_BLUR, "uTexel"), 1.0f / gBloomA.w, 1.0f / gBloomA.h);
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-
+    if (gBloomAmount > 0.001f) {
         glBindFramebuffer(GL_FRAMEBUFFER, gBloomA.fbo);
         glViewport(0, 0, gBloomA.w, gBloomA.h);
-        glBindTexture(GL_TEXTURE_2D, gBloomB.color);
-        glUniform2f(U(P_BLUR, "uDir"), 0.0f, 1.0f);
-        glUniform2f(U(P_BLUR, "uTexel"), 1.0f / gBloomB.w, 1.0f / gBloomB.h);
+        glUseProgram(gProg[P_BRIGHT]);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, gScene.color);
+        glUniform1i(U(P_BRIGHT, "uScene"), 0);
+        glUniform2f(U(P_BRIGHT, "uTexel"), 1.0f / gScene.w, 1.0f / gScene.h);
+        glUniform1f(U(P_BRIGHT, "uThreshold"), 0.90f);
         glDrawArrays(GL_TRIANGLES, 0, 6);
+        for (int pass = 0; pass < 2; ++pass) {
+            glBindFramebuffer(GL_FRAMEBUFFER, gBloomB.fbo);
+            glViewport(0, 0, gBloomB.w, gBloomB.h);
+            glUseProgram(gProg[P_BLUR]);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, gBloomA.color);
+            glUniform1i(U(P_BLUR, "uScene"), 0);
+            glUniform2f(U(P_BLUR, "uDir"), 1.0f, 0.0f);
+            glUniform2f(U(P_BLUR, "uTexel"), 1.0f / gBloomA.w, 1.0f / gBloomA.h);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+
+            glBindFramebuffer(GL_FRAMEBUFFER, gBloomA.fbo);
+            glViewport(0, 0, gBloomA.w, gBloomA.h);
+            glBindTexture(GL_TEXTURE_2D, gBloomB.color);
+            glUniform2f(U(P_BLUR, "uDir"), 0.0f, 1.0f);
+            glUniform2f(U(P_BLUR, "uTexel"), 1.0f / gBloomB.w, 1.0f / gBloomB.h);
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+        }
     }
 
     // ---- composite --------------------------------------------------------

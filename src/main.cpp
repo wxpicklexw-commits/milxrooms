@@ -4,6 +4,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include "asset_pipeline.hpp"
+#include "asset_shaders.hpp"
 #include "audio.hpp"
 #include "font.hpp"
 #include "game.hpp"
@@ -58,7 +60,7 @@ struct BoxInstance {
 struct RT { GLuint fbo = 0, color = 0, depth = 0; int w = 0, h = 0; };
 
 enum { P_SCENE = 0, P_SHADOW = 1, P_BRIGHT = 2, P_BLUR = 3, P_POST = 4, P_SPRITE = 5,
-       P_MONSTER = 6, P_MSHADOW = 7, P_SKY = 8, P_VIEWMODEL = 9, P_COUNT = 10 };
+       P_MONSTER = 6, P_MSHADOW = 7, P_SKY = 8, P_VIEWMODEL = 9, P_ASSET = 10, P_COUNT = 11 };
 
 static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
@@ -72,6 +74,7 @@ static GLuint gFontTex = 0, gGlowTex = 0;
 static RT gScene, gBloomA, gBloomB, gShadow;
 static tex::Textures gTextures;
 static World gWorld;
+static asset::Scene gAssetScene;
 static aud::Engine gAudio;
 static Game gGame;
 static std::vector<Box> gDynamic;
@@ -1850,7 +1853,18 @@ static void startRun() {
 static void loadMap(int m) {
     gMap = m;
     gMenu.map = m;
+    gAssetScene.destroy();
     gWorld = buildWorld(m);
+    const char* assetPath = m == MAP_POOL ? "assets/maps/poolrooms.glb" :
+                            m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.glb" :
+                            "assets/maps/backrooms.glb";
+    if (std::filesystem::exists(assetPath)) {
+        std::string assetError;
+        if (!gAssetScene.load(assetPath, assetError))
+            std::fprintf(stderr, "[assets] %s: %s\n", assetPath, assetError.c_str());
+        else
+            std::printf("[assets] loaded %s: %d mesh primitives\n", assetPath, (int)gAssetScene.primitives.size());
+    }
     gRigs.clear();
     gDoorBox.pos = {gWorld.doorPos.x, gWorld.doorHeight * 0.5f, gWorld.doorPos.z};
     gDoorBox.scale = gWorld.doorAxis < 0.5f
@@ -1951,6 +1965,7 @@ int main(int argc, char** argv) {
     shadersOk &= makeProgram(P_MSHADOW, shaders::MONSTER_SHADOW_VS, shaders::MONSTER_SHADOW_FS, "monster-shadow");
     shadersOk &= makeProgram(P_SKY, shaders::SKY_VS, shaders::SKY_FS, "sky");
     shadersOk &= makeProgram(P_VIEWMODEL, shaders::VIEWMODEL_VS, shaders::VIEWMODEL_FS, "viewmodel");
+    shadersOk &= makeProgram(P_ASSET, asset_shaders::VERTEX, asset_shaders::FRAGMENT, "asset-pbr");
     if (!shadersOk) {
         fatal("Shader setup failed.");
         glfwTerminate();
@@ -2425,6 +2440,7 @@ int main(int argc, char** argv) {
     }
 
     gAudio.stop();
+    gAssetScene.destroy();
     glDeleteTextures(1, &gFontTex);
     glDeleteTextures(1, &gGlowTex);
     gViewmodelMesh.destroy();

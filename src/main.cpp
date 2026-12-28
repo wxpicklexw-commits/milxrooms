@@ -2213,9 +2213,10 @@ int main(int argc, char** argv) {
         gHud.clear();
         gMenu.screen = SCR_PLAY;
 
-        std::printf("[selftest] rules: pickup=%d watchedDamage=%d leaveBasin=%d deepSealed=%d exitOpen=%d slide=%d\n",
-                    (int)pickupOk, (int)watchedHurt, (int)leaveBasin, (int)deepSealed,
-                    (int)exitReachable, (int)slideOk);
+        std::printf("[selftest] rules: pickup=%d watchedDamage=%d leaveBasin=%d deepBasin=%d exitOpen=%d slide=%d pos=(%.2f,%.2f)\n",
+                    (int)pickupOk, (int)watchedHurt, (int)leaveBasin, (int)deepBasinOk,
+                    (int)exitReachable, (int)slideOk, gGame.entities.empty() ? 0.0f : gGame.entities[0].pos.x,
+                    gGame.entities.empty() ? 0.0f : gGame.entities[0].pos.z);
         std::printf("[selftest] monsters: mesh=%d rig=%d anim=%d finite=%d\n",
                     (int)meshOk, (int)rigOk, (int)animOk, (int)finiteOk);
         std::printf("[selftest] pool collision=%d walls=%d%d%d%d edges=%d%d%d open=%d ramp=%d river=%d\\n",

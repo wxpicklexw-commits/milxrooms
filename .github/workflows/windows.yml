@@ -32,6 +32,7 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-glfw
             mingw-w64-ucrt-x86_64-glew
+            mingw-w64-ucrt-x86_64-libwebp
             mingw-w64-ucrt-x86_64-glm
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-nsis

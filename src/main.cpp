@@ -2223,7 +2223,7 @@ int main(int argc, char** argv) {
         glDeleteVertexArrays(1, &gSpriteVAO);
         glfwDestroyWindow(gWindow);
         glfwTerminate();
-        return 0;
+        return rulesOk ? 0 : 1;
     }
 
     gAudio.init();

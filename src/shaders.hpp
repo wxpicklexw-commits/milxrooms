@@ -223,6 +223,27 @@ vec4 waterShade(vec3 V) {
     alpha = clamp(alpha + foam * 0.10, 0.0, 1.0);
     return vec4(col, alpha);
 }
+float distributionGGX(float nDotH, float roughness) {
+    float a = roughness * roughness;
+    float a2 = a * a;
+    float d = nDotH * nDotH * (a2 - 1.0) + 1.0;
+    return a2 / max(3.14159265 * d * d, 0.0001);
+}
+
+float geometrySchlickGGX(float nDotV, float roughness) {
+    float r = roughness + 1.0;
+    float k = (r * r) * 0.125;
+    return nDotV / max(nDotV * (1.0 - k) + k, 0.0001);
+}
+
+float geometrySmith(float nDotV, float nDotL, float roughness) {
+    return geometrySchlickGGX(nDotV, roughness) * geometrySchlickGGX(nDotL, roughness);
+}
+
+vec3 fresnelSchlick(float cosTheta, vec3 f0) {
+    return f0 + (1.0 - f0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
 void main() {
     if (vWorld.y < uClipY) discard;   // reflection pass: drop everything under the water
 
@@ -277,29 +298,46 @@ void main() {
     vec3 nTex = texture(uNormalTex, vec3(uv, float(uLayer))).xyz * 2.0 - 1.0;
     vec3 N = normalize(mat3(T, B, baseN) * vec3(nTex.xy * 0.62, nTex.z));
 
-    float rough = clamp(uRoughness, 0.06, 1.0);
+    float rough = clamp(uRoughness, 0.08, 1.0);
     float gloss = pow(clamp(1.0 - rough, 0.0, 1.0), 2.0);
-    vec3 specTint = mix(vec3(1.0), albedo, uMetal);
+    float metal = clamp(uMetal, 0.0, 1.0);
+    vec3 f0 = mix(vec3(0.04), albedo, metal);
+    vec3 specTint = mix(vec3(1.0), albedo, metal);
 
     vec3 ambient = uAmbient;
     vec3 lighting = albedo * ambient;
-    // Bounced light: ceilings are lit by the room, floors by the fixtures.
     vec3 bounce = mix(vec3(0.55, 0.50, 0.37), vec3(0.42, 0.39, 0.25), uPoolZone);
     lighting += albedo * bounce * clamp(-N.y, 0.0, 1.0);
     lighting += albedo * mix(vec3(0.075, 0.070, 0.055), vec3(0.12, 0.105, 0.065), uPoolZone) * clamp(N.y, 0.0, 1.0);
 
+    float viewDistance = length(vWorld - uViewPos);
+    float heightFog = 0.78 + 0.22 * exp(-max(vWorld.y - 0.15, 0.0) * 0.22);
+    float fogAmount = 1.0 - exp(-uFogDensity * heightFog * viewDistance);
+    vec3 fogScatter = vec3(0.0);
+    float nDotV = max(dot(N, V), 0.001);
     for (int i = 0; i < uLampCount; ++i) {
         vec3 toL = uLampPos[i] - vWorld;
         float d = max(length(toL), 0.001);
         vec3 L = toL / d;
         float att = uLampPower[i] / (1.0 + 0.30 * d + 0.80 * d * d);
-        float ndl = max(dot(N, L), 0.0);
-        lighting += albedo * ndl * att * uLampColor[i];
-        // Cheap indirect bounce so ceilings and corners are not black.
-        lighting += albedo * (dot(N, L) * 0.35 + 0.65) * att * uLampColor[i] * 0.16;
+        float nDotL = max(dot(N, L), 0.0);
         vec3 H = normalize(L + V);
-        float spec = pow(max(dot(N, H), 0.0), mix(10.0, 230.0, gloss));
-        lighting += specTint * spec * att * uLampColor[i] * mix(0.30, 1.15, gloss);
+        float nDotH = max(dot(N, H), 0.0);
+        float vDotH = max(dot(V, H), 0.0);
+        float D = distributionGGX(nDotH, rough);
+        float G = geometrySmith(nDotV, nDotL, rough);
+        vec3 F = fresnelSchlick(vDotH, f0);
+        vec3 specular = (D * G * F) / max(4.0 * nDotV * nDotL, 0.001);
+        vec3 diffuse = (1.0 - F) * (1.0 - metal) * albedo * 0.31830989;
+        vec3 radiance = uLampColor[i] * att;
+        lighting += (diffuse + specular) * radiance * nDotL;
+        lighting += albedo * (dot(N, L) * 0.35 + 0.65) * radiance * 0.10;
+
+        float phaseCos = clamp(dot(L, V), -1.0, 1.0);
+        float phaseG = 0.42;
+        float phaseDenom = max(1.0 + phaseG * phaseG - 2.0 * phaseG * phaseCos, 0.08);
+        float phase = (1.0 - phaseG * phaseG) / (12.56637 * pow(phaseDenom, 1.5));
+        fogScatter += radiance * phase * fogAmount * 0.85;
     }
 
     if (uHasRefl > 0.5 && uPoolZone > 0.5 && baseN.y > 0.82 &&
@@ -340,9 +378,10 @@ void main() {
         lighting += albedo * vec3(0.52, 0.84, 0.90) * c * 1.55 * (0.35 + 0.65 * depthFade);
     }
 
-    float dist = length(vWorld - uViewPos);
-    float fog = 1.0 - exp(-uFogDensity * dist);
-    vec3 color = mix(lighting, uFogColor, clamp(fog, 0.0, 0.965));
+    float fogNoise = waterNoise(vWorld.xz * 0.055 + vec2(uTime * 0.012, -uTime * 0.009));
+    float fog = clamp(fogAmount * mix(0.92, 1.08, fogNoise), 0.0, 0.965);
+    vec3 color = mix(lighting, uFogColor, fog);
+    color += fogScatter * (0.22 + fog * 0.78);
 
     if (any(isnan(vec4(color, 1.0)))) color = uFogColor;
     FragColor = vec4(color, 1.0);

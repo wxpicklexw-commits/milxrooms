@@ -1983,16 +1983,15 @@ static void loadMap(int m) {
         if (!gAssetScene.load(assetPath, assetError))
             std::fprintf(stderr, "[assets] %s: %s\n", assetPath, assetError.c_str());
         else {
-            glm::vec3 assetFloor(gAssetScene.boundsMin.x, gAssetScene.boundsMin.y, gAssetScene.boundsMin.z);
             glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
-            glm::vec3 targetFloor(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
-            gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetFloor - assetFloor);
+            glm::vec3 assetGroundCenter(assetCenter.x, gAssetScene.boundsMin.y, assetCenter.z);
+            glm::vec3 targetGroundCenter(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
+            gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetGroundCenter - assetGroundCenter);
             std::printf("[assets] loaded %s: %d mesh primitives, bounds %.1f x %.1f x %.1f m\n",
                         assetPath, (int)gAssetScene.primitives.size(),
                         gAssetScene.boundsMax.x - gAssetScene.boundsMin.x,
                         gAssetScene.boundsMax.y - gAssetScene.boundsMin.y,
                         gAssetScene.boundsMax.z - gAssetScene.boundsMin.z);
-            (void)assetCenter;
         }
     }
     gRigs.clear();

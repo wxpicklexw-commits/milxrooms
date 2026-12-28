@@ -59,6 +59,7 @@ struct Scene {
     std::vector<Primitive> primitives;
     std::vector<Material> materials;
     std::vector<GLuint> textures;
+    glm::mat4 rootTransform{1.0f};
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
     bool loaded = false;
@@ -74,6 +75,7 @@ struct Scene {
         materials.clear();
         textures.clear();
         loaded = false;
+        rootTransform = glm::mat4(1.0f);
         boundsMin = glm::vec3(0.0f);
         boundsMax = glm::vec3(0.0f);
     }

@@ -397,8 +397,7 @@ static void drawAssetShadows(const glm::mat4& lightSpace) {
     glUseProgram(gProg[P_SHADOW]);
     glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
     glUniform1f(U(P_SHADOW, "uInstanced"), 0.0f);
-    glm::mat4 identity(1.0f);
-    glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(identity));
+    glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(gAssetScene.rootTransform));
     for (const auto& primitive : gAssetScene.primitives) {
         glBindVertexArray(primitive.vao);
         glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
@@ -413,8 +412,7 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
                            const float* lampPower, int lampCount, float clipY) {
     if (!gAssetScene.loaded) return;
     glUseProgram(gProg[P_ASSET]);
-    glm::mat4 identity(1.0f);
-    glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(identity));
+    glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(gAssetScene.rootTransform));
     glUniformMatrix4fv(U(P_ASSET, "uView"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(U(P_ASSET, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
     glUniformMatrix4fv(U(P_ASSET, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
@@ -1984,8 +1982,18 @@ static void loadMap(int m) {
         std::string assetError;
         if (!gAssetScene.load(assetPath, assetError))
             std::fprintf(stderr, "[assets] %s: %s\n", assetPath, assetError.c_str());
-        else
-            std::printf("[assets] loaded %s: %d mesh primitives\n", assetPath, (int)gAssetScene.primitives.size());
+        else {
+            glm::vec3 assetFloor(gAssetScene.boundsMin.x, gAssetScene.boundsMin.y, gAssetScene.boundsMin.z);
+            glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
+            glm::vec3 targetFloor(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
+            gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetFloor - assetFloor);
+            std::printf("[assets] loaded %s: %d mesh primitives, bounds %.1f x %.1f x %.1f m\n",
+                        assetPath, (int)gAssetScene.primitives.size(),
+                        gAssetScene.boundsMax.x - gAssetScene.boundsMin.x,
+                        gAssetScene.boundsMax.y - gAssetScene.boundsMin.y,
+                        gAssetScene.boundsMax.z - gAssetScene.boundsMin.z);
+            (void)assetCenter;
+        }
     }
     gRigs.clear();
     gDoorBox.pos = {gWorld.doorPos.x, gWorld.doorHeight * 0.5f, gWorld.doorPos.z};

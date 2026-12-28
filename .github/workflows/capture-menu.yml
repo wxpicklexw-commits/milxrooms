@@ -3,6 +3,8 @@ name: Capture MILXROOMS Menu
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -19,13 +21,13 @@ jobs:
       - name: Install graphics dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ libglfw3-dev libglew-dev libglm-dev libgl1-mesa-dev xvfb mesa-utils
+          sudo apt-get install -y g++ libglfw3-dev libglew-dev libglm-dev libgl1-mesa-dev libwebp-dev xvfb mesa-utils
 
       - name: Build the actual game self-test
         run: |
           mkdir -p build
           g++ -std=c++20 -O2 -Isrc src/main.cpp -o build/MILXROOMS-SelfTest \
-            -lglfw -lGLEW -lGL -ldl -pthread
+            -lglfw -lGLEW -lGL -lwebp -ldl -pthread
 
       - name: Render menu and capture screenshots
         env:

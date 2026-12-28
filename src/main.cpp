@@ -392,6 +392,111 @@ static glm::mat4 sphereModel(const Sphere& sphere) {
     return glm::scale(glm::translate(glm::mat4(1.0f), sphere.pos), sphere.scale);
 }
 
+static void drawAssetShadows(const glm::mat4& lightSpace) {
+    if (!gAssetScene.loaded) return;
+    glUseProgram(gProg[P_SHADOW]);
+    glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glUniform1f(U(P_SHADOW, "uInstanced"), 0.0f);
+    glm::mat4 identity(1.0f);
+    glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(identity));
+    for (const auto& primitive : gAssetScene.primitives) {
+        glBindVertexArray(primitive.vao);
+        glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
+    }
+}
+
+static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
+                           const glm::mat4& lightSpace, const glm::vec3& eye,
+                           const glm::vec3& front, const glm::vec3& fogColor,
+                           float fogDensity, const glm::vec3& ambient,
+                           const glm::vec3* lampPos, const glm::vec3* lampColor,
+                           const float* lampPower, int lampCount, float clipY) {
+    if (!gAssetScene.loaded) return;
+    glUseProgram(gProg[P_ASSET]);
+    glm::mat4 identity(1.0f);
+    glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(identity));
+    glUniformMatrix4fv(U(P_ASSET, "uView"), 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(U(P_ASSET, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
+    glUniformMatrix4fv(U(P_ASSET, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glUniform3fv(U(P_ASSET, "uViewPos"), 1, glm::value_ptr(eye));
+    glUniform3fv(U(P_ASSET, "uCameraDir"), 1, glm::value_ptr(front));
+    glUniform3fv(U(P_ASSET, "uAmbient"), 1, glm::value_ptr(ambient));
+    glUniform3fv(U(P_ASSET, "uFogColor"), 1, glm::value_ptr(fogColor));
+    glUniform1f(U(P_ASSET, "uFogDensity"), fogDensity);
+    glUniform1f(U(P_ASSET, "uFlashlightOn"), gFlashPower);
+    glUniform1f(U(P_ASSET, "uShadowOn"), gShadowOn ? 1.0f : 0.0f);
+    glUniform1f(U(P_ASSET, "uClipY"), clipY);
+    glUniform1i(U(P_ASSET, "uBaseColorTexture"), 0);
+    glUniform1i(U(P_ASSET, "uNormalTexture"), 1);
+    glUniform1i(U(P_ASSET, "uMetallicRoughnessTexture"), 2);
+    glUniform1i(U(P_ASSET, "uOcclusionTexture"), 3);
+    glUniform1i(U(P_ASSET, "uEmissiveTexture"), 4);
+    glUniform1i(U(P_ASSET, "uShadowMap"), 5);
+    glUniform1i(U(P_ASSET, "uLampCount"), lampCount);
+    if (lampCount > 0) {
+        glUniform3fv(U(P_ASSET, "uLampPos[0]"), lampCount, glm::value_ptr(lampPos[0]));
+        glUniform3fv(U(P_ASSET, "uLampColor[0]"), lampCount, glm::value_ptr(lampColor[0]));
+        glUniform1fv(U(P_ASSET, "uLampPower[0]"), lampCount, lampPower);
+    }
+    glActiveTexture(GL_TEXTURE5);
+    glBindTexture(GL_TEXTURE_2D, gShadow.depth);
+
+    auto drawMaterial = [&](const asset::Primitive& primitive, bool transparent) {
+        const asset::Material& material = gAssetScene.materials[primitive.material];
+        glUniform4fv(U(P_ASSET, "uBaseColorFactor"), 1, glm::value_ptr(material.baseColor));
+        glUniform3fv(U(P_ASSET, "uEmissiveFactor"), 1, glm::value_ptr(material.emissive));
+        glUniform1f(U(P_ASSET, "uMetallicFactor"), material.metallic);
+        glUniform1f(U(P_ASSET, "uRoughnessFactor"), material.roughness);
+        glUniform1f(U(P_ASSET, "uAlphaCutoff"), material.alphaCutoff);
+        glUniform1i(U(P_ASSET, "uAlphaMode"), material.alphaMode);
+        glUniform1i(U(P_ASSET, "uDoubleSided"), material.doubleSided ? 1 : 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, material.baseColorTexture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, material.normalTexture);
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, material.metallicRoughnessTexture);
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, material.occlusionTexture);
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, material.emissiveTexture);
+        if (material.doubleSided) glDisable(GL_CULL_FACE);
+        else glEnable(GL_CULL_FACE);
+        glBindVertexArray(primitive.vao);
+        glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
+    };
+
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    for (const auto& primitive : gAssetScene.primitives) {
+        if (gAssetScene.materials[primitive.material].alphaMode == 2) continue;
+        drawMaterial(primitive, false);
+    }
+
+    static std::vector<size_t> transparent;
+    transparent.clear();
+    for (size_t i = 0; i < gAssetScene.primitives.size(); ++i) {
+        if (gAssetScene.materials[gAssetScene.primitives[i].material].alphaMode == 2)
+            transparent.push_back(i);
+    }
+    std::sort(transparent.begin(), transparent.end(), [&](size_t a, size_t b) {
+        float da = glm::length2(gAssetScene.primitives[a].center - eye);
+        float db = glm::length2(gAssetScene.primitives[b].center - eye);
+        return da > db;
+    });
+    if (!transparent.empty()) {
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        for (size_t index : transparent) drawMaterial(gAssetScene.primitives[index], true);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
+    glDisable(GL_CULL_FACE);
+    glBindVertexArray(0);
+}
+
 static void makeSphereMesh() {
     std::vector<Vertex> verts;
     const int segments = 24;

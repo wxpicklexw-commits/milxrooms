@@ -441,7 +441,7 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
     glActiveTexture(GL_TEXTURE5);
     glBindTexture(GL_TEXTURE_2D, gShadow.depth);
 
-    auto drawMaterial = [&](const asset::Primitive& primitive, bool transparent) {
+    auto drawMaterial = [&](const asset::Primitive& primitive) {
         const asset::Material& material = gAssetScene.materials[primitive.material];
         glUniform4fv(U(P_ASSET, "uBaseColorFactor"), 1, glm::value_ptr(material.baseColor));
         glUniform3fv(U(P_ASSET, "uEmissiveFactor"), 1, glm::value_ptr(material.emissive));
@@ -471,7 +471,7 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
     glEnable(GL_DEPTH_TEST);
     for (const auto& primitive : gAssetScene.primitives) {
         if (gAssetScene.materials[primitive.material].alphaMode == 2) continue;
-        drawMaterial(primitive, false);
+        drawMaterial(primitive);
     }
 
     static std::vector<size_t> transparent;
@@ -481,15 +481,17 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
             transparent.push_back(i);
     }
     std::sort(transparent.begin(), transparent.end(), [&](size_t a, size_t b) {
-        float da = glm::length2(gAssetScene.primitives[a].center - eye);
-        float db = glm::length2(gAssetScene.primitives[b].center - eye);
+        glm::vec3 deltaA = gAssetScene.primitives[a].center - eye;
+        glm::vec3 deltaB = gAssetScene.primitives[b].center - eye;
+        float da = glm::dot(deltaA, deltaA);
+        float db = glm::dot(deltaB, deltaB);
         return da > db;
     });
     if (!transparent.empty()) {
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(GL_FALSE);
-        for (size_t index : transparent) drawMaterial(gAssetScene.primitives[index], true);
+        for (size_t index : transparent) drawMaterial(gAssetScene.primitives[index]);
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
     }
@@ -1118,7 +1120,8 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
             glDrawArrays(GL_TRIANGLES, 0, 36);
         };
-        drawWorldBoxInstances(P_SHADOW, gWorld.boxes, true);
+        if (gAssetScene.loaded) drawAssetShadows(lightSpace);
+        else drawWorldBoxInstances(P_SHADOW, gWorld.boxes, true);
         for (const auto& b : gDynamic) shadowBox(b);
         auto shadowCylinder = [&](const Cylinder& cylinder) {
             if (cylinder.emissive > 0.0f || !sphereInRenderFrustum(cylinder.pos, glm::length(cylinder.scale) * 0.5f)) return;
@@ -1127,7 +1130,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glBindVertexArray(gCylinderVAO);
             glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
         };
-        for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
+        if (!gAssetScene.loaded) for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
         auto shadowSphere = [&](const Sphere& sphere) {
             if (sphere.emissive > 0.0f || !sphereInRenderFrustum(sphere.pos, glm::length(sphere.scale) * 0.5f)) return;
             glm::mat4 model = sphereModel(sphere);
@@ -1135,7 +1138,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glBindVertexArray(gSphereVAO);
             glDrawArrays(GL_TRIANGLES, 0, gSphereVertexCount);
         };
-        for (const auto& sphere : gWorld.spheres) shadowSphere(sphere);
+        if (!gAssetScene.loaded) for (const auto& sphere : gWorld.spheres) shadowSphere(sphere);
         drawMonsterShadows(lightSpace);
     }
 
@@ -1240,10 +1243,16 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glBindTexture(GL_TEXTURE_2D, gShadow.depth);
         glUniform1i(U(P_SCENE, "uShadowMap"), 2);
 
-        drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
-        for (const auto& b : gDynamic) drawBox(b);
-        for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
-        for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+        if (gAssetScene.loaded) {
+            for (const auto& b : gDynamic) drawBox(b);
+            drawAssetScene(reflView, proj, lightSpace, eye, front, fogColor, fogDensity,
+                           amb, lampPos, lampCol, lampPower, lampCount, kWaterY - 0.02f);
+        } else {
+            drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
+            for (const auto& b : gDynamic) drawBox(b);
+            for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+            for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+        }
         drawMonsters(reflView, proj, lightSpace, eye, front, kWaterY - 0.02f, fogColor, fogDensity,
                      lampPos, lampCol, lampPower, lampCount);
 
@@ -1320,10 +1329,16 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_SCENE, "uHasRefl"), haveRefl ? 1.0f : 0.0f);
     glUniform2f(U(P_SCENE, "uScreenSize"), (float)gScene.w, (float)gScene.h);
 
-    drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
-    for (const auto& b : gDynamic) drawBox(b);
-    for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
-    for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+    if (gAssetScene.loaded) {
+        for (const auto& b : gDynamic) drawBox(b);
+        drawAssetScene(view, proj, lightSpace, eye, front, fogColor, fogDensity,
+                       amb, lampPos, lampCol, lampPower, lampCount, -1000.0f);
+    } else {
+        drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
+        for (const auto& b : gDynamic) drawBox(b);
+        for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+        for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+    }
 
     drawMonsters(view, proj, lightSpace, eye, front, -1000.0f, fogColor, fogDensity,
                  lampPos, lampCol, lampPower, lampCount);
@@ -1343,10 +1358,12 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    glUniform1f(U(P_SCENE, "uWater"), 1.0f);
-    for (const auto& b : gWorld.boxes) {
-        if (!b.water) continue;
-        drawBox(b);
+    if (!gAssetScene.loaded) {
+        glUniform1f(U(P_SCENE, "uWater"), 1.0f);
+        for (const auto& b : gWorld.boxes) {
+            if (!b.water) continue;
+            drawBox(b);
+        }
     }
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);

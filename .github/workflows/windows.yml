@@ -37,6 +37,9 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-nsis
 
+      - name: Download pinned CC0 environment scenes
+        run: bash tools/download_maps.sh
+
       - name: Build game and Windows installer
         run: bash build.sh --installer
 
@@ -55,5 +58,7 @@ jobs:
             MILXROOMS.exe
             dist/MILXROOMS_Setup_*.exe
             assets/wailer_face.pgm
+            assets/maps/*.glb
+            assets/maps/ASSET_CREDITS.md
           if-no-files-found: error
           retention-days: 30

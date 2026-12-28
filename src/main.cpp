@@ -2179,7 +2179,7 @@ int main(int argc, char** argv) {
             }), pathWorld.boxes.end());
         Box pathBarrier;
         pathBarrier.pos = {6.0f, 1.22f, 0.0f};
-        pathBarrier.scale = {0.18f, 2.44f, 4.0f};
+        pathBarrier.scale = {0.18f, 2.44f, 1.8f};
         pathBarrier.collide = true;
         pathWorld.blockers.push_back(pathBarrier);
         gWorld = pathWorld;

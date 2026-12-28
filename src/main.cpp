@@ -131,6 +131,42 @@ static bool makeBloomRT(RT& rt, int w, int h);
 static bool makeShadowRT(RT& rt, int size);
 static glm::vec3 ambientFor(const glm::vec3& eye);
 
+static glm::vec4 gFrustumPlanes[6];
+
+static void setRenderFrustum(const glm::mat4& clipFromWorld) {
+    const glm::vec4 r0(clipFromWorld[0][0], clipFromWorld[1][0], clipFromWorld[2][0], clipFromWorld[3][0]);
+    const glm::vec4 r1(clipFromWorld[0][1], clipFromWorld[1][1], clipFromWorld[2][1], clipFromWorld[3][1]);
+    const glm::vec4 r2(clipFromWorld[0][2], clipFromWorld[1][2], clipFromWorld[2][2], clipFromWorld[3][2]);
+    const glm::vec4 r3(clipFromWorld[0][3], clipFromWorld[1][3], clipFromWorld[2][3], clipFromWorld[3][3]);
+    const glm::vec4 raw[6] = {r3 + r0, r3 - r0, r3 + r1, r3 - r1, r3 + r2, r3 - r2};
+    for (int i = 0; i < 6; ++i) {
+        float n = glm::length(glm::vec3(raw[i]));
+        gFrustumPlanes[i] = n > 0.000001f ? raw[i] / n : raw[i];
+    }
+}
+
+static bool sphereInRenderFrustum(const glm::vec3& center, float radius) {
+    for (const auto& p : gFrustumPlanes) {
+        if (glm::dot(glm::vec3(p), center) + p.w < -radius) return false;
+    }
+    return true;
+}
+
+static bool boxInRenderFrustum(const Box& b) {
+    float c = std::cos(b.rotY);
+    float sn = std::sin(b.rotY);
+    glm::vec3 h(std::fabs(c) * b.scale.x * 0.5f + std::fabs(sn) * b.scale.z * 0.5f,
+                b.scale.y * 0.5f,
+                std::fabs(sn) * b.scale.x * 0.5f + std::fabs(c) * b.scale.z * 0.5f);
+    for (const auto& p : gFrustumPlanes) {
+        glm::vec3 n(p);
+        float r = glm::dot(glm::abs(n), h);
+        if (glm::dot(n, b.pos) + p.w < -r) return false;
+    }
+    return true;
+}
+
+
 static void recreateTargets() {
     int sw = std::max((int)(gWidth * gRenderScale), 320);
     int sh = std::max((int)(gHeight * gRenderScale), 180);
@@ -824,10 +860,6 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         fogDensity = 0.037f;
     }
     if (underwater) {
-        fogColor = glm::vec3(0.035f, 0.090f, 0.085f);
-        fogDensity = 0.042f;
-    }
-    if (underwater) {
         fogColor = glm::vec3(0.018f, 0.105f, 0.145f);
         fogDensity = 0.092f;
     }
@@ -903,6 +935,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
 
     // ---- shadow pass ------------------------------------------------------
     if (gShadowOn && gFlashPower > 0.12f) {
+        setRenderFrustum(lightSpace);
         glBindFramebuffer(GL_FRAMEBUFFER, gShadow.fbo);
         glViewport(0, 0, gShadow.w, gShadow.h);
         glClear(GL_DEPTH_BUFFER_BIT);
@@ -913,7 +946,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
         glBindVertexArray(gCubeVAO);
         auto shadowBox = [&](const Box& b) {
-            if (b.water || b.emissive > 0.0f) return;
+            if (b.water || b.emissive > 0.0f || !boxInRenderFrustum(b)) return;
             glm::mat4 model = glm::translate(glm::mat4(1.0f), b.pos);
             if (b.rotY != 0.0f) model = glm::rotate(model, b.rotY, glm::vec3(0.0f, 1.0f, 0.0f));
             model = glm::scale(model, b.scale);
@@ -923,7 +956,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         for (const auto& b : gWorld.boxes) shadowBox(b);
         for (const auto& b : gDynamic) shadowBox(b);
         auto shadowCylinder = [&](const Cylinder& cylinder) {
-            if (cylinder.emissive > 0.0f) return;
+            if (cylinder.emissive > 0.0f || !sphereInRenderFrustum(cylinder.pos, glm::length(cylinder.scale) * 0.5f)) return;
             glm::mat4 model = cylinderModel(cylinder);
             glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
             glBindVertexArray(gCylinderVAO);
@@ -931,7 +964,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         };
         for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
         auto shadowSphere = [&](const Sphere& sphere) {
-            if (sphere.emissive > 0.0f) return;
+            if (sphere.emissive > 0.0f || !sphereInRenderFrustum(sphere.pos, glm::length(sphere.scale) * 0.5f)) return;
             glm::mat4 model = sphereModel(sphere);
             glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
             glBindVertexArray(gSphereVAO);
@@ -942,6 +975,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     }
 
     auto drawBox = [&](const Box& b) {
+        if (!boxInRenderFrustum(b)) return;
         glm::mat4 model = glm::translate(glm::mat4(1.0f), b.pos);
         if (b.rotY != 0.0f) model = glm::rotate(model, b.rotY, glm::vec3(0.0f, 1.0f, 0.0f));
         model = glm::scale(model, b.scale);
@@ -956,6 +990,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     };
 
     auto drawCylinder = [&](const Cylinder& cylinder) {
+        if (!sphereInRenderFrustum(cylinder.pos, glm::length(cylinder.scale) * 0.5f)) return;
         glm::mat4 model = cylinderModel(cylinder);
         glUniformMatrix4fv(U(P_SCENE, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         glUniform3fv(U(P_SCENE, "uObjectColor"), 1, glm::value_ptr(cylinder.color));
@@ -969,6 +1004,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     };
 
     auto drawSphere = [&](const Sphere& sphere) {
+        if (!sphereInRenderFrustum(sphere.pos, glm::length(sphere.scale) * 0.5f)) return;
         glm::mat4 model = sphereModel(sphere);
         glUniformMatrix4fv(U(P_SCENE, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         glUniform3fv(U(P_SCENE, "uObjectColor"), 1, glm::value_ptr(sphere.color));
@@ -989,6 +1025,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         mirror[1][1] = -1.0f;
         mirror[3][1] = 2.0f * kWaterY;
         glm::mat4 reflView = view * mirror;
+        setRenderFrustum(proj * reflView);
 
         glBindFramebuffer(GL_FRAMEBUFFER, gRefl.fbo);
         glViewport(0, 0, gRefl.w, gRefl.h);
@@ -1054,6 +1091,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     }
 
     // ---- scene pass -------------------------------------------------------
+    setRenderFrustum(proj * view);
     glBindFramebuffer(GL_FRAMEBUFFER, gScene.fbo);
     glViewport(0, 0, gScene.w, gScene.h);
     glClearColor(fogColor.r, fogColor.g, fogColor.b, 1.0f);

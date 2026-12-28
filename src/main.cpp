@@ -2212,8 +2212,20 @@ int main(int argc, char** argv) {
         std::printf("[selftest] maps=%d menu=%d (pool %d boxes, hood %d boxes, %d stars)\\n",
                     (int)mapsOk, (int)menuOk, (int)poolMap.boxes.size(), (int)hoodMap.boxes.size(),
                     (int)hoodMap.stars.size());
+        glm::mat4 cullProjection = glm::perspective(glm::radians(70.0f), 16.0f / 9.0f, 0.1f, 60.0f);
+        glm::mat4 cullView = glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, -1.0f),
+                                         glm::vec3(0.0f, 1.0f, 0.0f));
+        setRenderFrustum(cullProjection * cullView);
+        Box cullVisible, cullHidden;
+        cullVisible.pos = {0.0f, 0.0f, -5.0f};
+        cullVisible.scale = glm::vec3(1.0f);
+        cullHidden.pos = {100.0f, 0.0f, -5.0f};
+        cullHidden.scale = glm::vec3(1.0f);
+        bool frustumOk = boxInRenderFrustum(cullVisible) && !boxInRenderFrustum(cullHidden) &&
+                         sphereInRenderFrustum(glm::vec3(0.0f, 0.0f, -4.0f), 0.5f);
+
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepSealed && exitReachable && slideOk &&
-                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk;
+                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk && frustumOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);

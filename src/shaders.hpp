@@ -127,76 +127,102 @@ float shadowFactor(vec3 N) {
     return sum / 12.0;
 }
 
-vec4 waterShade(vec3 V) {
-    vec3 N = normalize(vec3(
-        0.050 * sin(vWorld.x * 0.95 + uTime * 0.42) + 0.024 * sin(vWorld.z * 1.75 - uTime * 0.64) +
-        0.012 * sin((vWorld.x + vWorld.z) * 3.1 + uTime * 0.85),
-        1.0,
-        0.046 * sin(vWorld.z * 0.82 + uTime * 0.38) + 0.022 * sin(vWorld.x * 1.45 + uTime * 0.55) +
-        0.010 * sin((vWorld.x - vWorld.z) * 2.8 - uTime * 0.76)));
+float waterNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+    float b = fract(sin(dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5453);
+    float c = fract(sin(dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+    float d = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5453);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 
-    // Wading rings around the player, strongest while moving.
-    vec2 toP = vWorld.xz - uPlayerPos;
+vec4 waterShade(vec3 V) {
+    vec2 worldXZ = vWorld.xz;
+    float t = uTime;
+    vec2 flowA = worldXZ * 0.72 + vec2(t * 0.055, -t * 0.038);
+    vec2 flowB = worldXZ * 1.63 + vec2(-t * 0.082, t * 0.061);
+    float nA = waterNoise(flowA);
+    float nB = waterNoise(flowB);
+    float nC = waterNoise(worldXZ * 3.8 + vec2(t * 0.14, -t * 0.11));
+    vec3 N = normalize(vec3(
+        0.040 * sin(vWorld.x * 0.78 + t * 0.34) + 0.022 * sin(vWorld.z * 1.52 - t * 0.51)
+            + (nA - 0.5) * 0.075 + (nC - 0.5) * 0.026,
+        1.0,
+        0.038 * sin(vWorld.z * 0.72 + t * 0.31) + 0.020 * sin(vWorld.x * 1.31 + t * 0.47)
+            + (nB - 0.5) * 0.072 + (nC - 0.5) * 0.024));
+
+    vec2 toP = worldXZ - uPlayerPos;
     float pd = length(toP);
-    float ring = sin(pd * 15.0 - uTime * 7.0) * exp(-pd * 1.25) * uPlayerSpeed;
-    N.xz += normalize(toP + vec2(0.001)) * ring * 0.06;
+    float ringPhase = pd * 13.0 - t * 6.5;
+    float ring = sin(ringPhase) * exp(-pd * 1.05) * clamp(uPlayerSpeed, 0.0, 2.5);
+    N.xz += normalize(toP + vec2(0.001)) * ring * 0.075;
     N = normalize(N);
+
     float underwaterView = uViewPos.y < uWaterLevel ? 1.0 : 0.0;
     N = mix(N, -N, underwaterView);
-
     float ndv = clamp(dot(N, V), 0.0, 1.0);
-    float fres = 0.025 + 0.975 * pow(clamp(1.0 - ndv, 0.0, 1.0), 5.0);
+    float fres = 0.020 + 0.980 * pow(1.0 - ndv, 5.0);
 
-    // Water body: teal, darker in the deep basin.
-    float depthTint = clamp((uWaterLevel - vWorld.y) * 0.35, 0.0, 1.0);
-    vec3 body = mix(vec3(0.018, 0.082, 0.064), vec3(0.007, 0.032, 0.028), depthTint);
-    body = mix(body, vec3(0.014, 0.052, 0.047), underwaterView * 0.45);
+    vec4 bounds = uWaterBounds;
+    vec2 edgeDist = min(worldXZ - bounds.xy, bounds.zw - worldXZ);
+    float edgeDistance = max(0.0, min(edgeDist.x, edgeDist.y));
+    float basinDepth = smoothstep(0.35, 7.5, edgeDistance);
+    float shallow = 1.0 - basinDepth;
+    vec3 shallowColor = vec3(0.045, 0.145, 0.132);
+    vec3 deepColor = vec3(0.006, 0.035, 0.034);
+    vec3 body = mix(shallowColor, deepColor, basinDepth);
+    float viewDistance = length(uViewPos - vWorld);
+    vec3 absorption = vec3(0.105, 0.043, 0.026);
+    float underwaterAbsorb = 1.0 - exp(-viewDistance * absorption.r * 0.34);
+    body = mix(body, vec3(0.006, 0.026, 0.030), underwaterView * clamp(underwaterAbsorb, 0.0, 0.92));
 
-    // Planar reflection of the room, sampled with a ripple offset.
     vec3 refl = vec3(0.30, 0.42, 0.44);
     if (uHasRefl > 0.5) {
         vec2 suv = gl_FragCoord.xy / max(uScreenSize, vec2(1.0));
-        vec2 t = 1.0 / vec2(textureSize(uRefl, 0));
-        vec2 wob = N.xz * 0.014;
-        vec3 r0 = texture(uRefl, clamp(suv + wob, vec2(0.002), vec2(0.998))).rgb;
-        vec3 r1 = texture(uRefl, clamp(suv + wob + vec2(t.x * 2.5, 0.0), vec2(0.002), vec2(0.998))).rgb;
-        vec3 r2 = texture(uRefl, clamp(suv + wob + vec2(0.0, t.y * 2.5), vec2(0.002), vec2(0.998))).rgb;
-        vec3 r3 = texture(uRefl, clamp(suv + wob + vec2(t.x * 5.0, t.y * 2.0), vec2(0.002), vec2(0.998))).rgb;
-        vec3 r4 = texture(uRefl, clamp(suv + wob - vec2(t.x * 4.0, t.y * 3.0), vec2(0.002), vec2(0.998))).rgb;
-        refl = (r0 * 2.0 + r1 + r2 + r3 + r4) / 6.0;
+        vec2 texel = 1.0 / vec2(textureSize(uRefl, 0));
+        vec2 distortion = N.xz * (0.010 + 0.004 * (1.0 - basinDepth));
+        vec3 r0 = texture(uRefl, clamp(suv + distortion, vec2(0.002), vec2(0.998))).rgb;
+        vec3 r1 = texture(uRefl, clamp(suv + distortion + vec2(texel.x * 2.0, 0.0), vec2(0.002), vec2(0.998))).rgb;
+        vec3 r2 = texture(uRefl, clamp(suv + distortion + vec2(0.0, texel.y * 2.0), vec2(0.002), vec2(0.998))).rgb;
+        refl = (r0 * 2.0 + r1 + r2) * 0.25;
     }
 
-    float mirrorAmt = mix(clamp(0.30 + fres * 1.60, 0.0, 0.96), 0.055, underwaterView);
+    float mirrorAmt = mix(clamp(0.22 + fres * 1.72, 0.0, 0.96), 0.035, underwaterView);
     vec3 col = mix(body, refl, mirrorAmt);
-
+    float roughness = mix(0.16, 0.34, shallow);
     for (int i = 0; i < uLampCount; ++i) {
         vec3 toL = uLampPos[i] - vWorld;
         float d = max(length(toL), 0.001);
         vec3 H = normalize(toL / d + V);
-        float spec = pow(max(dot(N, H), 0.0), 1100.0);
-        col += uLampColor[i] * uLampPower[i] * spec * 0.38 / (1.0 + 0.10 * d * d);
-        float sheen = pow(max(dot(N, H), 0.0), 48.0);
-        col += uLampColor[i] * uLampPower[i] * sheen * 0.035 / (1.0 + 0.06 * d * d);
+        float spec = pow(max(dot(N, H), 0.0), mix(900.0, 180.0, roughness));
+        float sheen = pow(max(dot(N, H), 0.0), 38.0);
+        col += uLampColor[i] * uLampPower[i] * (spec * 0.32 + sheen * 0.045) / (1.0 + 0.075 * d * d);
     }
 
-    // Flashlight glint on the surface.
     if (uFlashlightOn > 0.02) {
         vec3 Hf = normalize(normalize(uCameraDir) + V);
-        float fspec = pow(max(dot(N, Hf), 0.0), 220.0);
-        col += vec3(1.0, 0.96, 0.86) * fspec * 0.55 * uFlashlightOn;
+        float fspec = pow(max(dot(N, Hf), 0.0), 180.0);
+        col += vec3(0.78, 0.91, 0.94) * fspec * 0.42 * uFlashlightOn;
     }
 
-    vec4 bounds = uWaterBounds;
-    vec2 e = min(vWorld.xz - bounds.xy, bounds.zw - vWorld.xz);
-    float inside = (min(e.x, e.y) > 0.0) ? 1.0 : 0.0;
-    float edge = inside * (1.0 - smoothstep(0.0, 0.42, min(e.x, e.y)));
-    float foam = edge * (0.55 + 0.45 * sin(vWorld.x * 7.0 + uTime * 1.9) * sin(vWorld.z * 6.0 - uTime * 1.4));
-    col = mix(col, vec3(0.80, 0.88, 0.89), clamp(foam, 0.0, 1.0) * 0.30);
+    float edgeMask = 1.0 - smoothstep(0.0, 0.58, edgeDistance);
+    float foamNoise = waterNoise(worldXZ * 5.4 + vec2(t * 0.18, -t * 0.13));
+    float foam = edgeMask * smoothstep(0.34, 0.82, foamNoise + 0.22 * sin(worldXZ.x * 4.5 + worldXZ.y * 3.2 + t));
+    float microFoam = smoothstep(0.76, 0.94, waterNoise(worldXZ * 12.0 + t * 0.23)) * edgeMask * 0.24;
+    col = mix(col, vec3(0.72, 0.84, 0.83), clamp(foam * 0.48 + microFoam, 0.0, 0.58));
 
-    float alpha = mix(0.62, 0.97, clamp(fres * 1.75, 0.0, 1.0)) + clamp(foam, 0.0, 1.0) * 0.12;
-    return vec4(col, clamp(alpha, 0.0, 1.0));
+    float caustic = sin(worldXZ.x * 2.1 + t * 0.55) * sin(worldXZ.y * 2.5 - t * 0.48)
+                  + sin((worldXZ.x + worldXZ.y) * 3.2 - t * 0.72);
+    caustic = pow(max(caustic * 0.22 + 0.54, 0.0), 5.0);
+    col += vec3(0.025, 0.085, 0.088) * caustic * (0.18 + 0.32 * basinDepth) * (1.0 - underwaterView);
+
+    float alpha = mix(0.68, 0.97, clamp(fres * 1.55, 0.0, 1.0));
+    alpha = mix(alpha, 0.94, underwaterView);
+    alpha = clamp(alpha + foam * 0.10, 0.0, 1.0);
+    return vec4(col, alpha);
 }
-
 void main() {
     if (vWorld.y < uClipY) discard;   // reflection pass: drop everything under the water
 

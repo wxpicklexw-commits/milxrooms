@@ -39,6 +39,9 @@ jobs:
       - name: Build game and Windows installer
         run: bash build.sh --installer
 
+      - name: Run gameplay and renderer self-test
+        run: bash build.sh --selftest
+
       - name: Verify release files
         run: |
           test -s MILXROOMS.exe

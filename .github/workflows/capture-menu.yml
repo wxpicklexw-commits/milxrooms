@@ -23,6 +23,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ libglfw3-dev libglew-dev libglm-dev libgl1-mesa-dev libwebp-dev xvfb mesa-utils
 
+      - name: Download pinned CC0 environment scenes
+        run: bash tools/download_maps.sh
+
       - name: Build the actual game self-test
         run: |
           mkdir -p build
@@ -50,5 +53,7 @@ jobs:
             MILXROOMS-menu.png
             MILXROOMS-settings.png
             MILXROOMS-controls.png
+            assets/maps/*.glb
+            assets/maps/ASSET_CREDITS.md
           if-no-files-found: error
           retention-days: 14

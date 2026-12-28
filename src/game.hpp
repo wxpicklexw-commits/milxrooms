@@ -273,7 +273,7 @@ struct Game {
             bool detouring = e.detour > 0.0f;
             static const float kSteer[5] = {0.0f, 0.62f, -0.62f, 1.15f, -1.15f};
             for (int attempt = 0; attempt < 5; ++attempt) {
-                float ang = (detouring && attempt == 0) ? e.detourSign * 1.30f : kSteer[attempt];
+                float ang = (detouring && attempt == 0) ? e.detourSign * 2.10f : kSteer[attempt];
                 float ca = std::cos(ang), sa = std::sin(ang);
                 glm::vec3 d(step.x * ca - step.z * sa, 0.0f, step.x * sa + step.z * ca);
                 float nx = e.pos.x + d.x;
@@ -286,7 +286,7 @@ struct Game {
             if (moved < stepLen * 0.25f) {
                 e.stuck += dt;
                 if (e.stuck > 0.80f) {
-                    e.detour = 1.4f;
+                    e.detour = 2.1f;
                     e.detourSign = (std::sin(e.phase + playTime * 2.7f) >= 0.0f) ? 1.0f : -1.0f;
                     e.stuck = 0.0f;
                     ++e.unstuckTries;

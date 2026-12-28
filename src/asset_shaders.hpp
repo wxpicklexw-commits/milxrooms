@@ -49,6 +49,7 @@ uniform vec3 uEmissiveFactor;
 uniform float uMetallicFactor;
 uniform float uRoughnessFactor;
 uniform float uAlphaCutoff;
+uniform float uClipY;
 uniform int uAlphaMode;
 uniform int uDoubleSided;
 
@@ -107,6 +108,7 @@ float flashlightShadow(vec3 N) {
 }
 
 void main() {
+    if (vWorld.y < uClipY) discard;
     vec4 base = texture(uBaseColorTexture, vUV) * uBaseColorFactor;
     if (uAlphaMode == 1 && base.a < uAlphaCutoff) discard;
 

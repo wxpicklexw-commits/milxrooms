@@ -2129,13 +2129,14 @@ int main(int argc, char** argv) {
         gGame.reset(gWorld);
         gGame.entities.clear();
         Entity runner;
-        runner.pos = glm::vec3(5.45f, 0.0f, 4.0f);
+        runner.pos = glm::vec3(5.45f, 0.0f, -4.0f);
+        runner.phase = 0.0f;
         gGame.entities.push_back(runner);
         auto worldBlocked = [](float x, float z, float f) { return blockedAt(x, z, f); };
         for (int i = 0; i < 180; ++i) {
-            gGame.update(0.05f, glm::vec3(8.50f, 1.70f, 4.0f), glm::vec3(1.0f, 0.0f, 0.0f), gSettings, worldBlocked);
+            gGame.update(0.05f, glm::vec3(8.50f, 1.70f, -4.0f), glm::vec3(1.0f, 0.0f, 0.0f), gSettings, worldBlocked);
         }
-        bool slideOk = std::fabs(gGame.entities[0].pos.z - 4.0f) > 0.40f;
+        bool slideOk = gGame.entities[0].pos.x > 6.2f;
 
         // 3D monsters: meshes uploaded, joints finite, animation moves the rig.
         bool meshOk = gMonsters.mesh[0].count > 0 && gMonsters.mesh[1].count > 0 && gMonsters.skin != 0;

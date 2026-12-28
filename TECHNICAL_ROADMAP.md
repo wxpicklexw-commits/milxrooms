@@ -3,6 +3,20 @@
 
 This document captures the rendering and gameplay techniques proposed for the project. It is a technical direction and implementation backlog, not a claim that these systems are already implemented. Features should be integrated into the existing native C++ / OpenGL renderer, tested on the target hardware, and kept behind scalable quality settings where appropriate.
 
+## Implemented in the current codebase
+
+The following items have moved from proposal to code:
+
+- Poolrooms water now combines animated multi-scale surface normals, procedural flow noise, Fresnel reflection, depth-aware basin tint, broken edge foam and moving player ripples.
+- Direct fixture lighting uses a GGX microfacet BRDF with roughness and metalness response; the existing material normal maps feed the lighting normal.
+- Scene fog uses height-weighted extinction, animated low-frequency variation and analytical Henyey-Greenstein-style scattering around local fixtures. This is an inexpensive approximation, not ray-marched volumetrics.
+- The neighborhood sky has a horizon haze layer and a restrained moonlight halo.
+- Conservative frustum culling runs separately for the shadow, planar reflection and main camera passes. Boxes use rotated bounds; cylinders and spheres use conservative bounding spheres.
+- Nearest-light selection uses a fixed-size buffer instead of allocating and sorting a vector every frame. Bloom extraction and blur are skipped when bloom is disabled.
+- The self-test now exits nonzero when gameplay checks fail and includes a basic frustum-culling regression check.
+
+These changes are implemented, but they still need performance and visual review on the target PC and in each map. The remaining sections are future work, not features claimed as complete.
+
 ## 1. Visual fidelity and atmosphere
 
 ### Environment and materials

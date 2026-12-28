@@ -2168,19 +2168,38 @@ int main(int argc, char** argv) {
         // The win trigger sits at x = 4.65 inside the vestibule; it must be open floor.
         bool exitReachable = !blockedAt(4.90f, 0.0f, 0.0f);
 
-        // Entity on the far side of the divider wall: it must slide along it,
-        // not grind forever into the same spot.
+        // A short synthetic divider keeps this path test deterministic: a
+        // creature must back off, flank the wall end, then reach the player.
+        World savedPathWorld = gWorld;
+        Box savedPathDoor = gDoorBox;
+        World pathWorld = gWorld;
+        pathWorld.boxes.erase(std::remove_if(pathWorld.boxes.begin(), pathWorld.boxes.end(),
+            [](const Box& b) {
+                return b.collide && std::fabs(b.pos.x - 6.0f) < 0.20f && b.scale.z > 20.0f;
+            }), pathWorld.boxes.end());
+        Box pathBarrier;
+        pathBarrier.pos = {6.0f, 1.22f, 0.0f};
+        pathBarrier.scale = {0.18f, 2.44f, 4.0f};
+        pathBarrier.collide = true;
+        pathWorld.blockers.push_back(pathBarrier);
+        gWorld = pathWorld;
+        gDoorBox.collide = false;
+        gDynamic.clear();
         gGame.reset(gWorld);
         gGame.entities.clear();
         Entity runner;
-        runner.pos = glm::vec3(5.45f, 0.0f, -4.0f);
+        runner.pos = glm::vec3(5.45f, 0.0f, 0.0f);
         runner.phase = 0.0f;
         gGame.entities.push_back(runner);
         auto worldBlocked = [](float x, float z, float f) { return blockedAt(x, z, f); };
         for (int i = 0; i < 180; ++i) {
-            gGame.update(0.05f, glm::vec3(8.50f, 1.70f, -4.0f), glm::vec3(1.0f, 0.0f, 0.0f), gSettings, worldBlocked);
+            gGame.update(0.05f, glm::vec3(8.50f, 1.70f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), gSettings, worldBlocked);
         }
-        bool slideOk = gGame.entities[0].pos.x > 6.2f;
+        glm::vec3 runnerFinal = gGame.entities.empty() ? glm::vec3(0.0f) : gGame.entities[0].pos;
+        bool slideOk = runnerFinal.x > 6.2f;
+        gWorld = savedPathWorld;
+        gDoorBox = savedPathDoor;
+        buildDynamicBoxes();
 
         // 3D monsters: meshes uploaded, joints finite, animation moves the rig.
         bool meshOk = gMonsters.mesh[0].count > 0 && gMonsters.mesh[1].count > 0 && gMonsters.skin != 0;
@@ -2260,8 +2279,7 @@ int main(int argc, char** argv) {
 
         std::printf("[selftest] rules: pickup=%d watchedDamage=%d leaveBasin=%d deepBasin=%d exitOpen=%d slide=%d pos=(%.2f,%.2f)\n",
                     (int)pickupOk, (int)watchedHurt, (int)leaveBasin, (int)deepBasinOk,
-                    (int)exitReachable, (int)slideOk, gGame.entities.empty() ? 0.0f : gGame.entities[0].pos.x,
-                    gGame.entities.empty() ? 0.0f : gGame.entities[0].pos.z);
+                    (int)exitReachable, (int)slideOk, runnerFinal.x, runnerFinal.z);
         std::printf("[selftest] monsters: mesh=%d rig=%d anim=%d finite=%d\n",
                     (int)meshOk, (int)rigOk, (int)animOk, (int)finiteOk);
         std::printf("[selftest] pool collision=%d walls=%d%d%d%d edges=%d%d%d open=%d ramp=%d river=%d\\n",

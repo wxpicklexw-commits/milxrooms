@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p assets/maps/modules
+mkdir -p assets/maps/modules/tevy
 
 download() {
     local url="$1"
@@ -44,3 +44,15 @@ download "https://cdn.3dassets.dev/assets/25204/v1/model.glb" "assets/maps/modul
 download "https://cdn.3dassets.dev/assets/25205/v1/model.glb" "assets/maps/modules/pool-basin-corner.glb" 30000
 download "https://cdn.3dassets.dev/assets/25207/v1/model.glb" "assets/maps/modules/pool-entry-step.glb" 60000
 download "https://cdn.3dassets.dev/assets/25209/v1/model.glb" "assets/maps/modules/pool-basin-floor.glb" 40000
+
+download "https://tevy.dev/models/tiled-pool-room-wall/v1/lod0.glb" "assets/maps/modules/tevy/wall.glb" 800000
+download "https://tevy.dev/models/tiled-pool-room-arched-wall/v1/lod0.glb" "assets/maps/modules/tevy/arched-wall.glb" 800000
+download "https://tevy.dev/models/tiled-pool-room-floor/v1/lod0.glb" "assets/maps/modules/tevy/floor.glb" 250000
+download "https://tevy.dev/models/tiled-pool-room-ceiling/v1/lod0.glb" "assets/maps/modules/tevy/ceiling.glb" 200000
+download "https://tevy.dev/models/tiled-pool-room-pillar/v1/lod0.glb" "assets/maps/modules/tevy/pillar.glb" 300000
+download "https://tevy.dev/models/tiled-pool-room-pool-cell/v1/lod0.glb" "assets/maps/modules/tevy/pool-cell.glb" 200000
+download "https://tevy.dev/models/tiled-pool-room-pool-edge/v1/lod0.glb" "assets/maps/modules/tevy/pool-edge.glb" 300000
+download "https://tevy.dev/models/tiled-pool-room-pool-steps/v1/lod0.glb" "assets/maps/modules/tevy/pool-steps.glb" 400000
+download "https://tevy.dev/models/tiled-pool-room-vaulted-ceiling/v1/lod0.glb" "assets/maps/modules/tevy/vaulted-ceiling.glb" 400000
+download "https://tevy.dev/models/tiled-pool-room-skylight-ceiling/v1/lod0.glb" "assets/maps/modules/tevy/skylight-ceiling.glb" 250000
+download "https://tevy.dev/models/tiled-pool-room-water-channel/v1/lod0.glb" "assets/maps/modules/tevy/water-channel.glb" 400000

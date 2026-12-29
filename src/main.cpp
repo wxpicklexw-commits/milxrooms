@@ -1996,7 +1996,9 @@ static void loadMap(int m) {
         } else {
             glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
             glm::vec3 assetGroundCenter(assetCenter.x, gAssetScene.boundsMin.y, assetCenter.z);
-            glm::vec3 targetGroundCenter(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
+            glm::vec3 targetGroundCenter = m == MAP_BACKROOMS ? glm::vec3(-24.0f, 0.0f, 0.0f) :
+                                           m == MAP_POOL ? glm::vec3(17.0f, 0.0f, 0.0f) :
+                                           glm::vec3(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
             gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetGroundCenter - assetGroundCenter);
             std::printf("[assets] loaded %s: %d mesh instances, bounds %.1f x %.1f x %.1f m\n",
                         std::filesystem::exists(layoutPath) ? layoutPath : assetPath,

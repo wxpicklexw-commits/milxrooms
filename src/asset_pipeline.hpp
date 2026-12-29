@@ -10,6 +10,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <limits>
 #include <string>
 #include <unordered_map>
@@ -50,6 +51,8 @@ struct Primitive {
     GLuint ebo = 0;
     GLsizei indexCount = 0;
     size_t material = 0;
+    glm::mat4 placement{1.0f};
+    bool ownsGpu = true;
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
     glm::vec3 center{0.0f};
@@ -66,6 +69,7 @@ struct Scene {
 
     void destroy() {
         for (auto& p : primitives) {
+            if (!p.ownsGpu) continue;
             if (p.ebo) glDeleteBuffers(1, &p.ebo);
             if (p.vbo) glDeleteBuffers(1, &p.vbo);
             if (p.vao) glDeleteVertexArrays(1, &p.vao);
@@ -81,6 +85,7 @@ struct Scene {
     }
 
     bool load(const std::filesystem::path& path, std::string& error);
+    bool loadLayout(const std::filesystem::path& path, std::string& error);
 };
 
 static bool readBytes(const cgltf_image* image, const std::filesystem::path& base,
@@ -455,5 +460,123 @@ inline bool Scene::load(const std::filesystem::path& path, std::string& error) {
     error.clear();
     return true;
 }
+
+
+inline bool Scene::loadLayout(const std::filesystem::path& path, std::string& error) {
+    destroy();
+    std::ifstream input(path);
+    if (!input) {
+        error = "layout file not found: " + path.string();
+        return false;
+    }
+
+    struct ModelSource {
+        std::string key;
+        size_t materialOffset = 0;
+        std::vector<Primitive> prototypes;
+        bool ownsTransferredGpu = false;
+    };
+    std::vector<ModelSource> sources;
+    std::unordered_map<std::string, size_t> sourceLookup;
+    boundsMin = glm::vec3(std::numeric_limits<float>::max());
+    boundsMax = glm::vec3(std::numeric_limits<float>::lowest());
+
+    std::string line;
+    size_t lineNumber = 0;
+    while (std::getline(input, line)) {
+        ++lineNumber;
+        std::istringstream row(line);
+        std::string modelPath;
+        if (!(row >> modelPath) || modelPath[0] == '#') continue;
+
+        float x = 0.0f, y = 0.0f, z = 0.0f, yawDegrees = 0.0f, scale = 1.0f;
+        if (!(row >> x >> y >> z >> yawDegrees)) {
+            error = "invalid layout row " + std::to_string(lineNumber) + ": expected path x y z yaw [scale]";
+            destroy();
+            return false;
+        }
+        if (!(row >> scale)) {
+            row.clear();
+            scale = 1.0f;
+        }
+        std::string extra;
+        if (row >> extra || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
+            !std::isfinite(yawDegrees) || !std::isfinite(scale) || scale <= 0.0f) {
+            error = "invalid transform on layout row " + std::to_string(lineNumber);
+            destroy();
+            return false;
+        }
+
+        std::filesystem::path resolved = (path.parent_path() / modelPath).lexically_normal();
+        std::string key = resolved.generic_string();
+        auto found = sourceLookup.find(key);
+        size_t sourceIndex = 0;
+        if (found == sourceLookup.end()) {
+            Scene loadedModel;
+            std::string loadError;
+            if (!loadedModel.load(resolved, loadError)) {
+                error = "layout row " + std::to_string(lineNumber) + ": " + loadError;
+                destroy();
+                return false;
+            }
+
+            ModelSource source;
+            source.key = key;
+            source.materialOffset = materials.size();
+            materials.insert(materials.end(), loadedModel.materials.begin(), loadedModel.materials.end());
+            textures.insert(textures.end(), loadedModel.textures.begin(), loadedModel.textures.end());
+            source.prototypes = std::move(loadedModel.primitives);
+            for (auto& primitive : source.prototypes) {
+                primitive.material += source.materialOffset;
+                primitive.ownsGpu = true;
+            }
+            loadedModel.materials.clear();
+            loadedModel.textures.clear();
+            loadedModel.loaded = false;
+            sourceIndex = sources.size();
+            sourceLookup.emplace(key, sourceIndex);
+            sources.push_back(std::move(source));
+        } else {
+            sourceIndex = found->second;
+        }
+
+        ModelSource& source = sources[sourceIndex];
+        glm::mat4 placement = glm::translate(glm::mat4(1.0f), glm::vec3(x, y, z));
+        placement = glm::rotate(placement, glm::radians(yawDegrees), glm::vec3(0.0f, 1.0f, 0.0f));
+        placement = glm::scale(placement, glm::vec3(scale));
+
+        for (const auto& prototype : source.prototypes) {
+            Primitive instance = prototype;
+            instance.placement = placement;
+            instance.ownsGpu = !source.ownsTransferredGpu;
+            instance.center = glm::vec3(placement * glm::vec4(prototype.center, 1.0f));
+            instance.boundsMin = glm::vec3(std::numeric_limits<float>::max());
+            instance.boundsMax = glm::vec3(std::numeric_limits<float>::lowest());
+            for (int mask = 0; mask < 8; ++mask) {
+                glm::vec3 corner(
+                    (mask & 1) ? prototype.boundsMax.x : prototype.boundsMin.x,
+                    (mask & 2) ? prototype.boundsMax.y : prototype.boundsMin.y,
+                    (mask & 4) ? prototype.boundsMax.z : prototype.boundsMin.z);
+                glm::vec3 world = glm::vec3(placement * glm::vec4(corner, 1.0f));
+                instance.boundsMin = glm::min(instance.boundsMin, world);
+                instance.boundsMax = glm::max(instance.boundsMax, world);
+            }
+            boundsMin = glm::min(boundsMin, instance.boundsMin);
+            boundsMax = glm::max(boundsMax, instance.boundsMax);
+            primitives.push_back(instance);
+        }
+        source.ownsTransferredGpu = true;
+    }
+
+    if (primitives.empty()) {
+        error = "layout contains no valid model placements";
+        destroy();
+        return false;
+    }
+    loaded = true;
+    error.clear();
+    return true;
+}
+
 
 }

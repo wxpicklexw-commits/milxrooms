@@ -334,7 +334,9 @@ static void generateTangents(std::vector<Vertex>& vertices, const std::vector<ui
 static bool buildPrimitive(cgltf_data* data, const cgltf_primitive* source,
                            const glm::mat4& transform, size_t materialCount,
                            Primitive& result) {
-    if (source->type != cgltf_primitive_type_triangles) return false;
+    if (source->type != cgltf_primitive_type_triangles &&
+        source->type != cgltf_primitive_type_triangle_strip &&
+        source->type != cgltf_primitive_type_triangle_fan) return false;
     const cgltf_accessor* pos = cgltf_find_accessor(source, cgltf_attribute_type_position, 0);
     if (!pos || pos->count < 3) return false;
     const cgltf_accessor* norm = cgltf_find_accessor(source, cgltf_attribute_type_normal, 0);
@@ -347,14 +349,39 @@ static bool buildPrimitive(cgltf_data* data, const cgltf_primitive* source,
     bool hasUV = unpackFloatAccessor(uv, 2, uvs);
     bool hasTangents = unpackFloatAccessor(tangent, 4, tangents);
 
-    std::vector<uint32_t> indices;
+    std::vector<uint32_t> sourceIndices;
     if (source->indices) {
-        indices.resize(source->indices->count);
-        if (cgltf_accessor_unpack_indices(source->indices, indices.data(), sizeof(uint32_t), indices.size()) != indices.size())
+        sourceIndices.resize(source->indices->count);
+        if (cgltf_accessor_unpack_indices(source->indices, sourceIndices.data(), sizeof(uint32_t), sourceIndices.size()) != sourceIndices.size())
             return false;
     } else {
-        indices.resize(pos->count);
-        for (uint32_t i = 0; i < (uint32_t)indices.size(); ++i) indices[i] = i;
+        sourceIndices.resize(pos->count);
+        for (uint32_t i = 0; i < (uint32_t)sourceIndices.size(); ++i) sourceIndices[i] = i;
+    }
+    std::vector<uint32_t> indices;
+    if (source->type == cgltf_primitive_type_triangles) {
+        indices = std::move(sourceIndices);
+    } else if (source->type == cgltf_primitive_type_triangle_strip) {
+        for (size_t i = 2; i < sourceIndices.size(); ++i) {
+            uint32_t a = sourceIndices[i - 2];
+            uint32_t b = sourceIndices[i - 1];
+            uint32_t c = sourceIndices[i];
+            if ((i & 1u) != 0u) std::swap(a, b);
+            if (a == b || b == c || a == c) continue;
+            indices.push_back(a);
+            indices.push_back(b);
+            indices.push_back(c);
+        }
+    } else if (source->type == cgltf_primitive_type_triangle_fan) {
+        for (size_t i = 2; i < sourceIndices.size(); ++i) {
+            uint32_t a = sourceIndices[0];
+            uint32_t b = sourceIndices[i - 1];
+            uint32_t c = sourceIndices[i];
+            if (a == b || b == c || a == c) continue;
+            indices.push_back(a);
+            indices.push_back(b);
+            indices.push_back(c);
+        }
     }
     if (indices.size() < 3) return false;
 

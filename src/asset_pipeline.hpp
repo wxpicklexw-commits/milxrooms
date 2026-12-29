@@ -111,6 +111,22 @@ struct Scene {
         }
     }
 
+    void prepareInstancing(GLuint instanceBuffer) const {
+        for (const auto& batch : batches) {
+            if (batch.primitiveIndex >= primitives.size()) continue;
+            glBindVertexArray(primitives[batch.primitiveIndex].vao);
+            glBindBuffer(GL_ARRAY_BUFFER, instanceBuffer);
+            for (GLuint column = 0; column < 4; ++column) {
+                GLuint location = 4 + column;
+                glEnableVertexAttribArray(location);
+                glVertexAttribPointer(location, 4, GL_FLOAT, GL_FALSE, sizeof(glm::mat4),
+                                      (void*)(uintptr_t)(column * sizeof(glm::vec4)));
+                glVertexAttribDivisor(location, 1);
+            }
+        }
+        glBindVertexArray(0);
+    }
+
     bool load(const std::filesystem::path& path, std::string& error);
     bool loadLayout(const std::filesystem::path& path, std::string& error);
 };

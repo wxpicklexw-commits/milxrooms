@@ -62,6 +62,8 @@ jobs:
             MILXROOMS-pool-map.png
             MILXROOMS-neighborhood.png
             assets/maps/*.glb
+            assets/maps/modules/*.glb
+            assets/maps/*.layout
             assets/maps/ASSET_CREDITS.md
           if-no-files-found: error
           retention-days: 14

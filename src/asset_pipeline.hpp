@@ -17,6 +17,11 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../vendor/meshoptimizer/meshoptimizer.h"
+#include "../vendor/meshoptimizer/vertexcodec.cpp"
+#include "../vendor/meshoptimizer/indexcodec.cpp"
+#include "../vendor/meshoptimizer/vertexfilter.cpp"
+
 #define CGLTF_IMPLEMENTATION
 #include "../vendor/cgltf.h"
 #define STB_IMAGE_IMPLEMENTATION
@@ -273,6 +278,98 @@ static GLuint textureFromView(const cgltf_texture_view& view, const std::filesys
     return id;
 }
 
+
+static bool decodeMeshoptViews(cgltf_data* data, std::vector<std::vector<uint8_t>>& decodedViews,
+                               std::string& error) {
+    if (!data) return false;
+    decodedViews.reserve(data->buffer_views_count);
+    for (cgltf_size i = 0; i < data->buffer_views_count; ++i) {
+        cgltf_buffer_view& view = data->buffer_views[i];
+        if (!view.has_meshopt_compression) continue;
+        const cgltf_meshopt_compression& compressed = view.meshopt_compression;
+        if (!compressed.buffer || !compressed.buffer->data || compressed.stride == 0 ||
+            compressed.count == 0 || compressed.offset > compressed.buffer->size ||
+            compressed.size > compressed.buffer->size - compressed.offset ||
+            compressed.count > std::numeric_limits<size_t>::max() / compressed.stride) {
+            error = "invalid EXT_meshopt_compression buffer view " + std::to_string(i);
+            return false;
+        }
+
+        size_t outputSize = (size_t)(compressed.count * compressed.stride);
+        const auto* source = static_cast<const unsigned char*>(compressed.buffer->data) + compressed.offset;
+        decodedViews.emplace_back(outputSize);
+        auto& output = decodedViews.back();
+        int result = -1;
+        switch (compressed.mode) {
+            case cgltf_meshopt_compression_mode_attributes:
+                result = meshopt_decodeVertexBuffer(output.data(), (size_t)compressed.count,
+                                                    (size_t)compressed.stride, source,
+                                                    (size_t)compressed.size);
+                break;
+            case cgltf_meshopt_compression_mode_triangles:
+                if (compressed.stride == 2 || compressed.stride == 4)
+                    result = meshopt_decodeIndexBuffer(output.data(), (size_t)compressed.count,
+                                                       (size_t)compressed.stride, source,
+                                                       (size_t)compressed.size);
+                break;
+            case cgltf_meshopt_compression_mode_indices:
+                if (compressed.stride == 2 || compressed.stride == 4)
+                    result = meshopt_decodeIndexSequence(output.data(), (size_t)compressed.count,
+                                                         (size_t)compressed.stride, source,
+                                                         (size_t)compressed.size);
+                break;
+            default:
+                break;
+        }
+        if (result != 0) {
+            error = "meshoptimizer decode failed for buffer view " + std::to_string(i) +
+                    " (mode " + std::to_string((int)compressed.mode) +
+                    ", filter " + std::to_string((int)compressed.filter) +
+                    ", stride " + std::to_string(compressed.stride) + ")";
+            return false;
+        }
+
+        switch (compressed.filter) {
+            case cgltf_meshopt_compression_filter_none:
+                break;
+            case cgltf_meshopt_compression_filter_octahedral:
+                if (compressed.mode != cgltf_meshopt_compression_mode_attributes) {
+                    error = "meshopt octahedral filter on a non-attribute view";
+                    return false;
+                }
+                meshopt_decodeFilterOct(output.data(), (size_t)compressed.count, (size_t)compressed.stride);
+                break;
+            case cgltf_meshopt_compression_filter_quaternion:
+                if (compressed.mode != cgltf_meshopt_compression_mode_attributes) {
+                    error = "meshopt quaternion filter on a non-attribute view";
+                    return false;
+                }
+                meshopt_decodeFilterQuat(output.data(), (size_t)compressed.count, (size_t)compressed.stride);
+                break;
+            case cgltf_meshopt_compression_filter_exponential:
+                if (compressed.mode != cgltf_meshopt_compression_mode_attributes) {
+                    error = "meshopt exponential filter on a non-attribute view";
+                    return false;
+                }
+                meshopt_decodeFilterExp(output.data(), (size_t)compressed.count, (size_t)compressed.stride);
+                break;
+            case cgltf_meshopt_compression_filter_color:
+                if (compressed.mode != cgltf_meshopt_compression_mode_attributes) {
+                    error = "meshopt color filter on a non-attribute view";
+                    return false;
+                }
+                meshopt_decodeFilterColor(output.data(), (size_t)compressed.count, (size_t)compressed.stride);
+                break;
+            default:
+                error = "unsupported EXT_meshopt_compression filter";
+                return false;
+        }
+
+        view.data = output.data();
+    }
+    return true;
+}
+
 static bool unpackFloatAccessor(const cgltf_accessor* accessor, int components,
                                 std::vector<float>& output) {
     if (!accessor || cgltf_num_components(accessor->type) != (cgltf_size)components) return false;
@@ -445,6 +542,11 @@ inline bool Scene::load(const std::filesystem::path& path, std::string& error) {
     cgltf_result buffers = cgltf_load_buffers(&options, data, path.string().c_str());
     if (buffers != cgltf_result_success || cgltf_validate(data) != cgltf_result_success) {
         error = "glTF buffers or validation failed";
+        cgltf_free(data);
+        return false;
+    }
+    std::vector<std::vector<uint8_t>> decodedViews;
+    if (!decodeMeshoptViews(data, decodedViews, error)) {
         cgltf_free(data);
         return false;
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p assets/maps
+mkdir -p assets/maps/modules
 
 download() {
     local url="$1"

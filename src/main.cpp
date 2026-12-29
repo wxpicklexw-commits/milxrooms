@@ -2230,8 +2230,10 @@ int main(int argc, char** argv) {
         // Menu screen and the other two maps.
         loadMap(MAP_POOL);
         bool poolAssetExpected = std::filesystem::exists("assets/maps/poolrooms.glb");
-        bool poolAssetOk = !poolAssetExpected ||
+        bool poolLayoutExpected = std::filesystem::exists("assets/maps/poolrooms.layout");
+        bool poolAssetOk = (!poolAssetExpected && !poolLayoutExpected) ||
                            (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        if (poolLayoutExpected) poolAssetOk = poolAssetOk && gAssetScene.primitives.size() > 100;
         std::printf("[selftest] imported Poolrooms scene=%d primitives=%zu\n",
                     (int)poolAssetOk, gAssetScene.primitives.size());
         gMenu.screen = SCR_MAIN;
@@ -2288,8 +2290,10 @@ int main(int argc, char** argv) {
         gMenu.screen = SCR_PLAY;
         loadMap(MAP_BACKROOMS);
         bool backroomsAssetExpected = std::filesystem::exists("assets/maps/backrooms.glb");
-        bool backroomsAssetOk = !backroomsAssetExpected ||
+        bool backroomsLayoutExpected = std::filesystem::exists("assets/maps/backrooms.layout");
+        bool backroomsAssetOk = (!backroomsAssetExpected && !backroomsLayoutExpected) ||
                                 (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        if (backroomsLayoutExpected) backroomsAssetOk = backroomsAssetOk && gAssetScene.primitives.size() > 150;
         std::printf("[selftest] imported Backrooms scene=%d primitives=%zu\n",
                     (int)backroomsAssetOk, gAssetScene.primitives.size());
 

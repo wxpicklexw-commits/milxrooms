@@ -517,6 +517,7 @@ static bool buildPrimitive(cgltf_data* data, const cgltf_primitive* source,
     result.material = source->material ? cgltf_material_index(data, source->material) + 1 : 0;
     if (result.material >= materialCount) result.material = 0;
 
+    while (glGetError() != GL_NO_ERROR) {}
     glGenVertexArrays(1, &result.vao);
     glGenBuffers(1, &result.vbo);
     glGenBuffers(1, &result.ebo);
@@ -535,7 +536,15 @@ static bool buildPrimitive(cgltf_data* data, const cgltf_primitive* source,
     glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent));
     glBindVertexArray(0);
     result.indexCount = (GLsizei)indices.size();
-    return glGetError() == GL_NO_ERROR;
+    GLenum uploadError = glGetError();
+    if (uploadError != GL_NO_ERROR) {
+        if (result.ebo) glDeleteBuffers(1, &result.ebo);
+        if (result.vbo) glDeleteBuffers(1, &result.vbo);
+        if (result.vao) glDeleteVertexArrays(1, &result.vao);
+        result = Primitive{};
+        return false;
+    }
+    return true;
 }
 
 inline bool Scene::load(const std::filesystem::path& path, std::string& error) {

@@ -58,10 +58,16 @@ struct Primitive {
     glm::vec3 center{0.0f};
 };
 
+struct InstanceBatch {
+    size_t primitiveIndex = 0;
+    std::vector<glm::mat4> placements;
+};
+
 struct Scene {
     std::vector<Primitive> primitives;
     std::vector<Material> materials;
     std::vector<GLuint> textures;
+    std::vector<InstanceBatch> batches;
     glm::mat4 rootTransform{1.0f};
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
@@ -78,10 +84,31 @@ struct Scene {
         primitives.clear();
         materials.clear();
         textures.clear();
+        batches.clear();
         loaded = false;
         rootTransform = glm::mat4(1.0f);
         boundsMin = glm::vec3(0.0f);
         boundsMax = glm::vec3(0.0f);
+    }
+
+    void buildBatches() {
+        batches.clear();
+        std::unordered_map<uint64_t, size_t> lookup;
+        lookup.reserve(primitives.size());
+        for (size_t i = 0; i < primitives.size(); ++i) {
+            const Primitive& p = primitives[i];
+            uint64_t key = (uint64_t(p.vao) << 32) | uint64_t((uint32_t)p.material);
+            auto found = lookup.find(key);
+            if (found == lookup.end()) {
+                InstanceBatch batch;
+                batch.primitiveIndex = i;
+                batch.placements.push_back(p.placement);
+                lookup.emplace(key, batches.size());
+                batches.push_back(std::move(batch));
+            } else {
+                batches[found->second].placements.push_back(p.placement);
+            }
+        }
     }
 
     bool load(const std::filesystem::path& path, std::string& error);
@@ -457,6 +484,7 @@ inline bool Scene::load(const std::filesystem::path& path, std::string& error) {
         return false;
     }
     loaded = true;
+    buildBatches();
     error.clear();
     return true;
 }
@@ -574,6 +602,7 @@ inline bool Scene::loadLayout(const std::filesystem::path& path, std::string& er
         return false;
     }
     loaded = true;
+    buildBatches();
     error.clear();
     return true;
 }

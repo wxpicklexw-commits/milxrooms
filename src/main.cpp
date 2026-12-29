@@ -2481,9 +2481,24 @@ int main(int argc, char** argv) {
                     importError.c_str());
         importTest.destroy();
 
+        asset::Scene layoutTest;
+        std::string layoutError;
+        bool layoutLoaded = layoutTest.loadLayout("tests/assets/triangle.layout", layoutError);
+        bool modularLayoutOk = layoutLoaded && layoutTest.primitives.size() == 2 &&
+                               layoutTest.primitives[0].vao == layoutTest.primitives[1].vao &&
+                               layoutTest.primitives[0].ownsGpu && !layoutTest.primitives[1].ownsGpu &&
+                               std::fabs(layoutTest.boundsMin.x - 2.0f) < 0.001f &&
+                               std::fabs(layoutTest.boundsMin.z + 3.0f) < 0.001f &&
+                               std::fabs(layoutTest.boundsMax.z) < 0.001f;
+        std::printf("[selftest] modular layout=%d instances=%zu sharedGPU=%d error=%s\n",
+                    (int)modularLayoutOk, layoutTest.primitives.size(),
+                    layoutTest.primitives.size() == 2 && layoutTest.primitives[0].vao == layoutTest.primitives[1].vao,
+                    layoutError.c_str());
+        layoutTest.destroy();
+
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
                        meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk &&
-                       frustumOk && assetImportOk && poolAssetOk && backroomsAssetOk;
+                       frustumOk && assetImportOk && modularLayoutOk && poolAssetOk && backroomsAssetOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);

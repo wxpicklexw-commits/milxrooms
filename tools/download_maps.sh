@@ -24,7 +24,6 @@ download() {
 }
 
 download "https://cdn.3dassets.dev/assets/25333/v1/model.glb" "assets/maps/backrooms.glb" 100000
-download "https://cdn.3dassets.dev/assets/25335/v1/model.glb" "assets/maps/poolrooms.glb" 200000
 
 download "https://cdn.3dassets.dev/assets/25153/v1/model.glb" "assets/maps/modules/backrooms-wall-straight.glb" 60000
 download "https://cdn.3dassets.dev/assets/25148/v1/model.glb" "assets/maps/modules/backrooms-wall-corner-out.glb" 100000
@@ -37,13 +36,6 @@ download "https://cdn.3dassets.dev/assets/25170/v1/model.glb" "assets/maps/modul
 download "https://cdn.3dassets.dev/assets/25171/v1/model.glb" "assets/maps/modules/backrooms-floor-carpet.glb" 20000
 download "https://cdn.3dassets.dev/assets/25172/v1/model.glb" "assets/maps/modules/backrooms-floor-damp.glb" 40000
 
-download "https://cdn.3dassets.dev/assets/25201/v1/model.glb" "assets/maps/modules/pool-wall-tiled.glb" 180000
-download "https://cdn.3dassets.dev/assets/25202/v1/model.glb" "assets/maps/modules/pool-wall-corner.glb" 300000
-download "https://cdn.3dassets.dev/assets/25203/v1/model.glb" "assets/maps/modules/pool-floor-deck.glb" 100000
-download "https://cdn.3dassets.dev/assets/25204/v1/model.glb" "assets/maps/modules/pool-basin-edge.glb" 120000
-download "https://cdn.3dassets.dev/assets/25205/v1/model.glb" "assets/maps/modules/pool-basin-corner.glb" 30000
-download "https://cdn.3dassets.dev/assets/25207/v1/model.glb" "assets/maps/modules/pool-entry-step.glb" 60000
-download "https://cdn.3dassets.dev/assets/25209/v1/model.glb" "assets/maps/modules/pool-basin-floor.glb" 40000
 
 download "https://tevy.dev/models/tiled-pool-room-wall/v1/lod0.glb" "assets/maps/modules/tevy/wall.glb" 800000
 download "https://tevy.dev/models/tiled-pool-room-arched-wall/v1/lod0.glb" "assets/maps/modules/tevy/arched-wall.glb" 800000

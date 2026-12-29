@@ -591,10 +591,13 @@ inline const char* SHADOW_VS = R"GLSL(
 #version 330 core
 layout(location=0) in vec3 aPos;
 layout(location=3) in mat4 aInstanceModel;
+layout(location=4) in mat4 aAssetInstanceModel;
 uniform mat4 uModel, uLightSpace;
 uniform float uInstanced;
+uniform float uAssetInstanced;
 void main() {
-    mat4 model = uInstanced > 0.5 ? aInstanceModel : uModel;
+    mat4 model = uAssetInstanced > 0.5 ? aAssetInstanceModel :
+                 (uInstanced > 0.5 ? aInstanceModel : uModel);
     gl_Position = uLightSpace * model * vec4(aPos, 1.0);
 }
 )GLSL";

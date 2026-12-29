@@ -2046,6 +2046,7 @@ static void loadMap(int m) {
     gMap = m;
     gMenu.map = m;
     gAssetScene.destroy();
+    gAssetCollisionBoxes.clear();
     gWorld = buildWorld(m);
     const char* layoutPath = m == MAP_POOL ? "assets/maps/poolrooms.layout" :
                              m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.layout" :
@@ -2306,6 +2307,13 @@ int main(int argc, char** argv) {
         loadMap(MAP_POOL);
         bool poolAssetExpected = std::filesystem::exists("assets/maps/poolrooms.glb");
         bool poolLayoutExpected = std::filesystem::exists("assets/maps/poolrooms.layout");
+        bool poolWallBlocks = gAssetScene.loaded && !gAssetCollisionBoxes.empty() &&
+                              blockedAt(80.0f, 0.0f, 0.0f);
+        bool poolSpawnOpen = !blockedAt(gWorld.spawn.x, gWorld.spawn.z, 0.0f);
+        bool poolCollisionProxyOk = poolWallBlocks && poolSpawnOpen;
+        std::printf("[selftest] Poolrooms collision proxies=%d count=%zu spawnOpen=%d eastWall=%d\n",
+                    (int)poolCollisionProxyOk, gAssetCollisionBoxes.size(),
+                    (int)poolSpawnOpen, (int)poolWallBlocks);
         bool poolAssetOk = (!poolAssetExpected && !poolLayoutExpected) ||
                            (gAssetScene.loaded && !gAssetScene.primitives.empty());
         if (poolLayoutExpected) {
@@ -2370,6 +2378,13 @@ int main(int argc, char** argv) {
         loadMap(MAP_BACKROOMS);
         bool backroomsAssetExpected = std::filesystem::exists("assets/maps/backrooms.glb");
         bool backroomsLayoutExpected = std::filesystem::exists("assets/maps/backrooms.layout");
+        bool backroomsWallBlocks = gAssetScene.loaded && !gAssetCollisionBoxes.empty() &&
+                                   blockedAt(-24.0f, 0.0f, 0.0f);
+        bool backroomsSpawnOpen = !blockedAt(gWorld.spawn.x, gWorld.spawn.z, 0.0f);
+        bool backroomsCollisionProxyOk = backroomsWallBlocks && backroomsSpawnOpen;
+        std::printf("[selftest] Backrooms collision proxies=%d count=%zu spawnOpen=%d wall=%d\n",
+                    (int)backroomsCollisionProxyOk, gAssetCollisionBoxes.size(),
+                    (int)backroomsSpawnOpen, (int)backroomsWallBlocks);
         bool backroomsAssetOk = (!backroomsAssetExpected && !backroomsLayoutExpected) ||
                                 (gAssetScene.loaded && !gAssetScene.primitives.empty());
         if (backroomsLayoutExpected) {
@@ -2585,7 +2600,8 @@ int main(int argc, char** argv) {
 
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
                        meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk &&
-                       frustumOk && assetImportOk && modularLayoutOk && poolAssetOk && backroomsAssetOk;
+                       frustumOk && assetImportOk && modularLayoutOk && poolAssetOk && backroomsAssetOk &&
+                       poolCollisionProxyOk && backroomsCollisionProxyOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);

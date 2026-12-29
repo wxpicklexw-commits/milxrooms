@@ -53,6 +53,7 @@ struct Primitive {
     size_t material = 0;
     glm::mat4 placement{1.0f};
     bool ownsGpu = true;
+    bool collidable = false;
     glm::vec3 boundsMin{0.0f};
     glm::vec3 boundsMax{0.0f};
     glm::vec3 center{0.0f};
@@ -519,6 +520,7 @@ inline bool Scene::loadLayout(const std::filesystem::path& path, std::string& er
         size_t materialOffset = 0;
         std::vector<Primitive> prototypes;
         bool ownsTransferredGpu = false;
+        bool collidable = false;
     };
     std::vector<ModelSource> sources;
     std::unordered_map<std::string, size_t> sourceLookup;
@@ -567,6 +569,15 @@ inline bool Scene::loadLayout(const std::filesystem::path& path, std::string& er
             ModelSource source;
             source.key = key;
             source.materialOffset = materials.size();
+            std::string loweredPath = modelPath;
+            std::transform(loweredPath.begin(), loweredPath.end(), loweredPath.begin(),
+                           [](unsigned char c) { return (char)std::tolower(c); });
+            source.collidable = loweredPath.find("wall") != std::string::npos &&
+                                loweredPath.find("doorway") == std::string::npos &&
+                                loweredPath.find("arched-wall") == std::string::npos;
+            source.collidable = source.collidable ||
+                                loweredPath.find("pillar") != std::string::npos ||
+                                loweredPath.find("pool-edge") != std::string::npos;
             materials.insert(materials.end(), loadedModel.materials.begin(), loadedModel.materials.end());
             textures.insert(textures.end(), loadedModel.textures.begin(), loadedModel.textures.end());
             source.prototypes = std::move(loadedModel.primitives);
@@ -593,6 +604,7 @@ inline bool Scene::loadLayout(const std::filesystem::path& path, std::string& er
             Primitive instance = prototype;
             instance.placement = placement;
             instance.ownsGpu = !source.ownsTransferredGpu;
+            instance.collidable = source.collidable;
             instance.center = glm::vec3(placement * glm::vec4(prototype.center, 1.0f));
             instance.boundsMin = glm::vec3(std::numeric_limits<float>::max());
             instance.boundsMax = glm::vec3(std::numeric_limits<float>::lowest());

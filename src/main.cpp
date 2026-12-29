@@ -66,7 +66,7 @@ static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
 static GLuint gProg[P_COUNT] = {};
 static std::unordered_map<std::string, GLint> gUni[P_COUNT];
-static GLuint gCubeVAO = 0, gCubeVBO = 0, gInstanceVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLuint gCubeVAO = 0, gCubeVBO = 0, gInstanceVBO = 0, gAssetInstanceVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
 static std::vector<BoxInstance> gBoxInstances;
 static GLsizei gCylinderVertexCount = 0, gSphereVertexCount = 0;
 static GLuint gSpriteVAO = 0, gSpriteVBO = 0;
@@ -397,12 +397,23 @@ static void drawAssetShadows(const glm::mat4& lightSpace) {
     glUseProgram(gProg[P_SHADOW]);
     glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
     glUniform1f(U(P_SHADOW, "uInstanced"), 0.0f);
-    for (const auto& primitive : gAssetScene.primitives) {
-        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
-        glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+    glUniform1f(U(P_SHADOW, "uAssetInstanced"), 1.0f);
+    static std::vector<glm::mat4> transforms;
+    for (const auto& batch : gAssetScene.batches) {
+        if (batch.primitiveIndex >= gAssetScene.primitives.size() || batch.placements.empty()) continue;
+        const auto& primitive = gAssetScene.primitives[batch.primitiveIndex];
+        transforms.clear();
+        for (const auto& placement : batch.placements)
+            transforms.push_back(gAssetScene.rootTransform * placement);
+        glBindBuffer(GL_ARRAY_BUFFER, gAssetInstanceVBO);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(transforms.size() * sizeof(glm::mat4)),
+                     transforms.data(), GL_STREAM_DRAW);
         glBindVertexArray(primitive.vao);
-        glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
+        glDrawElementsInstanced(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr,
+                                (GLsizei)transforms.size());
     }
+    glUniform1f(U(P_SHADOW, "uAssetInstanced"), 0.0f);
+    glBindVertexArray(0);
 }
 
 static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
@@ -439,10 +450,7 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
     glActiveTexture(GL_TEXTURE5);
     glBindTexture(GL_TEXTURE_2D, gShadow.depth);
 
-    auto drawMaterial = [&](const asset::Primitive& primitive) {
-        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
-        glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
-        const asset::Material& material = gAssetScene.materials[primitive.material];
+    auto applyMaterial = [&](const asset::Material& material) {
         glUniform4fv(U(P_ASSET, "uBaseColorFactor"), 1, glm::value_ptr(material.baseColor));
         glUniform3fv(U(P_ASSET, "uEmissiveFactor"), 1, glm::value_ptr(material.emissive));
         glUniform1f(U(P_ASSET, "uMetallicFactor"), material.metallic);
@@ -462,6 +470,13 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
         glBindTexture(GL_TEXTURE_2D, material.emissiveTexture);
         if (material.doubleSided) glDisable(GL_CULL_FACE);
         else glEnable(GL_CULL_FACE);
+    };
+
+    auto drawMaterial = [&](const asset::Primitive& primitive) {
+        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
+        glUniform1f(U(P_ASSET, "uInstanced"), 0.0f);
+        glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+        applyMaterial(gAssetScene.materials[primitive.material]);
         glBindVertexArray(primitive.vao);
         glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
     };
@@ -469,10 +484,25 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
-    for (const auto& primitive : gAssetScene.primitives) {
-        if (gAssetScene.materials[primitive.material].alphaMode == 2) continue;
-        drawMaterial(primitive);
+    glUniform1f(U(P_ASSET, "uInstanced"), 1.0f);
+    static std::vector<glm::mat4> transforms;
+    for (const auto& batch : gAssetScene.batches) {
+        if (batch.primitiveIndex >= gAssetScene.primitives.size() || batch.placements.empty()) continue;
+        const auto& primitive = gAssetScene.primitives[batch.primitiveIndex];
+        const auto& material = gAssetScene.materials[primitive.material];
+        if (material.alphaMode == 2) continue;
+        applyMaterial(material);
+        transforms.clear();
+        for (const auto& placement : batch.placements)
+            transforms.push_back(gAssetScene.rootTransform * placement);
+        glBindBuffer(GL_ARRAY_BUFFER, gAssetInstanceVBO);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(transforms.size() * sizeof(glm::mat4)),
+                     transforms.data(), GL_STREAM_DRAW);
+        glBindVertexArray(primitive.vao);
+        glDrawElementsInstanced(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr,
+                                (GLsizei)transforms.size());
     }
+    glUniform1f(U(P_ASSET, "uInstanced"), 0.0f);
 
     static std::vector<size_t> transparent;
     transparent.clear();
@@ -1994,6 +2024,8 @@ static void loadMap(int m) {
             std::fprintf(stderr, "[assets] %s: %s\n",
                          std::filesystem::exists(layoutPath) ? layoutPath : assetPath, assetError.c_str());
         } else {
+            if (!gAssetInstanceVBO) glGenBuffers(1, &gAssetInstanceVBO);
+            gAssetScene.prepareInstancing(gAssetInstanceVBO);
             glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
             glm::vec3 assetGroundCenter(assetCenter.x, gAssetScene.boundsMin.y, assetCenter.z);
             glm::vec3 targetGroundCenter = m == MAP_BACKROOMS ? glm::vec3(-24.0f, 0.0f, 0.0f) :
@@ -2628,6 +2660,7 @@ int main(int argc, char** argv) {
 
     gAudio.stop();
     gAssetScene.destroy();
+    if (gAssetInstanceVBO) glDeleteBuffers(1, &gAssetInstanceVBO);
     glDeleteTextures(1, &gFontTex);
     glDeleteTextures(1, &gGlowTex);
     gViewmodelMesh.destroy();

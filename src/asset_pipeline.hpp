@@ -279,6 +279,14 @@ static GLuint textureFromView(const cgltf_texture_view& view, const std::filesys
 }
 
 
+static void detachDecodedMeshoptViews(cgltf_data* data) {
+    if (!data) return;
+    for (cgltf_size i = 0; i < data->buffer_views_count; ++i) {
+        if (data->buffer_views[i].has_meshopt_compression)
+            data->buffer_views[i].data = nullptr;
+    }
+}
+
 static bool decodeMeshoptViews(cgltf_data* data, std::vector<std::vector<uint8_t>>& decodedViews,
                                std::string& error) {
     if (!data) return false;
@@ -547,6 +555,7 @@ inline bool Scene::load(const std::filesystem::path& path, std::string& error) {
     }
     std::vector<std::vector<uint8_t>> decodedViews;
     if (!decodeMeshoptViews(data, decodedViews, error)) {
+        detachDecodedMeshoptViews(data);
         cgltf_free(data);
         return false;
     }
@@ -624,6 +633,7 @@ inline bool Scene::load(const std::filesystem::path& path, std::string& error) {
         for (cgltf_size i = 0; i < data->nodes_count; ++i)
             if (!data->nodes[i].parent) appendNode(appendNode, &data->nodes[i]);
     }
+    detachDecodedMeshoptViews(data);
     cgltf_free(data);
     if (primitives.empty()) {
         error = "glTF has no supported triangle meshes";

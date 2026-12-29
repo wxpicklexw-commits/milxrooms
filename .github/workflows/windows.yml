@@ -59,6 +59,9 @@ jobs:
             dist/MILXROOMS_Setup_*.exe
             assets/wailer_face.pgm
             assets/maps/*.glb
+            assets/maps/*.layout
+            assets/maps/modules/*.glb
+            assets/maps/README.md
             assets/maps/ASSET_CREDITS.md
           if-no-files-found: error
           retention-days: 30

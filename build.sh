@@ -14,7 +14,7 @@ if command -v cygpath >/dev/null 2>&1; then
   export TMP="$(cygpath -w /tmp)"
   export TEMP="$TMP"
 fi
-for pkg in glfw3 glew; do
+for pkg in glfw3 glew libwebp; do
   pkg-config --exists "$pkg" || { echo "ERROR: pkg-config cannot find $pkg. Install the UCRT64 $pkg package."; exit 1; }
 done
 
@@ -22,7 +22,7 @@ SRC="src/main.cpp"
 OUT="MILXROOMS.exe"
 SELFTEST_OUT="MILXROOMS_selftest.exe"
 CFLAGS="-std=c++20 -O2 -Wall -Wextra -Wno-unused-parameter -DGLEW_STATIC"
-LIBS="$(pkg-config --libs --static glfw3 glew) -lopengl32 -lgdi32 -lwinmm -luser32"
+LIBS="$(pkg-config --libs --static glfw3 glew libwebp) -lopengl32 -lgdi32 -lwinmm -luser32"
 DLLS="libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll glfw3.dll glew32.dll"
 GAME_STATIC=0
 
@@ -34,7 +34,7 @@ build_game() {
     rm -f $DLLS
   else
     echo "Static link failed. Building with DLLs beside the exe..."
-    g++ $CFLAGS -mwindows "$SRC" -o "$OUT" $(pkg-config --libs glfw3 glew) -lopengl32 -lgdi32 -lwinmm -luser32
+    g++ $CFLAGS -mwindows "$SRC" -o "$OUT" $(pkg-config --libs glfw3 glew libwebp) -lopengl32 -lgdi32 -lwinmm -luser32
     for dll in $DLLS; do
       cp -f "/c/msys64/ucrt64/bin/$dll" . 2>/dev/null || true
     done
@@ -46,7 +46,7 @@ build_selftest() {
   if g++ $CFLAGS -mconsole -static -static-libgcc -static-libstdc++ "$SRC" -o "$SELFTEST_OUT" $LIBS 2>/dev/null; then
     echo "Linked statically: $SELFTEST_OUT"
   else
-    g++ $CFLAGS -mconsole "$SRC" -o "$SELFTEST_OUT" $(pkg-config --libs glfw3 glew) -lopengl32 -lgdi32 -lwinmm -luser32
+    g++ $CFLAGS -mconsole "$SRC" -o "$SELFTEST_OUT" $(pkg-config --libs glfw3 glew libwebp) -lopengl32 -lgdi32 -lwinmm -luser32
     for dll in $DLLS; do
       cp -f "/c/msys64/ucrt64/bin/$dll" . 2>/dev/null || true
     done

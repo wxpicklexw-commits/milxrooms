@@ -4,6 +4,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include "asset_pipeline.hpp"
+#include "asset_shaders.hpp"
 #include "audio.hpp"
 #include "font.hpp"
 #include "game.hpp"
@@ -58,13 +60,13 @@ struct BoxInstance {
 struct RT { GLuint fbo = 0, color = 0, depth = 0; int w = 0, h = 0; };
 
 enum { P_SCENE = 0, P_SHADOW = 1, P_BRIGHT = 2, P_BLUR = 3, P_POST = 4, P_SPRITE = 5,
-       P_MONSTER = 6, P_MSHADOW = 7, P_SKY = 8, P_VIEWMODEL = 9, P_COUNT = 10 };
+       P_MONSTER = 6, P_MSHADOW = 7, P_SKY = 8, P_VIEWMODEL = 9, P_ASSET = 10, P_COUNT = 11 };
 
 static GLFWwindow* gWindow = nullptr;
 static int gWidth = START_W, gHeight = START_H;
 static GLuint gProg[P_COUNT] = {};
 static std::unordered_map<std::string, GLint> gUni[P_COUNT];
-static GLuint gCubeVAO = 0, gCubeVBO = 0, gInstanceVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
+static GLuint gCubeVAO = 0, gCubeVBO = 0, gInstanceVBO = 0, gAssetInstanceVBO = 0, gCylinderVAO = 0, gCylinderVBO = 0, gSphereVAO = 0, gSphereVBO = 0, gQuadVAO = 0, gQuadVBO = 0;
 static std::vector<BoxInstance> gBoxInstances;
 static GLsizei gCylinderVertexCount = 0, gSphereVertexCount = 0;
 static GLuint gSpriteVAO = 0, gSpriteVBO = 0;
@@ -72,6 +74,8 @@ static GLuint gFontTex = 0, gGlowTex = 0;
 static RT gScene, gBloomA, gBloomB, gShadow;
 static tex::Textures gTextures;
 static World gWorld;
+static asset::Scene gAssetScene;
+static std::vector<Box> gAssetCollisionBoxes;
 static aud::Engine gAudio;
 static Game gGame;
 static std::vector<Box> gDynamic;
@@ -387,6 +391,143 @@ static glm::mat4 cylinderModel(const Cylinder& cylinder) {
 
 static glm::mat4 sphereModel(const Sphere& sphere) {
     return glm::scale(glm::translate(glm::mat4(1.0f), sphere.pos), sphere.scale);
+}
+
+static void drawAssetShadows(const glm::mat4& lightSpace) {
+    if (!gAssetScene.loaded) return;
+    glUseProgram(gProg[P_SHADOW]);
+    glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glUniform1f(U(P_SHADOW, "uInstanced"), 0.0f);
+    glUniform1f(U(P_SHADOW, "uAssetInstanced"), 1.0f);
+    static std::vector<glm::mat4> transforms;
+    for (const auto& batch : gAssetScene.batches) {
+        if (batch.primitiveIndex >= gAssetScene.primitives.size() || batch.placements.empty()) continue;
+        const auto& primitive = gAssetScene.primitives[batch.primitiveIndex];
+        transforms.clear();
+        for (const auto& placement : batch.placements)
+            transforms.push_back(gAssetScene.rootTransform * placement);
+        glBindBuffer(GL_ARRAY_BUFFER, gAssetInstanceVBO);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(transforms.size() * sizeof(glm::mat4)),
+                     transforms.data(), GL_STREAM_DRAW);
+        glBindVertexArray(primitive.vao);
+        glDrawElementsInstanced(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr,
+                                (GLsizei)transforms.size());
+    }
+    glUniform1f(U(P_SHADOW, "uAssetInstanced"), 0.0f);
+    glBindVertexArray(0);
+}
+
+static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
+                           const glm::mat4& lightSpace, const glm::vec3& eye,
+                           const glm::vec3& front, const glm::vec3& fogColor,
+                           float fogDensity, const glm::vec3& ambient,
+                           const glm::vec3* lampPos, const glm::vec3* lampColor,
+                           const float* lampPower, int lampCount, float clipY) {
+    if (!gAssetScene.loaded) return;
+    glUseProgram(gProg[P_ASSET]);
+    glUniformMatrix4fv(U(P_ASSET, "uView"), 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(U(P_ASSET, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
+    glUniformMatrix4fv(U(P_ASSET, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glUniform3fv(U(P_ASSET, "uViewPos"), 1, glm::value_ptr(eye));
+    glUniform3fv(U(P_ASSET, "uCameraDir"), 1, glm::value_ptr(front));
+    glUniform3fv(U(P_ASSET, "uAmbient"), 1, glm::value_ptr(ambient));
+    glUniform3fv(U(P_ASSET, "uFogColor"), 1, glm::value_ptr(fogColor));
+    glUniform1f(U(P_ASSET, "uFogDensity"), fogDensity);
+    glUniform1f(U(P_ASSET, "uFlashlightOn"), gFlashPower);
+    glUniform1f(U(P_ASSET, "uShadowOn"), gShadowOn ? 1.0f : 0.0f);
+    glUniform1f(U(P_ASSET, "uClipY"), clipY);
+    glUniform1i(U(P_ASSET, "uBaseColorTexture"), 0);
+    glUniform1i(U(P_ASSET, "uNormalTexture"), 1);
+    glUniform1i(U(P_ASSET, "uMetallicRoughnessTexture"), 2);
+    glUniform1i(U(P_ASSET, "uOcclusionTexture"), 3);
+    glUniform1i(U(P_ASSET, "uEmissiveTexture"), 4);
+    glUniform1i(U(P_ASSET, "uShadowMap"), 5);
+    glUniform1i(U(P_ASSET, "uLampCount"), lampCount);
+    if (lampCount > 0) {
+        glUniform3fv(U(P_ASSET, "uLampPos[0]"), lampCount, glm::value_ptr(lampPos[0]));
+        glUniform3fv(U(P_ASSET, "uLampColor[0]"), lampCount, glm::value_ptr(lampColor[0]));
+        glUniform1fv(U(P_ASSET, "uLampPower[0]"), lampCount, lampPower);
+    }
+    glActiveTexture(GL_TEXTURE5);
+    glBindTexture(GL_TEXTURE_2D, gShadow.depth);
+
+    auto applyMaterial = [&](const asset::Material& material) {
+        glUniform4fv(U(P_ASSET, "uBaseColorFactor"), 1, glm::value_ptr(material.baseColor));
+        glUniform3fv(U(P_ASSET, "uEmissiveFactor"), 1, glm::value_ptr(material.emissive));
+        glUniform1f(U(P_ASSET, "uMetallicFactor"), material.metallic);
+        glUniform1f(U(P_ASSET, "uRoughnessFactor"), material.roughness);
+        glUniform1f(U(P_ASSET, "uAlphaCutoff"), material.alphaCutoff);
+        glUniform1i(U(P_ASSET, "uAlphaMode"), material.alphaMode);
+        glUniform1i(U(P_ASSET, "uDoubleSided"), material.doubleSided ? 1 : 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, material.baseColorTexture);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, material.normalTexture);
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, material.metallicRoughnessTexture);
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, material.occlusionTexture);
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D, material.emissiveTexture);
+        if (material.doubleSided) glDisable(GL_CULL_FACE);
+        else glEnable(GL_CULL_FACE);
+    };
+
+    auto drawMaterial = [&](const asset::Primitive& primitive) {
+        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
+        glUniform1f(U(P_ASSET, "uInstanced"), 0.0f);
+        glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+        applyMaterial(gAssetScene.materials[primitive.material]);
+        glBindVertexArray(primitive.vao);
+        glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
+    };
+
+    glDisable(GL_BLEND);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glUniform1f(U(P_ASSET, "uInstanced"), 1.0f);
+    static std::vector<glm::mat4> transforms;
+    for (const auto& batch : gAssetScene.batches) {
+        if (batch.primitiveIndex >= gAssetScene.primitives.size() || batch.placements.empty()) continue;
+        const auto& primitive = gAssetScene.primitives[batch.primitiveIndex];
+        const auto& material = gAssetScene.materials[primitive.material];
+        if (material.alphaMode == 2) continue;
+        applyMaterial(material);
+        transforms.clear();
+        for (const auto& placement : batch.placements)
+            transforms.push_back(gAssetScene.rootTransform * placement);
+        glBindBuffer(GL_ARRAY_BUFFER, gAssetInstanceVBO);
+        glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(transforms.size() * sizeof(glm::mat4)),
+                     transforms.data(), GL_STREAM_DRAW);
+        glBindVertexArray(primitive.vao);
+        glDrawElementsInstanced(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr,
+                                (GLsizei)transforms.size());
+    }
+    glUniform1f(U(P_ASSET, "uInstanced"), 0.0f);
+
+    static std::vector<size_t> transparent;
+    transparent.clear();
+    for (size_t i = 0; i < gAssetScene.primitives.size(); ++i) {
+        if (gAssetScene.materials[gAssetScene.primitives[i].material].alphaMode == 2)
+            transparent.push_back(i);
+    }
+    std::sort(transparent.begin(), transparent.end(), [&](size_t a, size_t b) {
+        glm::vec3 deltaA = glm::vec3(gAssetScene.rootTransform * glm::vec4(gAssetScene.primitives[a].center, 1.0f)) - eye;
+        glm::vec3 deltaB = glm::vec3(gAssetScene.rootTransform * glm::vec4(gAssetScene.primitives[b].center, 1.0f)) - eye;
+        float da = glm::dot(deltaA, deltaA);
+        float db = glm::dot(deltaB, deltaB);
+        return da > db;
+    });
+    if (!transparent.empty()) {
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        for (size_t index : transparent) drawMaterial(gAssetScene.primitives[index]);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
+    glDisable(GL_CULL_FACE);
+    glBindVertexArray(0);
 }
 
 static void makeSphereMesh() {
@@ -831,6 +972,43 @@ static bool boxBlocks(const Box& b, float x, float z, float feet, float height) 
     return qx * qx + qz * qz < PLAYER_RADIUS * PLAYER_RADIUS;
 }
 
+static void rebuildAssetCollision() {
+    gAssetCollisionBoxes.clear();
+    if (!gAssetScene.loaded) return;
+    gAssetCollisionBoxes.reserve(gAssetScene.primitives.size() / 2);
+    size_t taggedPrimitives = 0;
+    size_t rejectedBounds = 0;
+    for (const auto& primitive : gAssetScene.primitives) {
+        if (!primitive.collidable) continue;
+        ++taggedPrimitives;
+        glm::mat4 transform = gAssetScene.rootTransform;
+        glm::vec3 lo(std::numeric_limits<float>::max());
+        glm::vec3 hi(std::numeric_limits<float>::lowest());
+        for (int mask = 0; mask < 8; ++mask) {
+            glm::vec3 corner(
+                (mask & 1) ? primitive.boundsMax.x : primitive.boundsMin.x,
+                (mask & 2) ? primitive.boundsMax.y : primitive.boundsMin.y,
+                (mask & 4) ? primitive.boundsMax.z : primitive.boundsMin.z);
+            glm::vec3 world = glm::vec3(transform * glm::vec4(corner, 1.0f));
+            lo = glm::min(lo, world);
+            hi = glm::max(hi, world);
+        }
+        glm::vec3 extent = hi - lo;
+        if (extent.y < 0.55f || extent.x < 0.025f || extent.z < 0.025f) {
+            ++rejectedBounds;
+            continue;
+        }
+        Box collider;
+        collider.pos = (lo + hi) * 0.5f;
+        collider.scale = extent;
+        collider.collide = true;
+        collider.water = false;
+        gAssetCollisionBoxes.push_back(collider);
+    }
+    std::printf("[assets] collision candidates=%zu rejected=%zu proxies=%zu\n",
+                taggedPrimitives, rejectedBounds, gAssetCollisionBoxes.size());
+}
+
 static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float feet, float height) {
     if (!cylinder.collide) return false;
     glm::mat4 rotation(1.0f);
@@ -873,17 +1051,26 @@ static void drawWorldBoxInstances(int program, const std::vector<Box>& boxes, bo
 }
 
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
-    for (const auto& b : gWorld.boxes) {
-        if (boxBlocks(b, x, z, feet, height)) return true;
-    }
-    for (const auto& b : gWorld.blockers) {
-        if (boxBlocks(b, x, z, feet, height)) return true;
+    if (gAssetScene.loaded) {
+        for (const auto& b : gAssetCollisionBoxes) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& b : gWorld.blockers) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+    } else {
+        for (const auto& b : gWorld.boxes) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& b : gWorld.blockers) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& cylinder : gWorld.cylinders) {
+            if (cylinderBlocks(cylinder, x, z, feet, height)) return true;
+        }
     }
     for (const auto& b : gDynamic) {
         if (boxBlocks(b, x, z, feet, height)) return true;
-    }
-    for (const auto& cylinder : gWorld.cylinders) {
-        if (cylinderBlocks(cylinder, x, z, feet, height)) return true;
     }
     return boxBlocks(gDoorBox, x, z, feet, height);
 }
@@ -1010,7 +1197,8 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
             glDrawArrays(GL_TRIANGLES, 0, 36);
         };
-        drawWorldBoxInstances(P_SHADOW, gWorld.boxes, true);
+        if (gAssetScene.loaded) drawAssetShadows(lightSpace);
+        else drawWorldBoxInstances(P_SHADOW, gWorld.boxes, true);
         for (const auto& b : gDynamic) shadowBox(b);
         auto shadowCylinder = [&](const Cylinder& cylinder) {
             if (cylinder.emissive > 0.0f || !sphereInRenderFrustum(cylinder.pos, glm::length(cylinder.scale) * 0.5f)) return;
@@ -1019,7 +1207,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glBindVertexArray(gCylinderVAO);
             glDrawArrays(GL_TRIANGLES, 0, gCylinderVertexCount);
         };
-        for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
+        if (!gAssetScene.loaded) for (const auto& cylinder : gWorld.cylinders) shadowCylinder(cylinder);
         auto shadowSphere = [&](const Sphere& sphere) {
             if (sphere.emissive > 0.0f || !sphereInRenderFrustum(sphere.pos, glm::length(sphere.scale) * 0.5f)) return;
             glm::mat4 model = sphereModel(sphere);
@@ -1027,7 +1215,7 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
             glBindVertexArray(gSphereVAO);
             glDrawArrays(GL_TRIANGLES, 0, gSphereVertexCount);
         };
-        for (const auto& sphere : gWorld.spheres) shadowSphere(sphere);
+        if (!gAssetScene.loaded) for (const auto& sphere : gWorld.spheres) shadowSphere(sphere);
         drawMonsterShadows(lightSpace);
     }
 
@@ -1132,10 +1320,16 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
         glBindTexture(GL_TEXTURE_2D, gShadow.depth);
         glUniform1i(U(P_SCENE, "uShadowMap"), 2);
 
-        drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
-        for (const auto& b : gDynamic) drawBox(b);
-        for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
-        for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+        if (gAssetScene.loaded) {
+            for (const auto& b : gDynamic) drawBox(b);
+            drawAssetScene(reflView, proj, lightSpace, eye, front, fogColor, fogDensity,
+                           amb, lampPos, lampCol, lampPower, lampCount, kWaterY - 0.02f);
+        } else {
+            drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
+            for (const auto& b : gDynamic) drawBox(b);
+            for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+            for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+        }
         drawMonsters(reflView, proj, lightSpace, eye, front, kWaterY - 0.02f, fogColor, fogDensity,
                      lampPos, lampCol, lampPower, lampCount);
 
@@ -1212,10 +1406,16 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glUniform1f(U(P_SCENE, "uHasRefl"), haveRefl ? 1.0f : 0.0f);
     glUniform2f(U(P_SCENE, "uScreenSize"), (float)gScene.w, (float)gScene.h);
 
-    drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
-    for (const auto& b : gDynamic) drawBox(b);
-    for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
-    for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+    if (gAssetScene.loaded) {
+        for (const auto& b : gDynamic) drawBox(b);
+        drawAssetScene(view, proj, lightSpace, eye, front, fogColor, fogDensity,
+                       amb, lampPos, lampCol, lampPower, lampCount, -1000.0f);
+    } else {
+        drawWorldBoxInstances(P_SCENE, gWorld.boxes, false);
+        for (const auto& b : gDynamic) drawBox(b);
+        for (const auto& cylinder : gWorld.cylinders) drawCylinder(cylinder);
+        for (const auto& sphere : gWorld.spheres) drawSphere(sphere);
+    }
 
     drawMonsters(view, proj, lightSpace, eye, front, -1000.0f, fogColor, fogDensity,
                  lampPos, lampCol, lampPower, lampCount);
@@ -1235,10 +1435,12 @@ static void renderFrame(glm::vec3 eye, glm::vec3 front, float roll, float time) 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
-    glUniform1f(U(P_SCENE, "uWater"), 1.0f);
-    for (const auto& b : gWorld.boxes) {
-        if (!b.water) continue;
-        drawBox(b);
+    if (!gAssetScene.loaded) {
+        glUniform1f(U(P_SCENE, "uWater"), 1.0f);
+        for (const auto& b : gWorld.boxes) {
+            if (!b.water) continue;
+            drawBox(b);
+        }
     }
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
@@ -1847,10 +2049,47 @@ static void startRun() {
     setScreen(SCR_PLAY);
 }
 
+static void rebuildAssetCollision();
 static void loadMap(int m) {
     gMap = m;
     gMenu.map = m;
+    gAssetScene.destroy();
+    gAssetCollisionBoxes.clear();
     gWorld = buildWorld(m);
+    const char* layoutPath = m == MAP_POOL ? "assets/maps/poolrooms.layout" :
+                             m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.layout" :
+                             "assets/maps/backrooms.layout";
+    const char* assetPath = m == MAP_POOL ? "assets/maps/poolrooms.glb" :
+                            m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.glb" :
+                            "assets/maps/backrooms.glb";
+    std::string assetError;
+    bool assetLoaded = false;
+    if (std::filesystem::exists(layoutPath))
+        assetLoaded = gAssetScene.loadLayout(layoutPath, assetError);
+    else if (std::filesystem::exists(assetPath))
+        assetLoaded = gAssetScene.load(assetPath, assetError);
+    if (std::filesystem::exists(layoutPath) || std::filesystem::exists(assetPath)) {
+        if (!assetLoaded) {
+            std::fprintf(stderr, "[assets] %s: %s\n",
+                         std::filesystem::exists(layoutPath) ? layoutPath : assetPath, assetError.c_str());
+        } else {
+            if (!gAssetInstanceVBO) glGenBuffers(1, &gAssetInstanceVBO);
+            gAssetScene.prepareInstancing(gAssetInstanceVBO);
+            glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
+            glm::vec3 assetGroundCenter(assetCenter.x, 0.0f, assetCenter.z);
+            glm::vec3 targetGroundCenter = m == MAP_BACKROOMS ? glm::vec3(-24.0f, 0.0f, 0.0f) :
+                                           m == MAP_POOL ? glm::vec3(17.0f, 0.0f, 0.0f) :
+                                           glm::vec3(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
+            gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetGroundCenter - assetGroundCenter);
+            rebuildAssetCollision();
+            std::printf("[assets] loaded %s: %d mesh instances, bounds %.1f x %.1f x %.1f m\n",
+                        std::filesystem::exists(layoutPath) ? layoutPath : assetPath,
+                        (int)gAssetScene.primitives.size(),
+                        gAssetScene.boundsMax.x - gAssetScene.boundsMin.x,
+                        gAssetScene.boundsMax.y - gAssetScene.boundsMin.y,
+                        gAssetScene.boundsMax.z - gAssetScene.boundsMin.z);
+        }
+    }
     gRigs.clear();
     gDoorBox.pos = {gWorld.doorPos.x, gWorld.doorHeight * 0.5f, gWorld.doorPos.z};
     gDoorBox.scale = gWorld.doorAxis < 0.5f
@@ -1951,6 +2190,7 @@ int main(int argc, char** argv) {
     shadersOk &= makeProgram(P_MSHADOW, shaders::MONSTER_SHADOW_VS, shaders::MONSTER_SHADOW_FS, "monster-shadow");
     shadersOk &= makeProgram(P_SKY, shaders::SKY_VS, shaders::SKY_FS, "sky");
     shadersOk &= makeProgram(P_VIEWMODEL, shaders::VIEWMODEL_VS, shaders::VIEWMODEL_FS, "viewmodel");
+    shadersOk &= makeProgram(P_ASSET, asset_shaders::VERTEX, asset_shaders::FRAGMENT, "asset-pbr");
     if (!shadersOk) {
         fatal("Shader setup failed.");
         glfwTerminate();
@@ -2073,6 +2313,24 @@ int main(int argc, char** argv) {
 
         // Menu screen and the other two maps.
         loadMap(MAP_POOL);
+        bool poolAssetExpected = std::filesystem::exists("assets/maps/poolrooms.glb");
+        bool poolLayoutExpected = std::filesystem::exists("assets/maps/poolrooms.layout");
+        bool poolWallBlocks = gAssetScene.loaded && !gAssetCollisionBoxes.empty() &&
+                              blockedAt(80.0f, 0.0f, 18.0f);
+        bool poolSpawnOpen = !blockedAt(gWorld.spawn.x, gWorld.spawn.z, 0.0f);
+        bool poolCollisionProxyOk = poolWallBlocks && poolSpawnOpen;
+        std::printf("[selftest] Poolrooms collision proxies=%d count=%zu spawnOpen=%d eastWall=%d\n",
+                    (int)poolCollisionProxyOk, gAssetCollisionBoxes.size(),
+                    (int)poolSpawnOpen, (int)poolWallBlocks);
+        bool poolAssetOk = (!poolAssetExpected && !poolLayoutExpected) ||
+                           (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        if (poolLayoutExpected) {
+            poolAssetOk = poolAssetOk && gAssetScene.primitives.size() > 100 &&
+                          gAssetScene.boundsMax.x - gAssetScene.boundsMin.x > 120.0f &&
+                          gAssetScene.boundsMax.z - gAssetScene.boundsMin.z > 50.0f;
+        }
+        std::printf("[selftest] imported Poolrooms scene=%d primitives=%zu\n",
+                    (int)poolAssetOk, gAssetScene.primitives.size());
         gMenu.screen = SCR_MAIN;
         gMenu.map = MAP_POOL;
         const glm::vec3 menuEye = gWorld.spawn;
@@ -2123,9 +2381,27 @@ int main(int argc, char** argv) {
                             (n1 - n0) * 1000.0f / 30.0f, 30.0f / std::max(n1 - n0, 1e-4f));
             }
         }
-        // Restore the backrooms for the rule checks.
+        // Restore the Backrooms scene for the rule checks.
         gMenu.screen = SCR_PLAY;
         loadMap(MAP_BACKROOMS);
+        bool backroomsAssetExpected = std::filesystem::exists("assets/maps/backrooms.glb");
+        bool backroomsLayoutExpected = std::filesystem::exists("assets/maps/backrooms.layout");
+        bool backroomsWallBlocks = gAssetScene.loaded && !gAssetCollisionBoxes.empty() &&
+                                   blockedAt(-24.0f, 0.0f, 0.0f);
+        bool backroomsSpawnOpen = !blockedAt(gWorld.spawn.x, gWorld.spawn.z, 0.0f);
+        bool backroomsCollisionProxyOk = backroomsWallBlocks && backroomsSpawnOpen;
+        std::printf("[selftest] Backrooms collision proxies=%d count=%zu spawnOpen=%d wall=%d\n",
+                    (int)backroomsCollisionProxyOk, gAssetCollisionBoxes.size(),
+                    (int)backroomsSpawnOpen, (int)backroomsWallBlocks);
+        bool backroomsAssetOk = (!backroomsAssetExpected && !backroomsLayoutExpected) ||
+                                (gAssetScene.loaded && !gAssetScene.primitives.empty());
+        if (backroomsLayoutExpected) {
+            backroomsAssetOk = backroomsAssetOk && gAssetScene.primitives.size() > 150 &&
+                               gAssetScene.boundsMax.x - gAssetScene.boundsMin.x > 58.0f &&
+                               gAssetScene.boundsMax.z - gAssetScene.boundsMin.z > 26.0f;
+        }
+        std::printf("[selftest] imported Backrooms scene=%d primitives=%zu\n",
+                    (int)backroomsAssetOk, gAssetScene.primitives.size());
 
         // Game rules that do not need interactive play.
         auto noBlock = [](float, float, float) { return false; };
@@ -2149,6 +2425,8 @@ int main(int argc, char** argv) {
         gWorld = poolMap;
         gDoorBox.collide = false;
         gDynamic.clear();
+        bool importedSceneForBasinTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
 
         // The shallow shelf remains traversable at the intended wading height.
         bool leaveBasin = !blockedAt(12.20f, 0.0f, -0.50f);
@@ -2160,6 +2438,7 @@ int main(int argc, char** argv) {
 
         gWorld = savedCollisionWorld;
         gDoorBox = savedCollisionDoor;
+        gAssetScene.loaded = importedSceneForBasinTest;
         buildDynamicBoxes();
 
         std::printf("[selftest] blockers: wall=%d curb=%d rim=%d boxes=%zu\n",
@@ -2172,6 +2451,8 @@ int main(int argc, char** argv) {
         // creature must back off, flank the wall end, then reach the player.
         World savedPathWorld = gWorld;
         Box savedPathDoor = gDoorBox;
+        bool importedSceneForPathTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
         World pathWorld = gWorld;
         pathWorld.boxes.erase(std::remove_if(pathWorld.boxes.begin(), pathWorld.boxes.end(),
             [](const Box& b) {
@@ -2199,6 +2480,7 @@ int main(int argc, char** argv) {
         bool slideOk = runnerFinal.x > 6.2f;
         gWorld = savedPathWorld;
         gDoorBox = savedPathDoor;
+        gAssetScene.loaded = importedSceneForPathTest;
         buildDynamicBoxes();
 
         // 3D monsters: meshes uploaded, joints finite, animation moves the rig.
@@ -2225,6 +2507,8 @@ int main(int argc, char** argv) {
         Box savedDoor = gDoorBox;
         gWorld = poolMap;
         gDoorBox.collide = false;
+        bool importedSceneForLegacyPoolTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
         bool poolWestWall = blockedAt(-46.0f, 0.0f, 0.0f);
         bool poolEastWall = blockedAt(80.0f, -12.0f, 0.0f);
         bool poolNorthWall = blockedAt(0.0f, -26.0f, 0.0f);
@@ -2241,6 +2525,7 @@ int main(int argc, char** argv) {
                                poolRampOpen && lazyRiverWorks;
         gWorld = savedWorld;
         gDoorBox = savedDoor;
+        gAssetScene.loaded = importedSceneForLegacyPoolTest;
         bool mapsOk = poolMap.boxes.size() > 50 && hoodMap.boxes.size() > 200 &&
                       hoodMap.stars.size() > 50 && hoodMap.partSpots.size() == 8 &&
                       hoodMap.monsterSpots.size() == 2 && hoodMap.hasWater == false;
@@ -2301,8 +2586,39 @@ int main(int argc, char** argv) {
         bool frustumOk = boxInRenderFrustum(cullVisible) && !boxInRenderFrustum(cullHidden) &&
                          sphereInRenderFrustum(glm::vec3(0.0f, 0.0f, -4.0f), 0.5f);
 
+        asset::Scene importTest;
+        std::string importError;
+        bool importLoaded = importTest.load("tests/assets/triangle.glb", importError);
+        bool assetImportOk = importLoaded && importTest.primitives.size() == 1 &&
+                             importTest.materials.size() == 2 &&
+                             importTest.primitives[0].material == 1 &&
+                             std::fabs(importTest.boundsMin.x - 2.0f) < 0.001f &&
+                             std::fabs(importTest.boundsMax.x - 3.0f) < 0.001f &&
+                             std::fabs(importTest.materials[1].baseColor.r - 0.8f) < 0.001f;
+        std::printf("[selftest] glTF import=%d primitives=%zu materials=%zu error=%s\n",
+                    (int)assetImportOk, importTest.primitives.size(), importTest.materials.size(),
+                    importError.c_str());
+        importTest.destroy();
+
+        asset::Scene layoutTest;
+        std::string layoutError;
+        bool layoutLoaded = layoutTest.loadLayout("tests/assets/triangle.layout", layoutError);
+        bool modularLayoutOk = layoutLoaded && layoutTest.primitives.size() == 2 &&
+                               layoutTest.primitives[0].vao == layoutTest.primitives[1].vao &&
+                               layoutTest.primitives[0].ownsGpu && !layoutTest.primitives[1].ownsGpu &&
+                               std::fabs(layoutTest.boundsMin.x - 2.0f) < 0.001f &&
+                               std::fabs(layoutTest.boundsMin.z + 3.0f) < 0.001f &&
+                               std::fabs(layoutTest.boundsMax.z) < 0.001f;
+        std::printf("[selftest] modular layout=%d instances=%zu sharedGPU=%d error=%s\n",
+                    (int)modularLayoutOk, layoutTest.primitives.size(),
+                    layoutTest.primitives.size() == 2 && layoutTest.primitives[0].vao == layoutTest.primitives[1].vao,
+                    layoutError.c_str());
+        layoutTest.destroy();
+
         bool rulesOk = pickupOk && watchedHurt && leaveBasin && deepBasinOk && exitReachable && slideOk &&
-                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk && frustumOk;
+                       meshOk && rigOk && animOk && finiteOk && mapsOk && poolCollisionOk && menuOk &&
+                       frustumOk && assetImportOk && modularLayoutOk && poolAssetOk && backroomsAssetOk &&
+                       poolCollisionProxyOk && backroomsCollisionProxyOk;
         std::printf("[selftest] %s\n", rulesOk ? "OK" : "RULE CHECKS FAILED");
         glDeleteTextures(1, &gFontTex);
         glDeleteTextures(1, &gGlowTex);
@@ -2425,6 +2741,8 @@ int main(int argc, char** argv) {
     }
 
     gAudio.stop();
+    gAssetScene.destroy();
+    if (gAssetInstanceVBO) glDeleteBuffers(1, &gAssetInstanceVBO);
     glDeleteTextures(1, &gFontTex);
     glDeleteTextures(1, &gGlowTex);
     gViewmodelMesh.destroy();

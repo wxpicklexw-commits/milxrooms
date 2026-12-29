@@ -976,9 +976,12 @@ static void rebuildAssetCollision() {
     gAssetCollisionBoxes.clear();
     if (!gAssetScene.loaded) return;
     gAssetCollisionBoxes.reserve(gAssetScene.primitives.size() / 2);
+    size_t taggedPrimitives = 0;
+    size_t rejectedBounds = 0;
     for (const auto& primitive : gAssetScene.primitives) {
         if (!primitive.collidable) continue;
-        glm::mat4 transform = gAssetScene.rootTransform * primitive.placement;
+        ++taggedPrimitives;
+        glm::mat4 transform = gAssetScene.rootTransform;
         glm::vec3 lo(std::numeric_limits<float>::max());
         glm::vec3 hi(std::numeric_limits<float>::lowest());
         for (int mask = 0; mask < 8; ++mask) {
@@ -991,7 +994,10 @@ static void rebuildAssetCollision() {
             hi = glm::max(hi, world);
         }
         glm::vec3 extent = hi - lo;
-        if (extent.y < 0.55f || extent.x < 0.025f || extent.z < 0.025f) continue;
+        if (extent.y < 0.55f || extent.x < 0.025f || extent.z < 0.025f) {
+            ++rejectedBounds;
+            continue;
+        }
         Box collider;
         collider.pos = (lo + hi) * 0.5f;
         collider.scale = extent;
@@ -999,6 +1005,8 @@ static void rebuildAssetCollision() {
         collider.water = false;
         gAssetCollisionBoxes.push_back(collider);
     }
+    std::printf("[assets] collision candidates=%zu rejected=%zu proxies=%zu\n",
+                taggedPrimitives, rejectedBounds, gAssetCollisionBoxes.size());
 }
 
 static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float feet, float height) {

@@ -1977,20 +1977,30 @@ static void loadMap(int m) {
     gMenu.map = m;
     gAssetScene.destroy();
     gWorld = buildWorld(m);
+    const char* layoutPath = m == MAP_POOL ? "assets/maps/poolrooms.layout" :
+                             m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.layout" :
+                             "assets/maps/backrooms.layout";
     const char* assetPath = m == MAP_POOL ? "assets/maps/poolrooms.glb" :
                             m == MAP_NEIGHBORHOOD ? "assets/maps/neighborhood.glb" :
                             "assets/maps/backrooms.glb";
-    if (std::filesystem::exists(assetPath)) {
-        std::string assetError;
-        if (!gAssetScene.load(assetPath, assetError))
-            std::fprintf(stderr, "[assets] %s: %s\n", assetPath, assetError.c_str());
-        else {
+    std::string assetError;
+    bool assetLoaded = false;
+    if (std::filesystem::exists(layoutPath))
+        assetLoaded = gAssetScene.loadLayout(layoutPath, assetError);
+    else if (std::filesystem::exists(assetPath))
+        assetLoaded = gAssetScene.load(assetPath, assetError);
+    if (std::filesystem::exists(layoutPath) || std::filesystem::exists(assetPath)) {
+        if (!assetLoaded) {
+            std::fprintf(stderr, "[assets] %s: %s\n",
+                         std::filesystem::exists(layoutPath) ? layoutPath : assetPath, assetError.c_str());
+        } else {
             glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
             glm::vec3 assetGroundCenter(assetCenter.x, gAssetScene.boundsMin.y, assetCenter.z);
             glm::vec3 targetGroundCenter(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
             gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetGroundCenter - assetGroundCenter);
-            std::printf("[assets] loaded %s: %d mesh primitives, bounds %.1f x %.1f x %.1f m\n",
-                        assetPath, (int)gAssetScene.primitives.size(),
+            std::printf("[assets] loaded %s: %d mesh instances, bounds %.1f x %.1f x %.1f m\n",
+                        std::filesystem::exists(layoutPath) ? layoutPath : assetPath,
+                        (int)gAssetScene.primitives.size(),
                         gAssetScene.boundsMax.x - gAssetScene.boundsMin.x,
                         gAssetScene.boundsMax.y - gAssetScene.boundsMin.y,
                         gAssetScene.boundsMax.z - gAssetScene.boundsMin.z);

@@ -75,6 +75,7 @@ static RT gScene, gBloomA, gBloomB, gShadow;
 static tex::Textures gTextures;
 static World gWorld;
 static asset::Scene gAssetScene;
+static std::vector<Box> gAssetCollisionBoxes;
 static aud::Engine gAudio;
 static Game gGame;
 static std::vector<Box> gDynamic;
@@ -971,6 +972,35 @@ static bool boxBlocks(const Box& b, float x, float z, float feet, float height) 
     return qx * qx + qz * qz < PLAYER_RADIUS * PLAYER_RADIUS;
 }
 
+static void rebuildAssetCollision() {
+    gAssetCollisionBoxes.clear();
+    if (!gAssetScene.loaded) return;
+    gAssetCollisionBoxes.reserve(gAssetScene.primitives.size() / 2);
+    for (const auto& primitive : gAssetScene.primitives) {
+        if (!primitive.collidable) continue;
+        glm::mat4 transform = gAssetScene.rootTransform * primitive.placement;
+        glm::vec3 lo(std::numeric_limits<float>::max());
+        glm::vec3 hi(std::numeric_limits<float>::lowest());
+        for (int mask = 0; mask < 8; ++mask) {
+            glm::vec3 corner(
+                (mask & 1) ? primitive.boundsMax.x : primitive.boundsMin.x,
+                (mask & 2) ? primitive.boundsMax.y : primitive.boundsMin.y,
+                (mask & 4) ? primitive.boundsMax.z : primitive.boundsMin.z);
+            glm::vec3 world = glm::vec3(transform * glm::vec4(corner, 1.0f));
+            lo = glm::min(lo, world);
+            hi = glm::max(hi, world);
+        }
+        glm::vec3 extent = hi - lo;
+        if (extent.y < 0.55f || extent.x < 0.025f || extent.z < 0.025f) continue;
+        Box collider;
+        collider.pos = (lo + hi) * 0.5f;
+        collider.scale = extent;
+        collider.collide = true;
+        collider.water = false;
+        gAssetCollisionBoxes.push_back(collider);
+    }
+}
+
 static bool cylinderBlocks(const Cylinder& cylinder, float x, float z, float feet, float height) {
     if (!cylinder.collide) return false;
     glm::mat4 rotation(1.0f);
@@ -1013,17 +1043,26 @@ static void drawWorldBoxInstances(int program, const std::vector<Box>& boxes, bo
 }
 
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
-    for (const auto& b : gWorld.boxes) {
-        if (boxBlocks(b, x, z, feet, height)) return true;
-    }
-    for (const auto& b : gWorld.blockers) {
-        if (boxBlocks(b, x, z, feet, height)) return true;
+    if (gAssetScene.loaded) {
+        for (const auto& b : gAssetCollisionBoxes) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& b : gWorld.blockers) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+    } else {
+        for (const auto& b : gWorld.boxes) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& b : gWorld.blockers) {
+            if (boxBlocks(b, x, z, feet, height)) return true;
+        }
+        for (const auto& cylinder : gWorld.cylinders) {
+            if (cylinderBlocks(cylinder, x, z, feet, height)) return true;
+        }
     }
     for (const auto& b : gDynamic) {
         if (boxBlocks(b, x, z, feet, height)) return true;
-    }
-    for (const auto& cylinder : gWorld.cylinders) {
-        if (cylinderBlocks(cylinder, x, z, feet, height)) return true;
     }
     return boxBlocks(gDoorBox, x, z, feet, height);
 }
@@ -2002,6 +2041,7 @@ static void startRun() {
     setScreen(SCR_PLAY);
 }
 
+static void rebuildAssetCollision();
 static void loadMap(int m) {
     gMap = m;
     gMenu.map = m;
@@ -2032,6 +2072,7 @@ static void loadMap(int m) {
                                            m == MAP_POOL ? glm::vec3(17.0f, 0.0f, 0.0f) :
                                            glm::vec3(gWorld.spawn.x, 0.0f, gWorld.spawn.z);
             gAssetScene.rootTransform = glm::translate(glm::mat4(1.0f), targetGroundCenter - assetGroundCenter);
+            rebuildAssetCollision();
             std::printf("[assets] loaded %s: %d mesh instances, bounds %.1f x %.1f x %.1f m\n",
                         std::filesystem::exists(layoutPath) ? layoutPath : assetPath,
                         (int)gAssetScene.primitives.size(),

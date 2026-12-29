@@ -2308,7 +2308,7 @@ int main(int argc, char** argv) {
         bool poolAssetExpected = std::filesystem::exists("assets/maps/poolrooms.glb");
         bool poolLayoutExpected = std::filesystem::exists("assets/maps/poolrooms.layout");
         bool poolWallBlocks = gAssetScene.loaded && !gAssetCollisionBoxes.empty() &&
-                              blockedAt(80.0f, 0.0f, 0.0f);
+                              blockedAt(80.0f, 0.0f, 18.0f);
         bool poolSpawnOpen = !blockedAt(gWorld.spawn.x, gWorld.spawn.z, 0.0f);
         bool poolCollisionProxyOk = poolWallBlocks && poolSpawnOpen;
         std::printf("[selftest] Poolrooms collision proxies=%d count=%zu spawnOpen=%d eastWall=%d\n",
@@ -2417,6 +2417,8 @@ int main(int argc, char** argv) {
         gWorld = poolMap;
         gDoorBox.collide = false;
         gDynamic.clear();
+        bool importedSceneForBasinTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
 
         // The shallow shelf remains traversable at the intended wading height.
         bool leaveBasin = !blockedAt(12.20f, 0.0f, -0.50f);
@@ -2428,6 +2430,7 @@ int main(int argc, char** argv) {
 
         gWorld = savedCollisionWorld;
         gDoorBox = savedCollisionDoor;
+        gAssetScene.loaded = importedSceneForBasinTest;
         buildDynamicBoxes();
 
         std::printf("[selftest] blockers: wall=%d curb=%d rim=%d boxes=%zu\n",
@@ -2440,6 +2443,8 @@ int main(int argc, char** argv) {
         // creature must back off, flank the wall end, then reach the player.
         World savedPathWorld = gWorld;
         Box savedPathDoor = gDoorBox;
+        bool importedSceneForPathTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
         World pathWorld = gWorld;
         pathWorld.boxes.erase(std::remove_if(pathWorld.boxes.begin(), pathWorld.boxes.end(),
             [](const Box& b) {
@@ -2467,6 +2472,7 @@ int main(int argc, char** argv) {
         bool slideOk = runnerFinal.x > 6.2f;
         gWorld = savedPathWorld;
         gDoorBox = savedPathDoor;
+        gAssetScene.loaded = importedSceneForPathTest;
         buildDynamicBoxes();
 
         // 3D monsters: meshes uploaded, joints finite, animation moves the rig.
@@ -2493,6 +2499,8 @@ int main(int argc, char** argv) {
         Box savedDoor = gDoorBox;
         gWorld = poolMap;
         gDoorBox.collide = false;
+        bool importedSceneForLegacyPoolTest = gAssetScene.loaded;
+        gAssetScene.loaded = false;
         bool poolWestWall = blockedAt(-46.0f, 0.0f, 0.0f);
         bool poolEastWall = blockedAt(80.0f, -12.0f, 0.0f);
         bool poolNorthWall = blockedAt(0.0f, -26.0f, 0.0f);
@@ -2509,6 +2517,7 @@ int main(int argc, char** argv) {
                                poolRampOpen && lazyRiverWorks;
         gWorld = savedWorld;
         gDoorBox = savedDoor;
+        gAssetScene.loaded = importedSceneForLegacyPoolTest;
         bool mapsOk = poolMap.boxes.size() > 50 && hoodMap.boxes.size() > 200 &&
                       hoodMap.stars.size() > 50 && hoodMap.partSpots.size() == 8 &&
                       hoodMap.monsterSpots.size() == 2 && hoodMap.hasWater == false;

@@ -2267,7 +2267,11 @@ int main(int argc, char** argv) {
         bool poolLayoutExpected = std::filesystem::exists("assets/maps/poolrooms.layout");
         bool poolAssetOk = (!poolAssetExpected && !poolLayoutExpected) ||
                            (gAssetScene.loaded && !gAssetScene.primitives.empty());
-        if (poolLayoutExpected) poolAssetOk = poolAssetOk && gAssetScene.primitives.size() > 100;
+        if (poolLayoutExpected) {
+            poolAssetOk = poolAssetOk && gAssetScene.primitives.size() > 100 &&
+                          gAssetScene.boundsMax.x - gAssetScene.boundsMin.x > 120.0f &&
+                          gAssetScene.boundsMax.z - gAssetScene.boundsMin.z > 50.0f;
+        }
         std::printf("[selftest] imported Poolrooms scene=%d primitives=%zu\n",
                     (int)poolAssetOk, gAssetScene.primitives.size());
         gMenu.screen = SCR_MAIN;
@@ -2327,7 +2331,11 @@ int main(int argc, char** argv) {
         bool backroomsLayoutExpected = std::filesystem::exists("assets/maps/backrooms.layout");
         bool backroomsAssetOk = (!backroomsAssetExpected && !backroomsLayoutExpected) ||
                                 (gAssetScene.loaded && !gAssetScene.primitives.empty());
-        if (backroomsLayoutExpected) backroomsAssetOk = backroomsAssetOk && gAssetScene.primitives.size() > 150;
+        if (backroomsLayoutExpected) {
+            backroomsAssetOk = backroomsAssetOk && gAssetScene.primitives.size() > 150 &&
+                               gAssetScene.boundsMax.x - gAssetScene.boundsMin.x > 58.0f &&
+                               gAssetScene.boundsMax.z - gAssetScene.boundsMin.z > 26.0f;
+        }
         std::printf("[selftest] imported Backrooms scene=%d primitives=%zu\n",
                     (int)backroomsAssetOk, gAssetScene.primitives.size());
 

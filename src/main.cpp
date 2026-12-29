@@ -397,8 +397,9 @@ static void drawAssetShadows(const glm::mat4& lightSpace) {
     glUseProgram(gProg[P_SHADOW]);
     glUniformMatrix4fv(U(P_SHADOW, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
     glUniform1f(U(P_SHADOW, "uInstanced"), 0.0f);
-    glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(gAssetScene.rootTransform));
     for (const auto& primitive : gAssetScene.primitives) {
+        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
+        glUniformMatrix4fv(U(P_SHADOW, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         glBindVertexArray(primitive.vao);
         glDrawElements(GL_TRIANGLES, primitive.indexCount, GL_UNSIGNED_INT, nullptr);
     }
@@ -412,7 +413,6 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
                            const float* lampPower, int lampCount, float clipY) {
     if (!gAssetScene.loaded) return;
     glUseProgram(gProg[P_ASSET]);
-    glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(gAssetScene.rootTransform));
     glUniformMatrix4fv(U(P_ASSET, "uView"), 1, GL_FALSE, glm::value_ptr(view));
     glUniformMatrix4fv(U(P_ASSET, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
     glUniformMatrix4fv(U(P_ASSET, "uLightSpace"), 1, GL_FALSE, glm::value_ptr(lightSpace));
@@ -440,6 +440,8 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
     glBindTexture(GL_TEXTURE_2D, gShadow.depth);
 
     auto drawMaterial = [&](const asset::Primitive& primitive) {
+        glm::mat4 model = gAssetScene.rootTransform * primitive.placement;
+        glUniformMatrix4fv(U(P_ASSET, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
         const asset::Material& material = gAssetScene.materials[primitive.material];
         glUniform4fv(U(P_ASSET, "uBaseColorFactor"), 1, glm::value_ptr(material.baseColor));
         glUniform3fv(U(P_ASSET, "uEmissiveFactor"), 1, glm::value_ptr(material.emissive));
@@ -479,8 +481,8 @@ static void drawAssetScene(const glm::mat4& view, const glm::mat4& projection,
             transparent.push_back(i);
     }
     std::sort(transparent.begin(), transparent.end(), [&](size_t a, size_t b) {
-        glm::vec3 deltaA = gAssetScene.primitives[a].center - eye;
-        glm::vec3 deltaB = gAssetScene.primitives[b].center - eye;
+        glm::vec3 deltaA = glm::vec3(gAssetScene.rootTransform * glm::vec4(gAssetScene.primitives[a].center, 1.0f)) - eye;
+        glm::vec3 deltaB = glm::vec3(gAssetScene.rootTransform * glm::vec4(gAssetScene.primitives[b].center, 1.0f)) - eye;
         float da = glm::dot(deltaA, deltaA);
         float db = glm::dot(deltaB, deltaB);
         return da > db;

@@ -1,12 +1,12 @@
 # Imported environment maps
 
-The replacement renderer looks for one binary glTF scene per location:
+The replacement renderer prefers one reusable modular layout per location:
 
-- `backrooms.glb`
-- `poolrooms.glb`
-- `neighborhood.glb`
+- `backrooms.layout`
+- `poolrooms.layout`
+- `neighborhood.layout`
 
-Place them in this directory. The loader accepts GLB and JSON glTF 2.0 scenes with external or embedded buffers, triangle-list primitives, scene-node transforms, UV0, normals, tangents, metallic-roughness materials, base-color/normal/metallic-roughness/occlusion/emissive textures, and OPAQUE/MASK/BLEND alpha modes. PNG and JPEG are decoded with stb_image; WebP is decoded through libwebp.
+Each layout line is `relative-model-path x y z yaw-degrees [uniform-scale]`. Paths are resolved relative to this folder. The same model file is loaded once, then reused through per-placement transforms and shared GPU buffers. If a layout is absent, the renderer falls back to its same-named GLB scene. Place source models in `modules/` and reference them from the layout. The loader accepts GLB and JSON glTF 2.0 scenes with external or embedded buffers, triangle-list primitives, scene-node transforms, UV0, normals, tangents, metallic-roughness materials, base-color/normal/metallic-roughness/occlusion/emissive textures, and OPAQUE/MASK/BLEND alpha modes. PNG and JPEG are decoded with stb_image; WebP is decoded through libwebp.
 
 ## Coordinate contract
 

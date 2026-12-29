@@ -61,6 +61,7 @@ jobs:
             assets/maps/*.glb
             assets/maps/*.layout
             assets/maps/modules/*.glb
+            assets/maps/modules/tevy/*.glb
             assets/maps/README.md
             assets/maps/ASSET_CREDITS.md
           if-no-files-found: error

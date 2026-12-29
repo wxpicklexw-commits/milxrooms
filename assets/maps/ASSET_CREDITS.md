@@ -1,20 +1,37 @@
 # Environment asset credits and provenance
 
-The first imported environment scenes are sourced from the **Backrooms and Liminal Spaces Kit** by 3DAssets.dev:
+## Backrooms modular architecture
 
-- Backrooms starter scene: https://cdn.3dassets.dev/assets/25333/v1/model.glb
-- Poolroom hall: https://cdn.3dassets.dev/assets/25335/v1/model.glb
+The initial Backrooms layout uses pieces from the **Backrooms and Liminal Spaces Kit** by 3DAssets.dev:
+
+- Starter scene: https://cdn.3dassets.dev/assets/25333/v1/model.glb
+- Modular model IDs used by `backrooms.layout`: 25148, 25150, 25151, 25153, 25156, 25157, 25170, 25171, 25172, 25194.
 - Pack details: https://3dassets.dev/packs/liminal-spaces-kit
-- Licence: CC0 1.0 Universal, no attribution required.
-- Unit convention: metres, +Y up.
-- Download source: pinned version 1 CDN URLs, retrieved by `tools/download_maps.sh`.
+- Licence: CC0 1.0 Universal.
+- The pack page states that the models were AI-generated using Claude Fable 5.1.
+- Pinned files are fetched by `tools/download_maps.sh`.
 
-The pack page reports that all 94 models were AI-generated using Claude Fable 5.1. These two scenes are being used as initial imported-geometry integration assets, not represented as final hand-authored environment art. They should be replaced or substantially reworked if they do not meet the final visual bar.
+These pieces are being used to validate the architecture layout and asset-instancing workflow. They are not being represented as the final art pass.
 
-The original pack is CC0. The project keeps this provenance record so future asset changes remain auditable.
+## Poolrooms modular architecture
 
-## Modular building pieces
+The Poolrooms layout uses the dedicated **Tiled Pool Room** CC0 modular kit from tevy:
 
-The authored layouts also use modular pieces from the same CC0 pack: straight and corner wallpaper walls, doorway and T-junction pieces, carpet and damp floor tiles, drop-ceiling and fluorescent panels, tiled pool walls and floors, basin coping, basin corners and pool entry steps. Their pinned model files are downloaded into `assets/maps/modules/` by the same script.
+- Wall: https://tevy.dev/models/tiled-pool-room-wall
+- Arched wall: https://tevy.dev/models/tiled-pool-room-arched-wall
+- Floor: https://tevy.dev/models/tiled-pool-room-floor
+- Ceiling: https://tevy.dev/models/tiled-pool-room-ceiling
+- Pillar: https://tevy.dev/models/tiled-pool-room-pillar
+- Pool cell with still water: https://tevy.dev/models/tiled-pool-room-pool-cell
+- Pool edge and coping: https://tevy.dev/models/tiled-pool-room-pool-edge
+- Steps: https://tevy.dev/models/tiled-pool-room-pool-steps
+- Vaulted ceiling: https://tevy.dev/models/tiled-pool-room-vaulted-ceiling
+- Skylight ceiling: https://tevy.dev/models/tiled-pool-room-skylight-ceiling
+- Water channel: https://tevy.dev/models/tiled-pool-room-water-channel
+- Licence: CC0 1.0. Pinned v1 GLB URLs are used by `tools/download_maps.sh`.
 
-The modular layout files place these pieces on a two-metre architectural grid. Each unique model is loaded once per map and reused for each placement, sharing the same GPU mesh buffers and material textures.
+The Poolrooms kit is a purpose-built modular architectural set. It replaces the temporary AI-generated pool-room module pieces used in the first importer prototype.
+
+## Reproducibility
+
+Every imported environment asset must have a traceable source, pinned version, and licence compatible with redistribution in the game. Do not add marketplace assets unless the licence permits redistribution inside a game product.

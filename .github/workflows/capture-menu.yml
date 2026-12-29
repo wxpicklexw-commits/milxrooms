@@ -63,6 +63,7 @@ jobs:
             MILXROOMS-neighborhood.png
             assets/maps/*.glb
             assets/maps/modules/*.glb
+            assets/maps/modules/tevy/*.glb
             assets/maps/*.layout
             assets/maps/ASSET_CREDITS.md
           if-no-files-found: error

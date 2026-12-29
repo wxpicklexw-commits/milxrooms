@@ -2027,7 +2027,7 @@ static void loadMap(int m) {
             if (!gAssetInstanceVBO) glGenBuffers(1, &gAssetInstanceVBO);
             gAssetScene.prepareInstancing(gAssetInstanceVBO);
             glm::vec3 assetCenter = (gAssetScene.boundsMin + gAssetScene.boundsMax) * 0.5f;
-            glm::vec3 assetGroundCenter(assetCenter.x, gAssetScene.boundsMin.y, assetCenter.z);
+            glm::vec3 assetGroundCenter(assetCenter.x, 0.0f, assetCenter.z);
             glm::vec3 targetGroundCenter = m == MAP_BACKROOMS ? glm::vec3(-24.0f, 0.0f, 0.0f) :
                                            m == MAP_POOL ? glm::vec3(17.0f, 0.0f, 0.0f) :
                                            glm::vec3(gWorld.spawn.x, 0.0f, gWorld.spawn.z);

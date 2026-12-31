@@ -1,0 +1,42 @@
+name: MILXROOMS Cinematic Rebuild
+
+on:
+  push:
+    branches: [main, "rebuild/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-glfw
+            mingw-w64-ucrt-x86_64-glew
+            mingw-w64-ucrt-x86_64-glm
+            mingw-w64-ucrt-x86_64-pkgconf
+      - name: Compile cinematic rebuild
+        run: bash rebuild/build.sh
+      - name: Verify executable
+        run: |
+          test -s dist/MILXROOMS.exe
+          file dist/MILXROOMS.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MILXROOMS-Cinematic-Rebuild-Windows-x64
+          path: dist/MILXROOMS.exe
+          if-no-files-found: error
+          retention-days: 30

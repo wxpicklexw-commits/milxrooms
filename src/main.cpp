@@ -2345,7 +2345,7 @@ int main(int argc, char** argv) {
                 else resetRunState();
                 setScreen(SCR_PLAY);
             } else if (act == ACT_NEXT_MAP) {
-                gMenu.map = (gMenu.map + 1) % MAP_COUNT;
+                gMenu.map = (gMenu.map + 1) % MAP_PLAYABLE_COUNT;
                 loadMap(gMenu.map);
             } else if (act == ACT_MAP) {
                 if (gMenu.map != gMap) loadMap(gMenu.map);

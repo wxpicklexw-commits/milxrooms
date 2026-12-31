@@ -2,7 +2,7 @@
 
 // Shared map table. The menu and the level builders use these names, tags and
 // blurbs, so there is only one copy of each.
-enum MapId { MAP_BACKROOMS = 0, MAP_POOL = 1, MAP_NEIGHBORHOOD = 2, MAP_COUNT = 3 };
+enum MapId { MAP_BACKROOMS = 0, MAP_POOL = 1, MAP_NEIGHBORHOOD = 2, MAP_COUNT = 1 };
 
 struct MapInfo {
     const char* name;

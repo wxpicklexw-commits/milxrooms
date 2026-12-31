@@ -109,15 +109,21 @@ struct Game {
                 {-45.0f, 0.30f, -8.5f},
                 {-35.0f, 0.30f, 8.5f},
                 {-25.0f, 0.30f, -8.5f},
+                {-18.4f, 0.30f, 3.8f},
+                {-14.6f, 0.30f, -11.2f},
                 {-8.0f, 0.30f, 8.5f},
+                {-3.4f, 0.30f, 11.2f},
                 {2.0f, 0.30f, -8.5f}
             };
             storyText = {
-                "FIELD LOG 01: I woke beneath yellow lights. My radio says the rescue team is outside. The radio is lying.",
-                "INCIDENT REPORT: The building was sealed after the night shift vanished. There was no building on this site.",
-                "VOICE NOTE: If you hear your own voice calling from another room, do not answer. It learns the route back.",
-                "FIELD LOG 04: The lights move when nobody watches. The halls are not changing. Something is rearranging them.",
-                "FINAL RECORDING: The exit is a loop. The signal is coming from below the carpet. Find the source, not the door."
+                "BODYCAM TRANSCRIPT: I remember the road. Headlights, rain on the glass, then the impact. I don't remember getting here.",
+                "RECOVERED NOTE: If you find this, look for the person in the recording. They were here before you. I think they're still here.",
+                "AUDIO LOG: I keep hearing someone on the other side of the walls. They know my name. I have never met them.",
+                "VOICE NOTE: The person speaking in this recording says they can see the same hallway. Their timestamp is tomorrow.",
+                "HANDWRITTEN PAGE: There were other people. Their belongings remain, but every route back to them changes.",
+                "BODYCAM TRANSCRIPT: I found a second recording of the stranger. They sound frightened now. They keep apologizing to someone.",
+                "RECOVERED AUDIO: The lights dimmed before I reached the room. Something moved above the ceiling. It stopped when I stopped.",
+                "FINAL FIELD NOTE: The exit sign points toward the place where I woke up. I don't think the place wants me to leave."
             };
             storyTaken.assign(storyPos.size(), false);
         }

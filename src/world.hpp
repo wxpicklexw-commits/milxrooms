@@ -1177,38 +1177,126 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
     level::add(w, {6.0f, 2.46f, 0.0f}, {0.16f, 0.12f, 3.44f}, tex::METAL,
                glm::vec3(0.50f, 0.48f, 0.42f), 2.0f, 0.55f, 0.35f, 0.0f, false);
 
-    const float mazeX[5] = {-24.0f, -16.5f, -9.0f, -1.5f, 6.0f};
-    const float mazeZ[5] = {-15.0f, -7.5f, 0.0f, 7.5f, 15.0f};
-    for (int ix = 0; ix < 4; ++ix) {
-        for (int iz = 0; iz < 4; ++iz) {
-            float x0 = mazeX[ix], x1 = mazeX[ix + 1];
-            float z0 = mazeZ[iz], z1 = mazeZ[iz + 1];
-            bool vertical = level::frand(mazeRng) > 0.5f;
-            float offset = (level::frand(mazeRng) - 0.5f) * 1.55f;
-            float doorWidth = 1.82f + level::frand(mazeRng) * 0.72f;
-            float doorHeight = 2.18f + level::frand(mazeRng) * 0.20f;
-            float variation = 0.94f + level::frand(mazeRng) * 0.06f;
-            glm::vec3 wallColor(variation, variation * 0.98f, variation * 0.88f);
-            if (vertical) {
-                float x = (x0 + x1) * 0.5f + offset;
-                float firstDoor = z0 + 1.75f + level::frand(mazeRng) * 0.85f;
-                float secondDoor = z1 - 1.75f - level::frand(mazeRng) * 0.85f;
-                level::wallAlongZ(w, x, z0 + 0.16f, z1 - 0.16f, w.roomsCeiling,
-                                  {firstDoor, secondDoor}, doorWidth, doorHeight,
-                                  tex::WALLPAPER, wallColor, 1.0f / 2.0f);
-                level::add(w, {x, 2.78f, (z0 + z1) * 0.5f}, {0.16f, 0.08f, 0.68f},
-                           tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
-            } else {
-                float z = (z0 + z1) * 0.5f + offset;
-                float firstDoor = x0 + 1.75f + level::frand(mazeRng) * 0.85f;
-                float secondDoor = x1 - 1.75f - level::frand(mazeRng) * 0.85f;
-                level::wallAlongX(w, z, x0 + 0.16f, x1 - 0.16f, w.roomsCeiling,
-                                  {firstDoor, secondDoor}, doorWidth, doorHeight,
-                                  tex::WALLPAPER, wallColor, 1.0f / 2.0f);
-                level::add(w, {(x0 + x1) * 0.5f, 2.78f, z}, {0.68f, 0.08f, 0.16f},
-                           tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
+    const int mazeColumns = 8;
+    const int mazeRows = 8;
+    const float mazeLeft = -24.0f;
+    const float mazeRight = 6.0f;
+    const float mazeBack = -15.0f;
+    const float mazeFront = 15.0f;
+    const float cellWidth = (mazeRight - mazeLeft) / (float)mazeColumns;
+    const float cellDepth = (mazeFront - mazeBack) / (float)mazeRows;
+    const float doorHeight = 2.24f;
+
+    for (int ix = 1; ix < mazeColumns; ++ix) {
+        float x = mazeLeft + ix * cellWidth + (level::frand(mazeRng) - 0.5f) * 0.30f;
+        for (int iz = 0; iz < mazeRows; ++iz) {
+            if ((ix == 4 && (iz == 3 || iz == 4)) || level::frand(mazeRng) < 0.16f) continue;
+            float z0 = mazeBack + iz * cellDepth;
+            float z1 = z0 + cellDepth;
+            float door = z0 + cellDepth * (0.5f + (level::frand(mazeRng) - 0.5f) * 0.30f);
+            float width = 1.42f + level::frand(mazeRng) * 0.48f;
+            float tone = 0.955f + level::frand(mazeRng) * 0.045f;
+            level::wallAlongZ(w, x, z0 + 0.08f, z1 - 0.08f, w.roomsCeiling,
+                              {door}, width, doorHeight, tex::WALLPAPER,
+                              glm::vec3(tone, tone * 0.985f, tone * 0.90f), 0.50f);
+        }
+    }
+
+    for (int iz = 1; iz < mazeRows; ++iz) {
+        float z = mazeBack + iz * cellDepth + (level::frand(mazeRng) - 0.5f) * 0.30f;
+        for (int ix = 0; ix < mazeColumns; ++ix) {
+            if ((iz == 4 && (ix == 3 || ix == 4)) || level::frand(mazeRng) < 0.16f) continue;
+            float x0 = mazeLeft + ix * cellWidth;
+            float x1 = x0 + cellWidth;
+            float door = x0 + cellWidth * (0.5f + (level::frand(mazeRng) - 0.5f) * 0.30f);
+            float width = 1.42f + level::frand(mazeRng) * 0.48f;
+            float tone = 0.955f + level::frand(mazeRng) * 0.045f;
+            level::wallAlongX(w, z, x0 + 0.08f, x1 - 0.08f, w.roomsCeiling,
+                              {door}, width, doorHeight, tex::WALLPAPER,
+                              glm::vec3(tone, tone * 0.985f, tone * 0.90f), 0.50f);
+        }
+    }
+
+    for (int ix = 0; ix < mazeColumns; ++ix) {
+        for (int iz = 0; iz < mazeRows; ++iz) {
+            float cx = mazeLeft + (ix + 0.5f) * cellWidth;
+            float cz = mazeBack + (iz + 0.5f) * cellDepth;
+            float roll = level::frand(mazeRng);
+            if (roll < 0.42f) {
+                Lamp lamp;
+                lamp.pos = {cx + (level::frand(mazeRng) - 0.5f) * 0.65f,
+                            w.roomsCeiling - 0.18f,
+                            cz + (level::frand(mazeRng) - 0.5f) * 0.65f};
+                float warmth = 0.88f + level::frand(mazeRng) * 0.12f;
+                lamp.color = {1.0f, warmth, warmth * 0.73f};
+                lamp.power = 2.15f + level::frand(mazeRng) * 0.85f;
+                lamp.seed = level::frand(mazeRng) * 31.0f;
+                lamp.flicker = level::frand(mazeRng) < 0.24f;
+                w.lamps.push_back(lamp);
+            }
+            if (roll > 0.68f) {
+                float px = cx + (level::frand(mazeRng) < 0.5f ? -1.10f : 1.10f);
+                float pz = cz + (level::frand(mazeRng) - 0.5f) * 1.25f;
+                float width = 0.42f + level::frand(mazeRng) * 0.42f;
+                float height = 0.28f + level::frand(mazeRng) * 0.46f;
+                level::addRot(w, {px, height * 0.5f, pz}, {width, height, width * 0.82f},
+                              tex::CARDBOARD, glm::vec3(0.72f, 0.64f, 0.47f),
+                              (level::frand(mazeRng) - 0.5f) * 0.18f, 1.35f, 0.96f, 0.0f, 0.0f, true);
+            }
+            if (level::frand(mazeRng) < 0.34f) {
+                float sx = 0.55f + level::frand(mazeRng) * 0.75f;
+                float sz = 0.35f + level::frand(mazeRng) * 0.62f;
+                level::add(w, {cx + (level::frand(mazeRng) - 0.5f) * 1.10f, 0.014f,
+                               cz + (level::frand(mazeRng) - 0.5f) * 1.10f},
+                           {sx, 0.010f, sz}, tex::MOLD,
+                           glm::vec3(0.48f, 0.47f, 0.34f), 1.1f, 0.98f, 0.0f, 0.0f, false);
             }
         }
+    }
+
+    level::addRot(w, {-9.0f, 0.78f, 0.0f}, {2.20f, 0.12f, 1.08f}, tex::WOOD,
+                  glm::vec3(0.31f, 0.27f, 0.20f), 0.06f, 1.7f, 0.82f, 0.0f, 0.0f, true);
+    for (int leg = 0; leg < 4; ++leg) {
+        float lx = (leg % 2 == 0) ? -0.96f : 0.96f;
+        float lz = (leg < 2) ? -0.42f : 0.42f;
+        level::addRot(w, {-9.0f + lx, 0.38f, lz}, {0.07f, 0.72f, 0.07f},
+                      tex::METAL, glm::vec3(0.17f, 0.18f, 0.17f), 0.06f, 2.2f, 0.56f, 0.55f, 0.0f, false);
+    }
+    level::add(w, {-9.0f, 1.10f, -0.18f}, {0.76f, 0.56f, 0.08f}, tex::METAL,
+               glm::vec3(0.12f, 0.15f, 0.15f), 1.0f, 0.24f, 0.20f, 0.0f, false);
+    level::add(w, {-9.0f, 1.10f, -0.23f}, {0.66f, 0.46f, 0.018f}, tex::GLASS,
+               glm::vec3(0.25f, 0.39f, 0.34f), 1.0f, 0.16f, 0.08f, 0.18f, false);
+    level::addRot(w, {-10.45f, 0.52f, 0.95f}, {0.58f, 1.04f, 0.58f}, tex::CARPET,
+                  glm::vec3(0.16f, 0.15f, 0.13f), 0.0f, 1.4f, 0.96f, 0.0f, 0.0f, true);
+
+    for (int shelf = 0; shelf < 4; ++shelf) {
+        float y = 0.34f + shelf * 0.53f;
+        level::add(w, {-20.75f, y, 10.8f}, {1.35f, 0.045f, 0.72f},
+                   tex::METAL, glm::vec3(0.19f, 0.20f, 0.18f), 2.4f, 0.62f, 0.55f, 0.0f, false);
+    }
+    level::add(w, {-20.75f, 1.10f, 10.8f}, {1.48f, 2.20f, 0.10f},
+               tex::METAL, glm::vec3(0.27f, 0.28f, 0.25f), 2.0f, 0.72f, 0.45f, 0.0f, true);
+    for (int box = 0; box < 3; ++box) {
+        level::addRot(w, {-20.55f + box * 0.68f, 0.24f, 9.85f},
+                      {0.58f, 0.48f, 0.52f}, tex::CARDBOARD,
+                      glm::vec3(0.75f, 0.67f, 0.49f), (box - 1) * 0.08f, 1.4f, 0.95f, 0.0f, 0.0f, true);
+    }
+
+    level::add(w, {-3.0f, w.roomsCeiling - 0.055f, 10.8f}, {1.65f, 0.05f, 1.65f},
+               tex::METAL, glm::vec3(0.045f, 0.048f, 0.043f), 2.0f, 0.95f, 0.0f, 0.0f, false);
+    level::addCylinder(w, {-3.25f, 2.20f, 10.55f}, {0.035f, 1.18f, 0.035f},
+                       glm::vec3(0.12f, 0.0f, 0.28f), tex::METAL,
+                       glm::vec3(0.07f, 0.075f, 0.065f), 2.0f, 0.88f, 0.42f);
+    level::addCylinder(w, {-2.75f, 2.48f, 10.95f}, {0.028f, 0.78f, 0.028f},
+                       glm::vec3(-0.16f, 0.0f, -0.22f), tex::METAL,
+                       glm::vec3(0.08f, 0.085f, 0.075f), 2.0f, 0.88f, 0.42f);
+
+    for (int chair = 0; chair < 5; ++chair) {
+        float x = -3.1f + chair * 1.12f;
+        level::addRot(w, {x, 0.48f, -10.8f}, {0.56f, 0.10f, 0.56f},
+                      tex::WOOD, glm::vec3(0.28f, 0.24f, 0.18f), 0.0f, 1.4f, 0.82f, 0.0f, 0.0f, true);
+        level::addRot(w, {x, 0.91f, -11.04f}, {0.54f, 0.78f, 0.10f},
+                      tex::WOOD, glm::vec3(0.28f, 0.24f, 0.18f), 0.0f, 1.4f, 0.82f, 0.0f, 0.0f, false);
     }
 
     for (int i = 0; i < 10; ++i) {

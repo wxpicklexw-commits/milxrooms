@@ -1,48 +1,52 @@
-# MILXROOMS narrative and exploration direction
+# MILXROOMS story and exploration
 
 ## Core premise
 
-The player is a missing-person investigator who enters a sealed commercial building after receiving a distress transmission from a search team that disappeared inside it. The transmission appears to come from the player's own radio, but its timestamps predate the investigation. Level 0 is not simply a maze: it is an impossible place that is imitating the building and the people who entered it.
+The protagonist, milxstka, wakes inside Level 0 after a car accident. Their last clear memory is the road, headlights and impact. The bodycam is already recording. There is no reliable explanation for how they arrived, and no immediate understanding of the place.
 
-The central mystery is not "where is the exit?" It is "who is transmitting, why does the place know the player, and what happened to the first team?"
+A complete stranger becomes the central missing person in the mystery. Their voice appears in recordings and transmissions left throughout Level 0. The player never meets another person face-to-face during the expedition, but voices, recordings and messages create the feeling of being in contact with someone who may be nearby, long gone, or not human.
+
+The Backrooms are ancient and may be conscious. The game should provide evidence and contradictions without explaining their origin or nature.
 
 ## Story delivery
 
-- Environmental evidence, field recordings, incident reports, altered signage and spatial anomalies carry the story.
-- Evidence should be discovered by exploring optional branches, not presented as a checklist or waypoint trail.
-- Each discovery should add a new fact, contradict an earlier assumption, or change the meaning of a familiar location.
-- Keep exposition sparse. The environment and sound should do most of the work.
-- The exit is an unreliable promise. Reaching it is not the same as understanding or escaping the place.
+- Begin with grounded, documentary-like bodycam footage and believable survival details.
+- Let the environment gradually become surreal without abruptly abandoning the realism of the opening.
+- Use bodycam recordings, radio transmissions, documents, environmental details and occasional memory fragments.
+- Keep milxstka mostly quiet, with restrained spoken lines at meaningful moments.
+- Make the stranger's recordings useful but not fully trustworthy. Some later recordings may imitate the stranger's voice.
+- Keep the player physically alone. Human interaction comes through recordings, radios and voices.
+- Each discovery should add a fact, contradict an assumption or change the meaning of an earlier clue.
+- Avoid a secret-laboratory explanation and avoid fully explaining the Backrooms.
 
-## Current playable narrative foundation
+## Level 0 exploration
 
-The Backrooms run now contains five discoverable field-record fragments. They establish that the rescue radio is deceptive, the building has no real-world site, voices can imitate the player, the halls may be rearranging, and the apparent exit may be a loop. Fragments are discovered by proximity during exploration and presented as field-record text.
+Level 0 is one enormous, interconnected maze. Its identity is consistent: yellowed wallpaper, damp carpet, fluorescent ceiling panels and ordinary office remnants. The layout should vary through room scale, sightlines, wall openings, prop clusters, lighting failures and occasional impossible spaces rather than changing the visual theme every few rooms.
 
-This is the first narrative layer, not the finished campaign. The next pass should turn the fragments into authored evidence props with inspection, audio playback, persistent journal entries and optional branches.
+The generator must be deterministic from a run seed. Hand-authored landmarks and story-critical locations must remain present and reachable. Optional branches should contain evidence, environmental stories and dangerous discoveries. The player should never need to collect a generic set of keys or fuses just to make progress.
 
-## Exploration and procedural generation decisions
+The current native layout uses a connected cell grid with guaranteed doorway links and a larger central opening. Authored spaces include an abandoned workstation, storage shelving, a damaged ceiling section and a row of chairs. Procedural lighting, stains and scattered objects break up repetition.
 
-- Backrooms Level 0 remains the only selectable map in the current playable build.
-- Generate connected room clusters from a deterministic run seed, with guaranteed routes between the start, story-critical spaces and the finale.
-- Vary room dimensions, wall openings, dead ends, landmarks, prop clusters, lighting failures and optional passages. Avoid changing only the positions of identical props.
-- Use authored room archetypes and connectivity constraints so generated layouts remain coherent and navigable.
-- Place story evidence in optional spaces and ensure critical evidence cannot be trapped behind blocked or unreachable geometry.
-- Keep a reproducible seed in run metadata so bugs and favorite layouts can be replayed.
-- Monster appearances should be driven by a director that considers player progress, visibility, recent encounters and safe spawn locations. Avoid fixed spawn schedules and never spawn a creature in the player's view or inside collision geometry.
+## Narrative progression
 
-## Pacing target
+The campaign is one continuous expedition with ten narrative chapters, not ten disconnected maps. Chapters are triggered by discoveries and major environmental changes. The stranger's identity, the missing people and the accident should become more connected over time, but the exact nature of the Backrooms remains unresolved.
 
-A typical complete run should take 30–60 minutes. Exploration, tension and story discoveries should create the pacing; do not stretch the run with repetitive item collection. Shorter routes and optional discoveries can support replayability.
+Player choices should be subtle and consequential: whether to preserve or destroy a recording, trust a transmission, follow a voice, investigate a disturbing space or leave evidence behind. Choices should not be labeled as good or evil. Exploration and decisions together determine which of six endings becomes available.
 
-## Horror and presentation
+## Horror and pacing
 
-Use a blend of psychological dread, liminal atmosphere and dangerous encounters. The visual target is photorealistic bodycam footage, with restrained lens distortion, exposure response, grain and believable material detail. Maintain continuous environmental ambience, with local changes in hum, room tone and distant sounds to make spaces feel inhabited. Monsters should be unpredictable and lethal when they catch the player, with a distinct close-range jumpscare before the death transition.
+- Mix long stretches of environmental dread with brief, unpredictable encounters.
+- Use transformed humans and native inhabitants with distinct origins and behaviors.
+- Let monster behavior react to story progress and the environment rather than relying on predictable chase loops.
+- Change the environment and audio after major discoveries.
+- Target a 30–60 minute first complete run, with optional spaces and alternate evidence rewarding replay.
+- Preserve uncertainty. Personal mysteries can receive meaningful answers while the larger place remains unknowable.
 
-## Implementation order
+## Implementation priorities
 
-1. Build a deterministic, connectivity-aware Backrooms layout generator and validate player/monster navigation.
-2. Add authored room archetypes, landmarks and non-repeating prop dressing.
-3. Replace proximity-only story fragments with inspectable evidence and a persistent journal.
-4. Add a narrative event director for radio transmissions, environmental changes and story reveals.
-5. Replace fixed monster placements with safe, state-aware encounter placement.
-6. Tune ambience, encounter pacing and 30–60 minute run balance.
+1. Deterministic connected Level 0 generation with stable landmarks.
+2. Authored evidence props with inspection, audio playback and persistent journal entries.
+3. Optional routes and story discoveries that affect narrative state.
+4. A state-aware encounter director with safe monster placement.
+5. Environmental changes and radio events tied to discoveries.
+6. Ending conditions and cinematic sequences driven by evidence and player choices.

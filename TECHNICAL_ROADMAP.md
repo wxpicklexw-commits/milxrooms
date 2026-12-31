@@ -15,6 +15,7 @@ The following items have moved from proposal to code:
 - Static world boxes are GPU-instanced in the main scene, reflection and shadow passes. Dynamic objects retain their per-object draw path.
 - Nearest-light selection uses a fixed-size buffer instead of allocating and sorting a vector every frame. Bloom extraction and blur are skipped when bloom is disabled.
 - Creature AI backs away and attempts a flank detour when blocked. The self-test verifies that it can navigate around a short divider.
+- Backrooms Level 0 now uses a deterministic connected 8×8 cell layout with guaranteed doorway connections, a wider central hub, procedural fixture variation, scattered environmental dressing and authored workstation, storage, damaged-ceiling and seating landmarks. The run seed is stored on the world for reproducibility.
 - The self-test exits nonzero on rule failure and checks culling, game rules, maps, menu states, creature rigs and render output.
 
 These changes are committed and the current Windows build plus the Linux/Xvfb self-test and screenshot pass have succeeded. Target-PC visual quality and performance still need hands-on review. The remaining sections are future work, not features claimed as complete.

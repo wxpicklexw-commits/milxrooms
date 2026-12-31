@@ -2324,7 +2324,7 @@ int main(int argc, char** argv) {
     gCaptured = false;
     glfwSetInputMode(gWindow, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     std::printf("Controls: WASD move | mouse look | Shift sprint | E use | F flashlight | M mute | R reset | -/= render scale | Esc pause\n");
-    std::printf("Choose a location, then find 8 fuse parts and reach the exit.\n");
+    std::printf("Explore Level 0, recover the missing field records, and uncover why the exit keeps moving.\n");
 
     gLastFrame = (float)glfwGetTime();
     while (!glfwWindowShouldClose(gWindow)) {

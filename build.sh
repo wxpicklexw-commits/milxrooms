@@ -62,7 +62,7 @@ if command -v objdump >/dev/null 2>&1; then
   objdump -p "$OUT" | grep "DLL Name" | sed 's/.*DLL Name: /  /'
 fi
 
-if [ "$1" = "--selftest" ] || [ "$1" = "-s" ]; then
+if [ "${1:-}" = "--selftest" ] || [ "${1:-}" = "-s" ]; then
   echo "Building console self-test..."
   build_selftest
   echo "Running headless self-test..."
@@ -75,7 +75,7 @@ if [ "$1" = "--selftest" ] || [ "$1" = "-s" ]; then
   exit $STATUS
 fi
 
-if [ "$1" = "--installer" ]; then
+if [ "${1:-}" = "--installer" ]; then
   command -v makensis >/dev/null 2>&1 || { echo "ERROR: makensis not found. Install mingw-w64-ucrt-x86_64-nsis."; exit 1; }
   mkdir -p dist
   echo "Building installer..."
@@ -92,6 +92,7 @@ if [ "${1:-}" = "--ci" ]; then
       if [ -f "$dll" ]; then cp -f "$dll" dist/; fi
     done
   fi
+  if [ -d assets ]; then cp -R assets dist/assets; fi
   test -s dist/MILXROOMS.exe
   echo "CI_PACKAGE=dist/MILXROOMS.exe"
   exit 0

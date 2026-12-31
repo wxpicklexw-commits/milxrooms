@@ -64,6 +64,10 @@ struct Game {
     std::vector<glm::vec3> batteryPos;
     std::vector<bool> batteryTaken;
     std::vector<Entity> entities;
+    std::vector<glm::vec3> storyPos;
+    std::vector<std::string> storyText;
+    std::vector<bool> storyTaken;
+    int storyFound = 0;
 
     glm::vec3 exitPos{33.0f, 1.2f, 0.0f};
     const World* world = nullptr;
@@ -96,6 +100,27 @@ struct Game {
         cause.clear();
         toast.clear();
         events.clear();
+        storyFound = 0;
+        storyPos.clear();
+        storyText.clear();
+        storyTaken.clear();
+        if (w.map == MAP_BACKROOMS) {
+            storyPos = {
+                {-45.0f, 0.30f, -8.5f},
+                {-35.0f, 0.30f, 8.5f},
+                {-25.0f, 0.30f, -8.5f},
+                {-8.0f, 0.30f, 8.5f},
+                {2.0f, 0.30f, -8.5f}
+            };
+            storyText = {
+                "FIELD LOG 01: I woke beneath yellow lights. My radio says the rescue team is outside. The radio is lying.",
+                "INCIDENT REPORT: The building was sealed after the night shift vanished. There was no building on this site.",
+                "VOICE NOTE: If you hear your own voice calling from another room, do not answer. It learns the route back.",
+                "FIELD LOG 04: The lights move when nobody watches. The halls are not changing. Something is rearranging them.",
+                "FINAL RECORDING: The exit is a loop. The signal is coming from below the carpet. Find the source, not the door."
+            };
+            storyTaken.assign(storyPos.size(), false);
+        }
 
         partPos = w.partSpots;
         partTaken.assign(partPos.size(), false);
@@ -161,6 +186,19 @@ struct Game {
                 }
             }
         }
+        // Narrative evidence is discovered through exploration, not a checklist.
+        for (size_t i = 0; i < storyPos.size(); ++i) {
+            if (storyTaken[i]) continue;
+            glm::vec2 d(storyPos[i].x - eye.x, storyPos[i].z - eye.z);
+            if (glm::length(d) < 1.35f) {
+                storyTaken[i] = true;
+                ++storyFound;
+                events.push_back("story");
+                setToast(storyText[i]);
+                hintTimer = 0.0f;
+            }
+        }
+
         // Batteries.
         for (size_t i = 0; i < batteryPos.size(); ++i) {
             if (batteryTaken[i]) continue;

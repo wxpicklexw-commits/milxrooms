@@ -30,7 +30,7 @@ inline float uiScale(float W, float H) {
 struct Menu {
     Screen screen = SCR_MAIN;
     Screen back = SCR_MAIN;
-    int map = MAP_POOL;
+    int map = MAP_BACKROOMS;
     int sel = 0;
     int cursor = 0;
     float mx = 0.0f, my = 0.0f;
@@ -568,7 +568,7 @@ struct Menu {
             text(b, W, H, px + 30.0f * k, py + 384.0f * k, 2.2f * k, "PROCEDURAL SOFTWARE MIXER", dim);
             text(b, W, H, px + 30.0f * k, py + 420.0f * k, 2.0f * k, "BUILD", faint);
             text(b, W, H, px + 30.0f * k, py + 442.0f * k, 2.2f * k,
-                 std::string("VERSION ") + MILX_VERSION + " / THREE LOCATIONS / TWO ENTITIES", dim);
+                 std::string("VERSION ") + MILX_VERSION + " / ONE LOCATION / TWO ENTITIES", dim);
             button(b, W, H, px + 30.0f * k, py + ph - 66.0f * k, 260.0f * k, 44.0f * k, "BACK", ACT_BACK, true);
             footer(b, W, H, k, "THANK YOU FOR PLAYING");
         } else if (screen == SCR_PAUSE) {

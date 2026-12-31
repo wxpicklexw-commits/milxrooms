@@ -2076,7 +2076,7 @@ int main(int argc, char** argv) {
         // Menu screen and the other two maps.
         loadMap(MAP_POOL);
         gMenu.screen = SCR_MAIN;
-        gMenu.map = MAP_POOL;
+        gMenu.map = MAP_BACKROOMS;
         const glm::vec3 menuEye = gWorld.spawn;
         const glm::vec3 menuFront = frontFrom(gWorld.spawnYaw * 57.2958f - 21.0f, -8.0f);
         renderFrame(menuEye, menuFront, 0.0f, 3.0f);
@@ -2175,6 +2175,7 @@ int main(int argc, char** argv) {
         World savedPathWorld = gWorld;
         Box savedPathDoor = gDoorBox;
         World pathWorld = gWorld;
+        pathWorld.map = MAP_NEIGHBORHOOD;
         pathWorld.boxes.erase(std::remove_if(pathWorld.boxes.begin(), pathWorld.boxes.end(),
             [](const Box& b) {
                 return b.collide && std::fabs(b.pos.x - 6.0f) < 0.20f && b.scale.z > 20.0f;

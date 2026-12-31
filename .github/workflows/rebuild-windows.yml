@@ -1,4 +1,4 @@
-name: MILXROOMS Cinematic Rebuild
+name: MILXROOMS Windows Build
 
 on:
   push:
@@ -28,15 +28,17 @@ jobs:
             mingw-w64-ucrt-x86_64-glew
             mingw-w64-ucrt-x86_64-glm
             mingw-w64-ucrt-x86_64-pkgconf
-      - name: Compile cinematic rebuild
-        run: bash rebuild/build.sh
-      - name: Verify executable
+      - name: Compile full MILXROOMS game
+        run: bash build.sh --ci
+      - name: Verify Windows executable and package
         run: |
           test -s dist/MILXROOMS.exe
           file dist/MILXROOMS.exe
+          objdump -f dist/MILXROOMS.exe
+          test -f dist/MILXROOMS.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: MILXROOMS-Cinematic-Rebuild-Windows-x64
-          path: dist/MILXROOMS.exe
+          name: MILXROOMS-Windows-x64
+          path: dist/*
           if-no-files-found: error
           retention-days: 30

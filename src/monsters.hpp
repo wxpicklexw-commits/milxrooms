@@ -536,7 +536,6 @@ struct Library {
     GLuint skin = 0;
     GLuint houndSkin = 0;
     GLuint wailerFace = 0;
-        houndFace = 0;
     GLuint houndFace = 0;
 
     void init() {

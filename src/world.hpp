@@ -62,6 +62,7 @@ struct MonsterSpot {
 
 struct World {
     int map = MAP_BACKROOMS;
+    uint32_t seed = 20261212u;
     std::string name = MAP_INFO[MAP_BACKROOMS].name;
     std::vector<Box> boxes;
     std::vector<Box> blockers;
@@ -1121,8 +1122,11 @@ inline World buildCombinedWorld() {
 
 // ------------------------------------------------------------ map builders --
 
-inline World buildBackrooms() {
+inline World buildBackrooms(uint32_t seed = 20261212u) {
     World w = buildCombinedWorld();
+    w.seed = seed;
+    uint32_t mazeRng = seed ^ 0x9E3779B9u;
+    if (mazeRng == 0u) mazeRng = 1u;
     std::vector<Box> boxes;
     boxes.reserve(w.boxes.size());
     for (const auto& b : w.boxes) {
@@ -1179,18 +1183,28 @@ inline World buildBackrooms() {
         for (int iz = 0; iz < 4; ++iz) {
             float x0 = mazeX[ix], x1 = mazeX[ix + 1];
             float z0 = mazeZ[iz], z1 = mazeZ[iz + 1];
-            if ((ix + iz) % 2 == 0) {
-                float x = (x0 + x1) * 0.5f;
+            bool vertical = level::frand(mazeRng) > 0.5f;
+            float offset = (level::frand(mazeRng) - 0.5f) * 1.55f;
+            float doorWidth = 1.82f + level::frand(mazeRng) * 0.72f;
+            float doorHeight = 2.18f + level::frand(mazeRng) * 0.20f;
+            float variation = 0.94f + level::frand(mazeRng) * 0.06f;
+            glm::vec3 wallColor(variation, variation * 0.98f, variation * 0.88f);
+            if (vertical) {
+                float x = (x0 + x1) * 0.5f + offset;
+                float firstDoor = z0 + 1.75f + level::frand(mazeRng) * 0.85f;
+                float secondDoor = z1 - 1.75f - level::frand(mazeRng) * 0.85f;
                 level::wallAlongZ(w, x, z0 + 0.16f, z1 - 0.16f, w.roomsCeiling,
-                                  {z0 + 2.0f, z1 - 2.0f}, 1.42f, 2.32f,
-                                  tex::WALLPAPER, glm::vec3(0.98f, 0.96f, 0.87f), 1.0f / 2.0f);
+                                  {firstDoor, secondDoor}, doorWidth, doorHeight,
+                                  tex::WALLPAPER, wallColor, 1.0f / 2.0f);
                 level::add(w, {x, 2.78f, (z0 + z1) * 0.5f}, {0.16f, 0.08f, 0.68f},
                            tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
             } else {
-                float z = (z0 + z1) * 0.5f;
+                float z = (z0 + z1) * 0.5f + offset;
+                float firstDoor = x0 + 1.75f + level::frand(mazeRng) * 0.85f;
+                float secondDoor = x1 - 1.75f - level::frand(mazeRng) * 0.85f;
                 level::wallAlongX(w, z, x0 + 0.16f, x1 - 0.16f, w.roomsCeiling,
-                                  {x0 + 2.0f, x1 - 2.0f}, 1.42f, 2.32f,
-                                  tex::WALLPAPER, glm::vec3(0.98f, 0.96f, 0.87f), 1.0f / 2.0f);
+                                  {firstDoor, secondDoor}, doorWidth, doorHeight,
+                                  tex::WALLPAPER, wallColor, 1.0f / 2.0f);
                 level::add(w, {(x0 + x1) * 0.5f, 2.78f, z}, {0.68f, 0.08f, 0.16f},
                            tex::METAL, glm::vec3(0.32f, 0.30f, 0.24f), 2.6f, 0.65f, 0.35f, 0.0f, false);
             }
@@ -1615,10 +1629,10 @@ inline World buildPoolrooms() {
 }
 inline World buildNeighborhood();   // defined in neighborhood.hpp
 
-inline World buildWorld(int map) {
+inline World buildWorld(int map, uint32_t seed = 20261212u) {
     if (map == MAP_POOL) return buildPoolrooms();
     if (map == MAP_NEIGHBORHOOD) return buildNeighborhood();
-    return buildBackrooms();
+    return buildBackrooms(seed);
 }
 
 #include "neighborhood.hpp"

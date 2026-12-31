@@ -54,5 +54,6 @@ jobs:
             MILXROOMS.exe
             dist/MILXROOMS_Setup_*.exe
             assets/wailer_face.pgm
+            assets/hound_face.pgm
           if-no-files-found: error
           retention-days: 30

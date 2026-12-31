@@ -1190,7 +1190,8 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
     for (int ix = 1; ix < mazeColumns; ++ix) {
         float x = mazeLeft + ix * cellWidth + (level::frand(mazeRng) - 0.5f) * 0.30f;
         for (int iz = 0; iz < mazeRows; ++iz) {
-            if ((ix == 4 && (iz == 3 || iz == 4)) || level::frand(mazeRng) < 0.16f) continue;
+            if (ix == 2 || ix == 4 || ix == 6) continue;
+            if (level::frand(mazeRng) < 0.16f) continue;
             float z0 = mazeBack + iz * cellDepth;
             float z1 = z0 + cellDepth;
             float door = z0 + cellDepth * (0.5f + (level::frand(mazeRng) - 0.5f) * 0.30f);
@@ -1205,7 +1206,8 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
     for (int iz = 1; iz < mazeRows; ++iz) {
         float z = mazeBack + iz * cellDepth + (level::frand(mazeRng) - 0.5f) * 0.30f;
         for (int ix = 0; ix < mazeColumns; ++ix) {
-            if ((iz == 4 && (ix == 3 || ix == 4)) || level::frand(mazeRng) < 0.16f) continue;
+            if (iz == 2 || iz == 4 || iz == 6) continue;
+            if (level::frand(mazeRng) < 0.16f) continue;
             float x0 = mazeLeft + ix * cellWidth;
             float x1 = x0 + cellWidth;
             float door = x0 + cellWidth * (0.5f + (level::frand(mazeRng) - 0.5f) * 0.30f);
@@ -1254,30 +1256,30 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
         }
     }
 
-    level::addRot(w, {-9.0f, 0.78f, 0.0f}, {2.20f, 0.12f, 1.08f}, tex::WOOD,
+    level::addRot(w, {-7.65f, 0.78f, 0.0f}, {2.20f, 0.12f, 1.08f}, tex::WOOD,
                   glm::vec3(0.31f, 0.27f, 0.20f), 0.06f, 1.7f, 0.82f, 0.0f, 0.0f, true);
     for (int leg = 0; leg < 4; ++leg) {
         float lx = (leg % 2 == 0) ? -0.96f : 0.96f;
         float lz = (leg < 2) ? -0.42f : 0.42f;
-        level::addRot(w, {-9.0f + lx, 0.38f, lz}, {0.07f, 0.72f, 0.07f},
+        level::addRot(w, {-7.65f + lx, 0.38f, lz}, {0.07f, 0.72f, 0.07f},
                       tex::METAL, glm::vec3(0.17f, 0.18f, 0.17f), 0.06f, 2.2f, 0.56f, 0.55f, 0.0f, false);
     }
-    level::add(w, {-9.0f, 1.10f, -0.18f}, {0.76f, 0.56f, 0.08f}, tex::METAL,
+    level::add(w, {-7.65f, 1.10f, -0.18f}, {0.76f, 0.56f, 0.08f}, tex::METAL,
                glm::vec3(0.12f, 0.15f, 0.15f), 1.0f, 0.24f, 0.20f, 0.0f, false);
-    level::add(w, {-9.0f, 1.10f, -0.23f}, {0.66f, 0.46f, 0.018f}, tex::GLASS,
+    level::add(w, {-7.65f, 1.10f, -0.23f}, {0.66f, 0.46f, 0.018f}, tex::GLASS,
                glm::vec3(0.25f, 0.39f, 0.34f), 1.0f, 0.16f, 0.08f, 0.18f, false);
-    level::addRot(w, {-10.45f, 0.52f, 0.95f}, {0.58f, 1.04f, 0.58f}, tex::CARPET,
+    level::addRot(w, {-9.05f, 0.52f, 0.95f}, {0.58f, 1.04f, 0.58f}, tex::CARPET,
                   glm::vec3(0.16f, 0.15f, 0.13f), 0.0f, 1.4f, 0.96f, 0.0f, 0.0f, true);
 
     for (int shelf = 0; shelf < 4; ++shelf) {
         float y = 0.34f + shelf * 0.53f;
-        level::add(w, {-20.75f, y, 10.8f}, {1.35f, 0.045f, 0.72f},
+        level::add(w, {-22.15f, y, 10.8f}, {1.35f, 0.045f, 0.72f},
                    tex::METAL, glm::vec3(0.19f, 0.20f, 0.18f), 2.4f, 0.62f, 0.55f, 0.0f, false);
     }
-    level::add(w, {-20.75f, 1.10f, 10.8f}, {1.48f, 2.20f, 0.10f},
+    level::add(w, {-22.15f, 1.10f, 10.8f}, {1.48f, 2.20f, 0.10f},
                tex::METAL, glm::vec3(0.27f, 0.28f, 0.25f), 2.0f, 0.72f, 0.45f, 0.0f, true);
     for (int box = 0; box < 3; ++box) {
-        level::addRot(w, {-20.55f + box * 0.68f, 0.24f, 9.85f},
+        level::addRot(w, {-22.15f + box * 0.38f, 0.24f, 12.35f},
                       {0.58f, 0.48f, 0.52f}, tex::CARDBOARD,
                       glm::vec3(0.75f, 0.67f, 0.49f), (box - 1) * 0.08f, 1.4f, 0.95f, 0.0f, 0.0f, true);
     }
@@ -1292,7 +1294,7 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
                        glm::vec3(0.08f, 0.085f, 0.075f), 2.0f, 0.88f, 0.42f);
 
     for (int chair = 0; chair < 5; ++chair) {
-        float x = -3.1f + chair * 1.12f;
+        float x = -3.35f + chair * 0.82f;
         level::addRot(w, {x, 0.48f, -10.8f}, {0.56f, 0.10f, 0.56f},
                       tex::WOOD, glm::vec3(0.28f, 0.24f, 0.18f), 0.0f, 1.4f, 0.82f, 0.0f, 0.0f, true);
         level::addRot(w, {x, 0.91f, -11.04f}, {0.54f, 0.78f, 0.10f},

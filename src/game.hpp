@@ -42,6 +42,10 @@ struct Game {
     float stamina = 100.0f;
     float battery = 100.0f;
     float playTime = 0.0f;
+        introTime = 0.0f;
+        introBeat = -1;
+    float introTime = 0.0f;
+    int introBeat = -1;
     float hurtFlash = 0.0f;
     float sinceDamage = 10.0f;
     float exitOpen = 0.0f;
@@ -157,6 +161,7 @@ struct Game {
                 const std::function<bool(float, float, float)>& blocked) {
         if (dead || won) return;
         playTime += dt;
+        introTime = std::min(300.0f, introTime + dt);
         hintTimer = std::max(0.0f, hintTimer - dt);
         toastTimer = std::max(0.0f, toastTimer - dt);
         sinceDamage += dt;

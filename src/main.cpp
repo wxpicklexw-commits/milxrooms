@@ -873,6 +873,8 @@ static void drawWorldBoxInstances(int program, const std::vector<Box>& boxes, bo
 }
 
 static bool blockedAt(float x, float z, float feet, float height = 1.78f) {
+    if (gWorld.map == MAP_BACKROOMS &&
+        (x < -58.0f || x > 5.0f || z < -15.5f || z > 15.5f)) return true;
     for (const auto& b : gWorld.boxes) {
         if (boxBlocks(b, x, z, feet, height)) return true;
     }

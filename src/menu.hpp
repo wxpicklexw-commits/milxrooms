@@ -392,7 +392,7 @@ struct Menu {
         float dot = 0.55f + 0.45f * std::sin(time * 3.2f);
         gfx::solidRect(b, 46.0f * k, 22.0f * k, 8.0f * k, 8.0f * k, W, H, {0.90f, 0.20f, 0.16f, dot});
         text(b, W, H, 62.0f * k, 20.0f * k, 1.9f * k, "REC", {0.88f, 0.64f, 0.55f, 0.95f});
-        tracked(b, W, H, 110.0f * k, 20.0f * k, 1.9f * k, "ECLIPSE ESCAPE // FIELD UNIT 04",
+        tracked(b, W, H, 110.0f * k, 20.0f * k, 1.9f * k, "MILXROOMS // FIELD UNIT 04",
                 {0.62f, 0.60f, 0.51f, 0.95f}, 1.4f * k);
         right(b, W, H, W - 46.0f * k, 20.0f * k, 1.9f * k, rec, {0.66f, 0.64f, 0.55f, 0.95f});
     }

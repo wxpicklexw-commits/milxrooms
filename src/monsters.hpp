@@ -536,6 +536,8 @@ struct Library {
     GLuint skin = 0;
     GLuint houndSkin = 0;
     GLuint wailerFace = 0;
+        houndFace = 0;
+    GLuint houndFace = 0;
 
     void init() {
         for (int k = 0; k < 2; ++k) {
@@ -546,6 +548,7 @@ struct Library {
         skin = buildSkin();
         houndSkin = buildSkin(true);
         wailerFace = loadWailerFace();
+        houndFace = loadHoundFace();
     }
 
     static GLuint loadWailerFace() {
@@ -569,6 +572,37 @@ struct Library {
         file.read(reinterpret_cast<char*>(pixels.data()), (std::streamsize)pixels.size());
         if (!file) return 0;
 
+        GLuint texture = 0;
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, pixels.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return texture;
+    }
+
+    static GLuint loadHoundFace() {
+        const char* paths[] = {"assets/hound_face.pgm", "../assets/hound_face.pgm"};
+        std::ifstream file;
+        for (const char* path : paths) {
+            file.open(path, std::ios::binary);
+            if (file) break;
+            file.clear();
+        }
+        if (!file) return 0;
+        std::string magic;
+        int width = 0, height = 0, maxValue = 0;
+        file >> magic >> width >> height >> maxValue;
+        file.get();
+        if (magic != "P5" || width <= 0 || height <= 0 || maxValue != 255 ||
+            width > 512 || height > 512) return 0;
+        std::vector<uint8_t> pixels((size_t)width * height);
+        file.read(reinterpret_cast<char*>(pixels.data()), (std::streamsize)pixels.size());
+        if (!file) return 0;
         GLuint texture = 0;
         glGenTextures(1, &texture);
         glBindTexture(GL_TEXTURE_2D, texture);
@@ -629,6 +663,7 @@ struct Library {
         if (skin) glDeleteTextures(1, &skin);
         if (houndSkin) glDeleteTextures(1, &houndSkin);
         if (wailerFace) glDeleteTextures(1, &wailerFace);
+        if (houndFace) glDeleteTextures(1, &houndFace);
         skin = 0;
         houndSkin = 0;
         wailerFace = 0;

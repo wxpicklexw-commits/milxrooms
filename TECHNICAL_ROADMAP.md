@@ -1,4 +1,4 @@
-# MILXROOMS: ECLIPSE ESCAPE
+# MILXROOMS
 ## Rendering, performance and systems roadmap
 
 This document captures the rendering and gameplay techniques proposed for the project. It is a technical direction and implementation backlog, not a claim that these systems are already implemented. Features should be integrated into the existing native C++ / OpenGL renderer, tested on the target hardware, and kept behind scalable quality settings where appropriate.

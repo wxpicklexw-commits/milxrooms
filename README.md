@@ -1,4 +1,4 @@
-# MILXROOMS: ECLIPSE ESCAPE
+# MILXROOMS
 ## Development build
 
 The previous published releases are being retired. A new release will be published only after the next rebuild has been completed and verified.

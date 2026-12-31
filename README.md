@@ -14,7 +14,11 @@ The game is a Windows GUI app. It opens no terminal window. Windows 10 or 11 and
 OpenGL 3.3 are required.
 
 ### Requirements
-Use the **MSYS2 UCRT64** terminal. Install dependencies once:
+- **Storage:** 6 GB minimum installed game footprint. The current development executable is not the final content-complete package and does not yet satisfy this release requirement; the full environment, texture, model, animation and audio asset bundle must be included before release.
+- **Operating system:** Windows 10 or 11, 64-bit.
+- **Graphics:** OpenGL 3.3-compatible GPU and driver.
+
+Use the **MSYS2 UCRT64** terminal to build from source. Install dependencies once:
 
 ```bash
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-glfw mingw-w64-ucrt-x86_64-glew mingw-w64-ucrt-x86_64-glm mingw-w64-ucrt-x86_64-pkgconf

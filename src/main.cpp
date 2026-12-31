@@ -564,6 +564,36 @@ static void buildHud(int w, int h, const glm::vec3& eye) {
     const glm::vec4 warning(0.88f, 0.34f, 0.25f, 0.98f);
     const float small = 2.8f * k;
 
+    if (gGame.introTime < 300.0f) {
+        const float t = gGame.introTime;
+        const char* chapter = "";
+        const char* line = "";
+        float alpha = 1.0f;
+        if (t < 60.0f) {
+            chapter = "RECOVERED FOOTAGE";
+            line = "THE DRIVE";
+        } else if (t < 120.0f) {
+            chapter = "00:01:00";
+            line = "SOMETHING WAS IN THE ROAD";
+        } else if (t < 180.0f) {
+            chapter = "UNKNOWN LOCATION";
+            line = "MILXSTKA: ...WHERE AM I?";
+        } else if (t < 240.0f) {
+            chapter = "RECOVERED NOTE";
+            line = "IF YOU HEAR SOMETHING CRAWLING, DON'T LOOK FOR IT.";
+        } else {
+            chapter = "LEVEL 0";
+            line = "SOMETHING MOVED ABOVE THE CEILING.";
+        }
+        float fadeIn = std::min(1.0f, std::fmod(t, 60.0f) / 1.4f);
+        float fadeOut = std::min(1.0f, (60.0f - std::fmod(t, 60.0f)) / 1.8f);
+        alpha = std::min(fadeIn, fadeOut);
+        gfx::textCentered(b, W * 0.5f, H * 0.78f, 2.8f * k, chapter,
+                          glm::vec4(0.82f, 0.80f, 0.70f, alpha * 0.82f), W, H);
+        gfx::textCentered(b, W * 0.5f, H * 0.83f, 2.4f * k, line,
+                          glm::vec4(0.94f, 0.92f, 0.84f, alpha), W, H);
+    }
+
     // Reference-style field HUD: sparse text, no opaque dashboard panels.
     gfx::text(b, margin, margin, small, std::string("MILXROOMS v") + MILX_VERSION, white, W, H);
     gfx::text(b, margin, margin + 34.0f * k, small, "OBJECTIVE:", white, W, H);

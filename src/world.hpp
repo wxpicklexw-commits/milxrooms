@@ -1532,23 +1532,25 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
     w.partSpots = {
         {-50.2f, 0.30f, -10.5f}, {-44.0f, 0.30f, -8.8f},
         {-35.6f, 0.30f, -11.6f}, {-28.5f, 0.30f, 9.8f},
-        {-20.4f, 0.30f, -11.8f}, {-13.1f, 0.30f, -10.4f},
-        {-6.0f, 0.30f, -12.7f}, {2.6f, 0.30f, -12.3f}
+        {-18.375f, 0.30f, -9.375f}, {-14.625f, 0.30f, -9.375f},
+        {-7.125f, 0.30f, -13.125f}, {0.375f, 0.30f, -13.125f}
     };
     w.batterySpots = {
         {-48.0f, 0.28f, 8.0f}, {-30.5f, 0.28f, -7.0f}, {-13.4f, 0.28f, 2.9f}
     };
     w.monsterSpots.clear();
     const glm::vec3 safeMonsterCells[] = {
-        {-18.375f, 0.0f, -3.75f}, {-14.625f, 0.0f, 11.25f},
-        {-7.125f, 0.0f, 3.75f}, {0.375f, 0.0f, -3.75f},
-        {-18.375f, 0.0f, 11.25f}, {2.25f, 0.0f, 3.75f}
+        {-18.375f, 0.0f, -5.625f}, {-14.625f, 0.0f, 9.375f},
+        {-7.125f, 0.0f, 5.625f}, {0.375f, 0.0f, -5.625f},
+        {-18.375f, 0.0f, 13.125f}, {0.375f, 0.0f, 9.375f}
     };
     uint32_t monsterRng = seed ^ 0xA511E9B3u;
     if (monsterRng == 0u) monsterRng = 7u;
+    int monsterOrder[6] = {0, 1, 2, 3, 4, 5};
     for (int i = 0; i < 4; ++i) {
-        int pick = (int)(level::wrand(monsterRng) % 6u);
-        w.monsterSpots.push_back({i % 2, safeMonsterCells[pick]});
+        int pick = i + (int)(level::wrand(monsterRng) % (uint32_t)(6 - i));
+        std::swap(monsterOrder[i], monsterOrder[pick]);
+        w.monsterSpots.push_back({i % 2, safeMonsterCells[monsterOrder[i]]});
     }
     return w;
 }

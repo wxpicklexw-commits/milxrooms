@@ -109,12 +109,12 @@ struct Game {
                 {-45.0f, 0.30f, -8.5f},
                 {-35.0f, 0.30f, 8.5f},
                 {-25.0f, 0.30f, -8.5f},
-                {-18.4f, 0.30f, 3.8f},
-                {-14.6f, 0.30f, -11.2f},
+                {-18.375f, 0.30f, 5.625f},
+                {-14.625f, 0.30f, -9.375f},
                 {-11.55f, 0.30f, -3.12f},
-                {-8.0f, 0.30f, 8.5f},
-                {-3.4f, 0.30f, 11.2f},
-                {2.0f, 0.30f, -8.5f}
+                {-7.125f, 0.30f, 9.375f},
+                {-3.375f, 0.30f, 13.125f},
+                {0.375f, 0.30f, -9.375f}
             };
             storyText = {
                 "BODYCAM TRANSCRIPT: I remember the road. Headlights, rain on the glass, then the impact. I don't remember getting here.",

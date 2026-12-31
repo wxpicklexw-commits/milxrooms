@@ -77,7 +77,7 @@ The self-test builds a separate console exe, so the game itself stays GUI-only.
 - Arrow keys and Enter: move through the menus; the mouse also works
 
 ### How a run works
-1. The main menu offers three locations: the Backrooms, the Poolrooms and the
+1. The main menu offers one playable location: the Backrooms, the Poolrooms and the
    Neighborhood. Each has its own look, fog, lights and monster pair.
 2. You start with 8 fuse parts hidden across the location.
 3. Walk over a part to collect it. Batteries restore 50% flashlight charge.

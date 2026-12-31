@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")"
 echo "======================================"
-echo " MILXROOMS: ECLIPSE ESCAPE 1.0.0"
+echo " MILXROOMS 1.0.0"
 echo " GCC / MinGW-w64 direct build"
 echo "======================================"
 command -v g++ >/dev/null 2>&1 || { echo "ERROR: g++ not found. Open MSYS2 UCRT64."; exit 1; }

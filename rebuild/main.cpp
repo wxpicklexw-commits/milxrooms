@@ -51,6 +51,57 @@ void main(){
 }
 )GLSL";
 
+static const char* postVertexSource = R"GLSL(#version 330 core
+out vec2 uv;
+void main(){
+ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+ uv=p;
+ gl_Position=vec4(p*2.0-1.0,0.0,1.0);
+}
+)GLSL";
+static const char* postFragmentSource = R"GLSL(#version 330 core
+in vec2 uv;
+out vec4 FragColor;
+uniform sampler2D uScene;
+uniform vec2 uResolution;
+uniform float uTime;
+uniform float uExposure;
+uniform int uNote;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){
+ vec2 p=uv;
+ vec2 centered=p-.5;
+ float vignette=1.0-smoothstep(.28,.78,length(centered));
+ float ca=.0012+length(centered)*.0024;
+ vec3 col;
+ col.r=texture(uScene,p+vec2(ca,0)).r;
+ col.g=texture(uScene,p).g;
+ col.b=texture(uScene,p-vec2(ca,0)).b;
+ float grain=(hash(floor(p*uResolution+uTime*31.0))-.5)*.035;
+ float scan=sin(p.y*uResolution.y*1.7)*.006;
+ col=(col+grain+scan)*(.72+.28*vignette);
+ col=vec3(1.0)-exp(-col*uExposure);
+ col=pow(max(col,vec3(0)),vec3(.94));
+ if(uNote==1){
+  vec2 q=(p-.5)*vec2(uResolution.x/uResolution.y,1.0);
+  vec2 paperSize=vec2(.36,.39);
+  float inside=step(abs(q.x),paperSize.x)*step(abs(q.y),paperSize.y);
+  vec3 paper=vec3(.72,.66,.51);
+  float fibers=(hash(floor((q+1.0)*uResolution*.75))-.5)*.035;
+  paper+=fibers;
+  float edge=1.0-smoothstep(.0,.018,min(paperSize.x-abs(q.x),paperSize.y-abs(q.y)));
+  float lineY=fract((q.y+paperSize.y)*19.0);
+  float writing=step(.91,lineY)*step(abs(q.x),paperSize.x*.78)*step(abs(q.y),paperSize.y*.83);
+  float title=step(abs(q.y-paperSize.y*.76),.009)*step(abs(q.x),paperSize.x*.52);
+  float ink=max(writing*.25,title*.75);
+  vec3 inkColor=vec3(.16,.13,.10);
+  col=mix(col,vec3(.025,.022,.018),inside*.25);
+  col=mix(col,paper,inside*(1.0-edge*.12));
+  col=mix(col,inkColor,inside*ink);
+ }
+ FragColor=vec4(col,1.0);
+}
+)GLSL";
 static GLuint makeShader(GLenum type,const char* source){
  GLuint s=glCreateShader(type); glShaderSource(s,1,&source,nullptr); glCompileShader(s);
  GLint ok=0; glGetShaderiv(s,GL_COMPILE_STATUS,&ok);
@@ -61,6 +112,12 @@ static GLuint makeProgram(){
  GLuint v=makeShader(GL_VERTEX_SHADER,vertexSource), f=makeShader(GL_FRAGMENT_SHADER,fragmentSource);
  GLuint p=glCreateProgram(); glAttachShader(p,v); glAttachShader(p,f); glLinkProgram(p); glDeleteShader(v); glDeleteShader(f);
  GLint ok=0; glGetProgramiv(p,GL_LINK_STATUS,&ok); if(!ok){char log[4096]{};glGetProgramInfoLog(p,sizeof(log),nullptr,log);std::fprintf(stderr,"%s\n",log);}
+ return p;
+}
+static GLuint makePostProgram(){
+ GLuint v=makeShader(GL_VERTEX_SHADER,postVertexSource),f=makeShader(GL_FRAGMENT_SHADER,postFragmentSource);
+ GLuint p=glCreateProgram();glAttachShader(p,v);glAttachShader(p,f);glLinkProgram(p);glDeleteShader(v);glDeleteShader(f);
+ GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);if(!ok){char log[4096]{};glGetProgramInfoLog(p,sizeof(log),nullptr,log);std::fprintf(stderr,"%s\\n",log);}
  return p;
 }
 static void addQuad(std::vector<Vertex>& out,glm::vec3 a,glm::vec3 b,glm::vec3 c,glm::vec3 d,glm::vec3 n,glm::vec3 color){
@@ -120,8 +177,8 @@ int main(){
  glfwMakeContextCurrent(window);glfwSwapInterval(1);
  glewExperimental=GL_TRUE;if(glewInit()!=GLEW_OK){glfwTerminate();return 3;}
  glEnable(GL_DEPTH_TEST);glEnable(GL_CULL_FACE);glEnable(GL_MULTISAMPLE);
- GLuint program=makeProgram(),vao=0,vbo=0;glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);
- std::vector<Vertex> vertices;buildScene(vertices,0);
+ GLuint program=makeProgram(),postProgram=makePostProgram(),vao=0,vbo=0,postVao=0,sceneFbo=0,sceneColor=0,sceneDepth=0;glGenVertexArrays(1,&vao);glGenBuffers(1,&vbo);
+ std::vector<Vertex> vertices;buildScene(vertices,0);\n glGenVertexArrays(1,&postVao);glGenFramebuffers(1,&sceneFbo);glGenTextures(1,&sceneColor);glGenRenderbuffers(1,&sceneDepth);
  glBindVertexArray(vao);glBindBuffer(GL_ARRAY_BUFFER,vbo);glBufferData(GL_ARRAY_BUFFER,vertices.size()*sizeof(Vertex),vertices.data(),GL_STATIC_DRAW);
  glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,p));glEnableVertexAttribArray(0);
  glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),(void*)offsetof(Vertex,n));glEnableVertexAttribArray(1);
@@ -154,7 +211,7 @@ int main(){
    if(!note){if(glfwGetKey(window,GLFW_KEY_W)==GLFW_PRESS)eye+=forward*speed*dt;if(glfwGetKey(window,GLFW_KEY_S)==GLFW_PRESS)eye-=forward*speed*dt;if(glfwGetKey(window,GLFW_KEY_A)==GLFW_PRESS)eye-=right*speed*dt;if(glfwGetKey(window,GLFW_KEY_D)==GLFW_PRESS)eye+=right*speed*dt;}
    eye.y=std::clamp(eye.y,1.15f,2.0f);
   }
-  int width,height;glfwGetFramebufferSize(window,&width,&height);glViewport(0,0,width,height);
+  int width,height;glfwGetFramebufferSize(window,&width,&height);\n glBindFramebuffer(GL_FRAMEBUFFER,sceneFbo);glBindTexture(GL_TEXTURE_2D,sceneColor);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA16F,width,height,0,GL_RGBA,GL_FLOAT,nullptr);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,sceneColor,0);glBindRenderbuffer(GL_RENDERBUFFER,sceneDepth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,width,height);glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,sceneDepth);\n glViewport(0,0,width,height);
   if(phase==1){float a=std::clamp(phaseTime/1.0f,0.0f,1.0f);glClearColor(.01f*(1-a),.012f*(1-a),.015f*(1-a),1);}else glClearColor(.035f,.032f,.025f,1);
   glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
   if(phase!=1){
@@ -166,7 +223,7 @@ int main(){
    glUniform3fv(glGetUniformLocation(program,"uEye"),1,&eye[0]);glUniform1f(glGetUniformLocation(program,"uTime"),float(now));glUniform1f(glGetUniformLocation(program,"uExposure"),phase>=2?1.0f:.72f);glUniform1i(glGetUniformLocation(program,"uPhase"),phase);
    glBindVertexArray(vao);glDrawArrays(GL_TRIANGLES,0,(GLsizei)vertices.size());
   }
-  glfwSwapBuffers(window);glfwPollEvents();
+  glBindFramebuffer(GL_FRAMEBUFFER,0);glDisable(GL_DEPTH_TEST);glUseProgram(postProgram);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,sceneColor);glUniform1i(glGetUniformLocation(postProgram,"uScene"),0);glUniform2f(glGetUniformLocation(postProgram,"uResolution"),float(width),float(height));glUniform1f(glGetUniformLocation(postProgram,"uTime"),float(now));glUniform1f(glGetUniformLocation(postProgram,"uExposure"),phase>=2?1.12f:.88f);glUniform1i(glGetUniformLocation(postProgram,"uNote"),note?1:0);glBindVertexArray(postVao);glDrawArrays(GL_TRIANGLES,0,3);glEnable(GL_DEPTH_TEST);\n  glfwSwapBuffers(window);glfwPollEvents();
  }
- glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteProgram(program);glfwDestroyWindow(window);glfwTerminate();return 0;
+ glDeleteBuffers(1,&vbo);glDeleteVertexArrays(1,&vao);glDeleteVertexArrays(1,&postVao);glDeleteTextures(1,&sceneColor);glDeleteRenderbuffers(1,&sceneDepth);glDeleteFramebuffers(1,&sceneFbo);glDeleteProgram(postProgram);glDeleteProgram(program);glfwDestroyWindow(window);glfwTerminate();return 0;
 }

@@ -1301,6 +1301,22 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
                       tex::WOOD, glm::vec3(0.28f, 0.24f, 0.18f), 0.0f, 1.4f, 0.82f, 0.0f, 0.0f, false);
     }
 
+    level::wallAlongZ(w, -10.25f, -3.75f, -2.25f, w.roomsCeiling, {-3.0f}, 0.92f, 2.12f,
+                      tex::WALLPAPER, glm::vec3(0.88f, 0.86f, 0.76f), 0.50f);
+    level::wallAlongX(w, -2.25f, -12.75f, -10.25f, w.roomsCeiling, {}, 0.0f, 0.0f,
+                      tex::WALLPAPER, glm::vec3(0.88f, 0.86f, 0.76f), 0.50f);
+    level::add(w, {-11.55f, 0.48f, -3.12f}, {0.48f, 0.96f, 0.42f}, tex::METAL,
+               glm::vec3(0.18f, 0.19f, 0.17f), 2.0f, 0.72f, 0.48f, 0.0f, true);
+    level::add(w, {-11.55f, 1.05f, -3.34f}, {0.28f, 0.08f, 0.12f}, tex::METAL,
+               glm::vec3(0.55f, 0.43f, 0.28f), 2.0f, 0.42f, 0.35f, 0.12f, false);
+    Lamp hiddenLamp;
+    hiddenLamp.pos = {-11.65f, 2.72f, -3.12f};
+    hiddenLamp.color = {0.72f, 0.77f, 0.56f};
+    hiddenLamp.power = 0.72f;
+    hiddenLamp.seed = 19.4f;
+    hiddenLamp.flicker = true;
+    w.lamps.push_back(hiddenLamp);
+
     for (int i = 0; i < 10; ++i) {
         float x = -22.4f + (i % 5) * 5.0f;
         float z = (i / 5 == 0) ? -13.9f : 13.9f;
@@ -1522,12 +1538,18 @@ inline World buildBackrooms(uint32_t seed = 20261212u) {
     w.batterySpots = {
         {-48.0f, 0.28f, 8.0f}, {-30.5f, 0.28f, -7.0f}, {-13.4f, 0.28f, 2.9f}
     };
-    w.monsterSpots = {
-        {0, {-37.0f, 0.0f, -8.0f}},
-        {1, {-28.0f, 0.0f, 8.0f}},
-        {0, {-18.0f, 0.0f, 10.5f}},
-        {1, {-2.0f, 0.0f, 9.0f}}
+    w.monsterSpots.clear();
+    const glm::vec3 safeMonsterCells[] = {
+        {-18.375f, 0.0f, -3.75f}, {-14.625f, 0.0f, 11.25f},
+        {-7.125f, 0.0f, 3.75f}, {0.375f, 0.0f, -3.75f},
+        {-18.375f, 0.0f, 11.25f}, {2.25f, 0.0f, 3.75f}
     };
+    uint32_t monsterRng = seed ^ 0xA511E9B3u;
+    if (monsterRng == 0u) monsterRng = 7u;
+    for (int i = 0; i < 4; ++i) {
+        int pick = (int)(level::wrand(monsterRng) % 6u);
+        w.monsterSpots.push_back({i % 2, safeMonsterCells[pick]});
+    }
     return w;
 }
 

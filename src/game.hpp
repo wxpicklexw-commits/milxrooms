@@ -111,6 +111,7 @@ struct Game {
                 {-25.0f, 0.30f, -8.5f},
                 {-18.4f, 0.30f, 3.8f},
                 {-14.6f, 0.30f, -11.2f},
+                {-11.55f, 0.30f, -3.12f},
                 {-8.0f, 0.30f, 8.5f},
                 {-3.4f, 0.30f, 11.2f},
                 {2.0f, 0.30f, -8.5f}
@@ -121,6 +122,7 @@ struct Game {
                 "AUDIO LOG: I keep hearing someone on the other side of the walls. They know my name. I have never met them.",
                 "VOICE NOTE: The person speaking in this recording says they can see the same hallway. Their timestamp is tomorrow.",
                 "HANDWRITTEN PAGE: There were other people. Their belongings remain, but every route back to them changes.",
+                "UNMARKED RECORDING: I know you can hear me. I left this where the walls don't meet. Please don't let it hear the rest.",
                 "BODYCAM TRANSCRIPT: I found a second recording of the stranger. They sound frightened now. They keep apologizing to someone.",
                 "RECOVERED AUDIO: The lights dimmed before I reached the room. Something moved above the ceiling. It stopped when I stopped.",
                 "FINAL FIELD NOTE: The exit sign points toward the place where I woke up. I don't think the place wants me to leave."

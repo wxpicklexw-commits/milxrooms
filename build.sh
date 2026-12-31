@@ -84,8 +84,20 @@ if [ "$1" = "--installer" ]; then
   exit 0
 fi
 
+if [ "${1:-}" = "--ci" ]; then
+  mkdir -p dist
+  cp -f "$OUT" dist/MILXROOMS.exe
+  if [ "$GAME_STATIC" != "1" ]; then
+    for dll in $DLLS; do
+      if [ -f "$dll" ]; then cp -f "$dll" dist/; fi
+    done
+  fi
+  test -s dist/MILXROOMS.exe
+  echo "CI_PACKAGE=dist/MILXROOMS.exe"
+  exit 0
+fi
+
 echo "Launching..."
-# Start the GUI game detached so the build terminal can close.
 if command -v cmd >/dev/null 2>&1; then
   cmd //c start "" "$OUT"
 else

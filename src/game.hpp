@@ -121,15 +121,15 @@ struct Game {
                 {0.375f, 0.30f, -9.375f}
             };
             storyText = {
-                "BODYCAM TRANSCRIPT: I remember the road. Headlights, rain on the glass, then the impact. I don't remember getting here.",
-                "RECOVERED NOTE: If you find this, look for the person in the recording. They were here before you. I think they're still here.",
-                "AUDIO LOG: I keep hearing someone on the other side of the walls. They know my name. I have never met them.",
-                "VOICE NOTE: The person speaking in this recording says they can see the same hallway. Their timestamp is tomorrow.",
-                "HANDWRITTEN PAGE: There were other people. Their belongings remain, but every route back to them changes.",
-                "UNMARKED RECORDING: I know you can hear me. I left this where the walls don't meet. Please don't let it hear the rest.",
-                "BODYCAM TRANSCRIPT: I found a second recording of the stranger. They sound frightened now. They keep apologizing to someone.",
-                "RECOVERED AUDIO: The lights dimmed before I reached the room. Something moved above the ceiling. It stopped when I stopped.",
-                "FINAL FIELD NOTE: The exit sign points toward the place where I woke up. I don't think the place wants me to leave."
+                "BODYCAM 00:00:01 // MILXSTKA: I remember the headlights. The rain. Then something crossed the road. I woke up here. My phone has no signal. The camera is still recording.",
+                "HANDWRITTEN NOTE // UNKNOWN SURVIVOR: If you found this, don't follow voices. The halls repeat, but the turns don't. Someone is missing. I heard them calling from a room that wasn't there yesterday.",
+                "AUDIO LOG // THE STRANGER: If this recorder works, listen. The rooms aren't random. They repeat, but never in exactly the same order. I found a desk. There was a phone on it. Don't answer it.",
+                "RECORDER ERROR // THE STRANGER: You're later than I expected. I don't know how I know that. The timestamp says tomorrow. It said tomorrow yesterday, too.",
+                "FIELD NOTE // PREVIOUS SURVIVOR: Something crawls above the ceiling. It follows when you move. When you stop, it stops. Don't stare up at the panels. It knows when you're looking.",
+                "RADIO TRANSCRIPT // UNKNOWN: I can hear the camera motor. I can hear you breathing. Don't turn around yet. No, not that way. I said don't turn around.",
+                "BODYCAM 00:14:32 // MILXSTKA: That's the same voice. It was on the road. It was in the recording. It can't be in both places.",
+                "FACILITY SYSTEM // ANNOUNCEMENT: Occupant movement has been detected. Please remain within the designated area. Thank you, occupant.",
+                "FINAL FIELD NOTE // PREVIOUS SURVIVOR: The exit sign points back to the room where I woke up. I tried it twice. Both times I came back older. If you find the missing person, don't let them hear the announcement."
             };
             storyTaken.assign(storyPos.size(), false);
         }

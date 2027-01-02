@@ -42,8 +42,6 @@ struct Game {
     float stamina = 100.0f;
     float battery = 100.0f;
     float playTime = 0.0f;
-        introTime = 0.0f;
-        introBeat = -1;
     float introTime = 0.0f;
     int introBeat = -1;
     float hurtFlash = 0.0f;

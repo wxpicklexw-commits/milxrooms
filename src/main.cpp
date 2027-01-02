@@ -564,34 +564,28 @@ static void buildHud(int w, int h, const glm::vec3& eye) {
     const glm::vec4 warning(0.88f, 0.34f, 0.25f, 0.98f);
     const float small = 2.8f * k;
 
-    if (gGame.introTime < 300.0f) {
+    // Opening bodycam slate: timed once at the start of a run, then the
+    // player is left with the live camera and environmental storytelling.
+    if (gGame.introTime < 18.0f) {
         const float t = gGame.introTime;
-        const char* chapter = "";
-        const char* line = "";
-        float alpha = 1.0f;
-        if (t < 60.0f) {
-            chapter = "RECOVERED FOOTAGE";
-            line = "THE DRIVE";
-        } else if (t < 120.0f) {
-            chapter = "00:01:00";
-            line = "SOMETHING WAS IN THE ROAD";
-        } else if (t < 180.0f) {
-            chapter = "UNKNOWN LOCATION";
-            line = "MILXSTKA: ...WHERE AM I?";
-        } else if (t < 240.0f) {
-            chapter = "RECOVERED NOTE";
-            line = "IF YOU HEAR SOMETHING CRAWLING, DON'T LOOK FOR IT.";
-        } else {
-            chapter = "LEVEL 0";
-            line = "SOMETHING MOVED ABOVE THE CEILING.";
-        }
-        float fadeIn = std::min(1.0f, std::fmod(t, 60.0f) / 1.4f);
-        float fadeOut = std::min(1.0f, (60.0f - std::fmod(t, 60.0f)) / 1.8f);
-        alpha = std::min(fadeIn, fadeOut);
+        const char* chapter = t < 4.0f ? "RECOVERED FOOTAGE" :
+                              t < 8.0f ? "INCIDENT 06 / UNKNOWN ROAD" :
+                              t < 12.0f ? "SIGNAL LOST" : "LOCATION UNVERIFIED";
+        const char* line = t < 4.0f ? "CAMERA 01 // RECORDING" :
+                           t < 8.0f ? "IMPACT DETECTED" :
+                           t < 12.0f ? "NO GPS // NO NETWORK" :
+                           "MILXSTKA: ...WHERE AM I?";
+        float phase = std::fmod(t, 4.0f);
+        float alpha = std::min(1.0f, phase / 0.55f) *
+                      std::min(1.0f, (4.0f - phase) / 0.7f);
         gfx::textCentered(b, W * 0.5f, H * 0.78f, 2.8f * k, chapter,
                           glm::vec4(0.82f, 0.80f, 0.70f, alpha * 0.82f), W, H);
         gfx::textCentered(b, W * 0.5f, H * 0.83f, 2.4f * k, line,
                           glm::vec4(0.94f, 0.92f, 0.84f, alpha), W, H);
+        if (t > 7.5f && t < 8.0f) {
+            gfx::solidRect(b, 0.0f, 0.0f, W, H, W, H,
+                           {0.78f, 0.82f, 0.72f, (1.0f - (t - 7.5f) / 0.5f) * 0.18f});
+        }
     }
 
     // Reference-style field HUD: sparse text, no opaque dashboard panels.
